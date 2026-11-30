@@ -4,7 +4,9 @@
   "description": "체육관 회원용 모바일 웹 대전 게임 - TBG ARENA",
   "main": "server.js",
   "scripts": {
+    "prestart": "node tools/fetch-assets.js",
     "start": "node server.js",
+    "predev": "node tools/fetch-assets.js",
     "build": "node tools/fetch-assets.js",
     "dev": "node --watch server.js",
     "seed": "node seed.js"
