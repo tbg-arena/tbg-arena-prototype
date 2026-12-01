@@ -1,5 +1,5 @@
 // 테스트용 샘플 데이터 — 서버가 켜진 상태에서 실행: npm run seed
-// 회원 8명 + 배운 기술 + 수강권(주3회 3개월) + 출석 + 경기 몇 판 + 대기 중 콜아웃
+// 회원 8명 + 첫 로그인 테스트용 신입 1명 + 배운 기술 + 출석(체육관 위치가 있을 때) + 경기 몇 판 + 대기 중 콜아웃
 const BASE = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
 const PIN = process.env.COACH_PIN || '1234';
 
@@ -60,20 +60,31 @@ const FIGHTS = [[0, 1], [2, 3], [4, 0], [1, 2], [3, 6], [4, 2], [7, 5], [0, 3]];
       for (const [sn, category, mastery, desc] of skills) {
         await api('POST', `/api/coach/members/${m.id}/skills`, { name: sn, category, mastery, desc }, coach);
       }
-      await api('POST', `/api/coach/members/${m.id}/passes`, { perWeek: 3, months: 3 }, coach); // 수강권이 있어야 출석 가능
-      console.log(`✓ ${name} (${phone}) 기술 ${skills.length}개 · 수강권 주3회 3개월`);
+      console.log(`✓ ${name} (${phone}) 기술 ${skills.length}개`);
     }
     ids.push(m.id);
     const t = (await api('POST', '/api/login', { phone })).token;
     tokens.push(t);
     await api('PUT', '/api/me/strategy', strategy, t);
+    // 샘플 회원은 첫 진도 설정을 마친 상태로 (안 하면 로그인할 때마다 설정 화면부터 뜸)
+    if ((await api('GET', '/api/me', null, t)).member.needsSetup) await api('POST', '/api/me/setup', { weeks: [] }, t);
+  }
+
+  // 첫 로그인 테스트용: 등록만 된 신입 (기술 · 진도 없음) → 로그인하면 진도 · 능력치 설정 화면
+  // 다시 테스트하려면 코치 화면에서 이 회원을 지우고 seed 를 다시 실행
+  if (!byPhone['01000000009']) {
+    await api('POST', '/api/coach/members', { name: '신입테스트', phone: '010-0000-0009' }, coach);
+    console.log('✓ 신입테스트 (010-0000-0009) 첫 로그인 테스트용');
   }
   const fights = await api('GET', '/api/fights', null, coach);
   if (fights.some((f) => ids.includes(f.a) && ids.includes(f.b))) return console.log('\n이미 샘플 경기가 있어 경기/콜아웃 생성은 건너뜁니다.');
 
-  // 출석 (한소율은 출석 안 함 — 출석 체크 테스트용)
-  for (let i = 0; i < ids.length; i++) {
-    if (i !== 5) await api('POST', `/api/coach/members/${ids[i]}/attend`, null, coach);
+  // 출석 (한소율은 출석 안 함 — 출석 체크 테스트용). 회원이 체육관 좌표에서 찍은 것처럼
+  // 체육관 위치가 없으면 건너뜀 (seed 가 실제 체육관 위치를 덮어쓰지 않게)
+  const { gym } = await api('GET', '/api/coach/gym', null, coach);
+  if (!gym) console.log('· 체육관 위치가 없어 출석은 건너뜀 (코치 화면에서 위치 등록 후 다시 실행)');
+  else for (let i = 0; i < ids.length; i++) {
+    if (i !== 5) await api('POST', '/api/me/attend', { lat: gym.lat, lng: gym.lng, accuracy: 5 }, tokens[i]).catch(() => {}); // 오늘 이미 출석했으면 무시
   }
 
   // 경기: 콜아웃 → 코치 승인 (승인하면 바로 경기)
@@ -92,5 +103,6 @@ const FIGHTS = [[0, 1], [2, 3], [4, 0], [1, 2], [3, 6], [4, 2], [7, 5], [0, 3]];
 완료!  코치 PIN: ${PIN}
 회원 로그인 전화번호: 010-0000-0001 ~ 010-0000-0008
  - 코치 화면 : 승인 대기 콜아웃 1건 (최하은 → 정우진)
- - 010-0000-0006 한소율 : 오늘 미출석 (출석 체크 테스트)`);
+ - 010-0000-0006 한소율 : 오늘 미출석 (출석 체크 테스트)
+ - 010-0000-0009 신입테스트 : 첫 로그인 → 진도 · 능력치 설정 화면`);
 })().catch((e) => { console.error('실패:', e.message, '\n서버가 켜져 있는지 확인하세요 (npm start).'); process.exit(1); });
