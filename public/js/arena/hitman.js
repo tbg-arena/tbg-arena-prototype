@@ -92,15 +92,47 @@ function frame(d, W, ox, oy, kit) {
   const draw = (pts, rgb) => pts.forEach(([x, y]) => put(x, y, rgb));
   if (style === 'spiky') draw(hair, HC);
   else if (style === 'blond') { draw(hair, [222, 184, 88]); draw(hair.filter(([x, y]) => !has(x, y - 1)), [246, 222, 140]); }
+  else if (style === 'bald' || style === 'mohawk') {
+    // 민머리 바탕: 원본은 눈을 머리카락과 같은 색으로 그려서, 머리카락을 다 지우면 눈까지 사라져 얼굴에 구멍이 남
+    // 눈 = 바로 위가 피부인 머리카락 칸 → 원래 색 그대로 둔다
+    const eyes = hair.filter(([x, y]) => SKIN.has(col(x, y - 1)));
+    const isEye = new Set(eyes.map(([x, y]) => x + ',' + y));
+    // 얼굴 앞선(눈 바로 앞)보다 앞으로 뻗은 삐죽머리 끝은 지움 → 앞으로 튀어나온 '부리'가 없는 둥근 두피
+    const front = eyes.length ? Math.max(...eyes.map(([x]) => x)) + 1 : hx1 - 2;
+    const scalp = hair.filter(([x, y]) => !isEye.has(x + ',' + y) && x <= front);
+    const top = Math.min(...scalp.map(([, y]) => y));
+    const rowMin = {}, rowMax = {};
+    for (const [x, y] of scalp) { rowMin[y] = Math.min(rowMin[y] ?? 1e9, x); rowMax[y] = Math.max(rowMax[y] ?? -1, x); }
+    const corner = ([x, y]) => y === top && (x === rowMin[y] || x === rowMax[y]); // 맨 윗줄 양끝을 깎아 둥글게
+    draw(hair.filter(([x, y]) => !isEye.has(x + ',' + y) && (x > front || corner([x, y]))), null);
+    // 두피 = 얼굴과 같은 밝은 피부색, 그늘은 뒤통수(왼쪽) 끝 1칸만 — 얼굴 · 몸과 같은 명암 규칙
+    const skinL = hex('#ffce93'), skinM = hex('#dd855c');
+    for (const p of scalp) if (!corner(p)) put(p[0], p[1], p[0] === rowMin[p[1]] ? skinM : skinL);
+    // 모히칸의 민 옆머리 = 짧게 깎은 털(히트맨 회색 #87a0ae, 뒤통수는 조금 어둡게). 머리 선 아래(눈 위 2줄 · 이마 앞 2열)는 피부 그대로
+    if (style === 'mohawk') {
+      const eyeY = eyes.length ? Math.min(...eyes.map(([, y]) => y)) : 1e9, G = hex('#87a0ae'), GD = shade(G, 0.25);
+      for (const p of scalp) if (!corner(p) && p[1] < eyeY - 2 && p[0] < front - 1) put(p[0], p[1], p[0] === rowMin[p[1]] ? GD : G);
+    }
+    if (style === 'mohawk') {
+      // 옆모습 모히칸: 이마에서 뒤통수까지 정수리를 따라 앞뒤로 난 머리 → 두피 윗선을 따라가는 지느러미 띠
+      // 열(x)마다 두피 맨 윗칸 위로 솟게, 정수리(가운데)가 가장 높고 이마 · 뒤통수 쪽으로 낮아짐. 뒤통수 선을 따라 조금 내려옴
+      const colTop = {};
+      for (const [x, y] of scalp) colTop[x] = Math.min(colTop[x] ?? 1e9, y);
+      const xs = Object.keys(colTop).map(Number).sort((a, b) => a - b), x0 = xs[0], x1 = xs.at(-1) - 1; // 맨 앞 1열(이마)은 비움
+      for (const x of xs) {
+        if (x > x1) continue;
+        const t = (x - x0) / Math.max(1, x1 - x0), rise = Math.round(3 - Math.abs(t - 0.45) * 5); // 정수리 3칸 → 양끝 0~1칸
+        for (let y = colTop[x] - Math.max(0, rise); y <= colTop[x]; y++) put(x, y, HC);
+      }
+      // 뒤통수: 두피 왼쪽 끝 선을 따라 위에서 절반쯤 내려오게
+      const backRows = Object.keys(rowMin).map(Number).sort((a, b) => a - b);
+      backRows.slice(0, Math.ceil(backRows.length / 2)).forEach((y) => put(rowMin[y], y, HC));
+    }
+  }
   else {
     draw(hair.filter(([x, y]) => !cap.some(([a, b]) => a === x && b === y)), null); // 깎이는 가장자리 지우기
     if (style === 'buzz') { draw(cap, HC); cap.filter(([x, y]) => (x + y) % 3 === 0).forEach(([x, y]) => put(x, y, HD)); }
-    else if (style === 'bald') { draw(cap, hex('#ffce93')); draw(cap.filter(([x]) => x <= hx0 + 2), hex('#dd855c')); const top = cap.reduce((a, b) => (b[1] < a[1] ? b : a)); put(top[0] + 1, top[1] + 1, hex('#fff1e2')); }
-    else if (style === 'mohawk') {
-      draw(cap, hex('#5a4a44'));                                              // 민 옆머리 (짧은 털 색)
-      for (let y = hy0 - 3; y <= hy1 - 1; y++) for (let x = hcx - 1; x <= hcx + 1; x++) if (y < hy0 || has(x, y)) put(x, y, HC); // 가운데 능선
-      put(hcx, hy0 - 4, HC); put(hcx - 2, hy0 - 1, HC); put(hcx + 2, hy0 - 2, HC);
-    } else {
+    else {
       // 여자 헤어: 깎은 둥근 머리 + 뒤쪽 덧붙임
       draw(cap, HC); cap.filter(([x, y]) => y === hy0 + 1 && x % 2).forEach(([x, y]) => put(x, y, HC.map((v) => Math.min(255, v + 40)))); // 윤기 점
       const tie = hex(kit.tie || '#e23d6b');
