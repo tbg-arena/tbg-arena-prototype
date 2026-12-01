@@ -90,15 +90,18 @@ function frame(d, W, ox, oy, kit) {
   const cap = hair.filter(([x, y]) => has(x - 1, y) && has(x + 1, y) && has(x, y - 1) && (has(x, y + 1) || col(x, y + 1)));
   const style = kit.hair || 'spiky';
   const draw = (pts, rgb) => pts.forEach(([x, y]) => put(x, y, rgb));
+  // 눈: 원본은 눈을 머리카락과 같은 색으로 그려서, 머리카락을 지우는 머리(빡빡이 · 짧은 머리 · 여자 머리)는 눈까지 사라져 얼굴에 구멍이 남
+  // 눈 = 바로 위가 피부인 머리카락 칸 → 어느 머리든 원래 색 그대로 둔다. 눈이 안 보이는 칸(글러브로 가린 막기 등)은 eyes = []
+  // (머리 앞쪽 절반 · 꼭대기에서 3칸 아래부터만: 맞을 때 머리를 숙이면 어깨 피부 밑 머리카락이 눈으로 잘못 잡힘)
+  const eyes = hair.filter(([x, y]) => x >= hcx - 1 && y > hy0 + 2 && SKIN.has(col(x, y - 1)));
+  const isEye = new Set(eyes.map(([x, y]) => x + ',' + y));
+  // 얼굴 앞선 = 눈 바로 앞 칸 (이마 곡선 · 민머리 두피의 기준)
+  const front = eyes.length ? Math.max(...eyes.map(([x]) => x)) + 1 : hx1 - 2;
+  const eyeY = eyes.length ? Math.min(...eyes.map(([, y]) => y)) : null;
   if (style === 'spiky') draw(hair, HC);
   else if (style === 'blond') { draw(hair, [222, 184, 88]); draw(hair.filter(([x, y]) => !has(x, y - 1)), [246, 222, 140]); }
   else if (style === 'bald' || style === 'mohawk') {
-    // 민머리 바탕: 원본은 눈을 머리카락과 같은 색으로 그려서, 머리카락을 다 지우면 눈까지 사라져 얼굴에 구멍이 남
-    // 눈 = 바로 위가 피부인 머리카락 칸 → 원래 색 그대로 둔다
-    const eyes = hair.filter(([x, y]) => SKIN.has(col(x, y - 1)));
-    const isEye = new Set(eyes.map(([x, y]) => x + ',' + y));
-    // 얼굴 앞선(눈 바로 앞)보다 앞으로 뻗은 삐죽머리 끝은 지움 → 앞으로 튀어나온 '부리'가 없는 둥근 두피
-    const front = eyes.length ? Math.max(...eyes.map(([x]) => x)) + 1 : hx1 - 2;
+    // 얼굴 앞선보다 앞으로 뻗은 삐죽머리 끝은 지움 → 앞으로 튀어나온 '부리'가 없는 둥근 두피
     const scalp = hair.filter(([x, y]) => !isEye.has(x + ',' + y) && x <= front);
     const top = Math.min(...scalp.map(([, y]) => y));
     const rowMin = {}, rowMax = {};
@@ -110,8 +113,8 @@ function frame(d, W, ox, oy, kit) {
     for (const p of scalp) if (!corner(p)) put(p[0], p[1], p[0] === rowMin[p[1]] ? skinM : skinL);
     // 모히칸의 민 옆머리 = 짧게 깎은 털(히트맨 회색 #87a0ae, 뒤통수는 조금 어둡게). 머리 선 아래(눈 위 2줄 · 이마 앞 2열)는 피부 그대로
     if (style === 'mohawk') {
-      const eyeY = eyes.length ? Math.min(...eyes.map(([, y]) => y)) : 1e9, G = hex('#87a0ae'), GD = shade(G, 0.25);
-      for (const p of scalp) if (!corner(p) && p[1] < eyeY - 2 && p[0] < front - 1) put(p[0], p[1], p[0] === rowMin[p[1]] ? GD : G);
+      const G = hex('#87a0ae'), GD = shade(G, 0.25);
+      for (const p of scalp) if (!corner(p) && p[1] < (eyeY ?? 1e9) - 2 && p[0] < front - 1) put(p[0], p[1], p[0] === rowMin[p[1]] ? GD : G);
     }
     if (style === 'mohawk') {
       // 옆모습 모히칸: 이마에서 뒤통수까지 정수리를 따라 앞뒤로 난 머리 → 두피 윗선을 따라가는 지느러미 띠
@@ -130,7 +133,7 @@ function frame(d, W, ox, oy, kit) {
     }
   }
   else {
-    draw(hair.filter(([x, y]) => !cap.some(([a, b]) => a === x && b === y)), null); // 깎이는 가장자리 지우기
+    draw(hair.filter(([x, y]) => !isEye.has(x + ',' + y) && !cap.some(([a, b]) => a === x && b === y)), null); // 깎이는 가장자리 지우기 (눈은 남김)
     if (style === 'buzz') { draw(cap, HC); cap.filter(([x, y]) => (x + y) % 3 === 0).forEach(([x, y]) => put(x, y, HD)); }
     else {
       // 여자 헤어: 깎은 둥근 머리 + 뒤쪽 덧붙임
@@ -148,6 +151,18 @@ function frame(d, W, ox, oy, kit) {
       }
     }
   }
+  // 4) 이마 곡선: 옆모습 이마는 눈썹에서 정수리로 갈수록 뒤로 넘어가는데, 원본 앞선은 수직이라 상자 머리처럼 보임
+  // 눈썹(눈 2줄 위)보다 위 줄은 얼굴 앞선에서 높이에 따라 1 → 2 → 3칸 뒤로 깎는다 (모든 머리 공통)
+  // 눈이 안 보이는 칸(막기 등)은 기준이 없어 건너뛰고, 글러브 칸은 지우지 않음
+  if (eyeY == null) return;
+  const glove = new Set([K(...G), K(...shade(G, 0.4))]);
+  for (let y = eyeY - 3; y >= eyeY - 14; y--) {
+    const dy = eyeY - 2 - y, cut = dy < 3 ? 1 : dy < 5 ? 2 : 3;
+    if (y < hy0 - 5) break; // 원래 머리 위로는 안 감 (모히칸 능선 · 똥머리 높이까지만)
+    for (let x = front - cut + 1; x <= Math.min(front + 6, hx1 + 1); x++) { const k = col(x, y); if (k && !glove.has(k)) put(x, y, null); }
+  }
+  // 눈썹 · 눈 높이에서 얼굴 앞선보다 튀어나온 원래 앞머리 끝: 위를 깎으면 혼자 떠 보여서 같이 지움
+  for (const [x, y] of hair) if (y >= eyeY - 2 && y <= eyeY + 1 && x > front && !isEye.has(x + ',' + y)) put(x, y, null);
 }
 
 // 회원 장비(look) → 꾸미기 설정. look.gear = 서버 lookFor (arts: 부위별 상점 그림 설정, hairArt: 헤어 그림 이름)
