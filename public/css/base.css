@@ -167,6 +167,13 @@ details.group > summary::-webkit-details-marker, details.member > summary::-webk
 label.field { display: block; font-size: 12px; color: var(--muted); font-weight: 700; margin-bottom: 6px; }
 input[type=range] { padding: 0; accent-color: var(--red); background: none; border: 0; }
 input[type=checkbox], input[type=radio] { accent-color: var(--red); }
+/* 켜기 · 끄기 스위치: <input type="checkbox" class="switch" role="switch"> — 각진 점 그림 모양, 켜짐 = 빨강. 줄 전체를 <label> 로 감싸 누르는 영역을 넓힌다 */
+input.switch { appearance: none; -webkit-appearance: none; flex-shrink: 0; position: relative; width: 40px; height: 22px; padding: 0; margin: 0; border: 0; background: var(--line2); cursor: pointer; transition: background .15s; }
+input.switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; background: var(--ink); transition: transform .15s; }
+input.switch:checked { background: var(--red); }
+input.switch:checked::before { transform: translateX(18px); }
+input.switch:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+label.switch-row { cursor: pointer; }
 
 /* ── 모달 / 토스트 */
 .modal { position: fixed; inset: 0; background: rgba(10,12,13,.74); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }

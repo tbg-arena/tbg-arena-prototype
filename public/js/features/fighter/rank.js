@@ -3,6 +3,7 @@ import { esc, svg, avatar, record } from '../../core/ui.js';
 import { api } from '../../core/api.js';
 import { memberTab } from '../../core/tabs.js';
 import { figureURL } from '../../arena/figure.js';
+import { tierMark } from './components.js';
 
 memberTab({
   id: 'rank', order: 30, label: '랭킹',
@@ -20,7 +21,7 @@ function rankView(me, members) {
       <div class="list-item ${o.id === me.member.id ? 'me' : ''}" ${o.id === me.member.id ? '' : `data-go="#/fighter/${o.id}" style="cursor:pointer"`}>
         ${i < ranked ? `<div class="rank r${i + 1}">${i + 1}</div>` : '<div class="rank">–</div>'}
         ${avatar(o)}
-        <div class="grow" style="min-width:0"><div class="ellipsis" style="font-weight:800">${esc(o.name)} ${o.titles.length ? '<span class="badge solid">TITLE</span>' : ''}</div>
+        <div class="grow" style="min-width:0"><div class="ellipsis" style="font-weight:800">${esc(o.name)}${tierMark(o)} ${o.titles.length ? '<span class="badge solid">TITLE</span>' : ''}</div>
           <div class="muted small">${i < ranked ? `${record(o)} · ` : ''}전투력 ${o.power}</div></div>
         ${i < ranked ? `<div class="center"><b class="pts">${o.points}</b><div class="muted px" style="font-size:9px">PTS</div></div>` : '<span class="badge">배치 전</span>'}
       </div>`;
@@ -38,7 +39,7 @@ function podium(top, myId) {
   return `<div class="podium">${[1, 0, 2].filter((i) => top[i]).map((i) => `
     <div class="pod p${i + 1}" ${top[i].id === myId ? 'style="cursor:default"' : `data-go="#/fighter/${top[i].id}"`}>
       <img src="${figureURL(top[i], 2)}" alt="" />
-      <div class="pod-base"><span class="px">${i + 1}</span><b class="ellipsis">${esc(top[i].name)}</b><em class="px">${top[i].points}</em></div>
+      <div class="pod-base"><span class="px">${i + 1}</span><b class="ellipsis">${esc(top[i].name)}${tierMark(top[i])}</b><em class="px">${top[i].points}</em></div>
     </div>`).join('')}</div>`;
 }
 

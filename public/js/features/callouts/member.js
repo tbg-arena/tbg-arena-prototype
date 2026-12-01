@@ -4,6 +4,7 @@ import { api, act } from '../../core/api.js';
 import { route } from '../../core/router.js';
 import { memberTab } from '../../core/tabs.js';
 import { statusBadge as st } from './status.js';
+import { tierMark } from '../fighter/components.js';
 
 memberTab({
   id: 'callout', order: 20, label: '콜아웃',
@@ -53,7 +54,7 @@ function calloutView(me, members, callouts) {
     ${others.length ? others.map((o) => `
       <div class="list-item">
         <div data-go="#/fighter/${o.id}" style="cursor:pointer">${avatar(o)}</div>
-        <div class="grow" style="min-width:0;cursor:pointer" data-go="#/fighter/${o.id}"><div class="ellipsis" style="font-weight:800">${esc(o.name)}</div>
+        <div class="grow" style="min-width:0;cursor:pointer" data-go="#/fighter/${o.id}"><div class="ellipsis" style="font-weight:800">${esc(o.name)}${tierMark(o)}</div>
           <div class="muted small">전투력 <b class="px" style="color:var(--ink)">${o.power}</b> · ${record(o)} · 기술 ${o.skillCount}</div>
           <div style="margin-top:4px">${diffTag(o)}</div></div>
         ${sentTo.has(o.id) ? '<span class="badge solid">보냄</span>'

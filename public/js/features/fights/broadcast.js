@@ -6,6 +6,7 @@ import { addPage, go } from '../../core/router.js';
 import { Arena } from '../../arena/arena.js';
 import { SFX } from '../../arena/sfx.js';
 import { clock } from './components.js';
+import { tierMark } from '../fighter/components.js';
 import { shareStory } from './story.js';
 import { figureURL } from '../../arena/figure.js';
 
@@ -23,8 +24,8 @@ async function renderFight(id) {
   if (seq !== state.seq) return; // 그 사이 다른 화면으로 이동함
   const myId = state.me?.member?.id;
   // look: 장착한 장비 색 (상점)
-  const A = { id: f.a, name: f.aName, power: f.powerA, gender: f.aGender, look: f.aLook };
-  const B = { id: f.b, name: f.bName, power: f.powerB, gender: f.bGender, look: f.bLook };
+  const A = { id: f.a, name: f.aName, power: f.powerA, gender: f.aGender, look: f.aLook, tier: f.aTier };
+  const B = { id: f.b, name: f.bName, power: f.powerB, gender: f.bGender, look: f.bLook, tier: f.bTier };
   const [L, R] = f.b === myId ? [B, A] : [A, B];
   let i = 0, speed = 1;
   const nameOf = (id) => (id === f.a ? f.aName : f.bName);
@@ -37,7 +38,7 @@ async function renderFight(id) {
           <div class="fighter-wrap ${k ? 'right' : 'left'}">
             <div class="fighter ${k ? 'right' : 'left'}">
               ${avatar(p, '', k ? 'R' : 'L')}
-              <div class="meta"><div class="fname ellipsis">${esc(p.name)}${p.id === myId ? ' <span class="muted small">(나)</span>' : ''}</div>
+              <div class="meta"><div class="fname ellipsis">${esc(p.name)}${tierMark(p)}${p.id === myId ? ' <span class="muted small">(나)</span>' : ''}</div>
               <div class="pw">PWR ${p.power}</div></div>
             </div>
             <div class="hp"><i id="hp-${p.id}" style="width:100%"></i></div>

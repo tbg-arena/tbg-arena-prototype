@@ -6,7 +6,7 @@ import { $app, esc, toast, record } from '../../core/ui.js';
 import { api } from '../../core/api.js';
 import { addPage, go, bindGo } from '../../core/router.js';
 import { figureURL } from '../../arena/figure.js';
-import { STAT_LABEL, statBars } from './components.js';
+import { STAT_LABEL, statBars, tierMark } from './components.js';
 import { skillGroups, cat, masteryBar } from '../skills/components.js';
 import { bindCalloutActions } from '../callouts/member.js';
 
@@ -69,7 +69,7 @@ function cover(o, me, skills, h2h) {
       <div class="scout-top">
         <div class="fig-box"><img src="${figureURL(o, 2)}" alt="" /></div>
         <div class="scout-side">
-          <div class="name ellipsis">${esc(o.name)}</div>
+          <div class="name ellipsis">${esc(o.name)}${tierMark(o)}</div>
           <div class="small">${record(o)} <span class="muted">· KO/TKO ${o.kos}</span></div>
           ${v ? `<div class="stamp-wrap"><div class="stamp ${v.cls}">${v.label}</div></div>` : '<span class="grow"></span>'}
           <dl class="scout-meta"><dt>랭킹 포인트</dt><dd class="px">${o.points}</dd><dt>팬</dt><dd class="px">${o.fans}</dd><dt>기술</dt><dd class="px">${skills.length}</dd></dl>

@@ -215,8 +215,6 @@ export function drawSprite(g, look, st, pose) {
   if (pose.kneel) { uy += 3; }
   ux = Math.round(ux); uy = Math.round(uy);
 
-  // 0. 신 등급 후광: 머리 뒤에서 퍼지는 둥근 그라데이션 빛 — 정지 이미지(spriteURL)에서만, 경기 화면엔 안 나옴
-  if (look.gear?.halo && pose.halo) aura(g, ux + hdx, -26 + uy + hdy);
   // 1. 뒷다리
   const legs = [];
   if (pose.kneel) {
@@ -281,16 +279,6 @@ export function drawSprite(g, look, st, pose) {
   g.restore();
 }
 
-// 후광 (cx, cy = 머리 가운데): 가운데는 밝은 금빛, 바깥으로 갈수록 투명해지는 둥근 빛
-function aura(g, cx, cy, r = 15) {
-  const grad = g.createRadialGradient(cx, cy, 0, cx, cy, r);
-  grad.addColorStop(0, 'rgba(255, 244, 180, 1)');
-  grad.addColorStop(0.45, 'rgba(255, 210, 60, 0.85)');
-  grad.addColorStop(1, 'rgba(255, 190, 0, 0)');
-  g.fillStyle = grad;
-  g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
-}
-
 // 회원 아바타 / 포즈 이미지 (UI용)
 const imgCache = new Map();
 export function spriteURL(p, opts = {}) {
@@ -299,7 +287,7 @@ export function spriteURL(p, opts = {}) {
   if (imgCache.has(key)) return imgCache.get(key);
   const st = SIDE[opts.side || 'L'];
   const sp = mkCanvas(SW, SH);
-  const pose = { kind: opts.pose === 'bust' ? 'idle' : opts.pose || 'idle', k: 1, hand: 0, halo: true };
+  const pose = { kind: opts.pose === 'bust' ? 'idle' : opts.pose || 'idle', k: 1, hand: 0 };
   if (opts.pose === 'shoot') pose.k = 0.8;
   if (opts.p != null) { pose.p = opts.p; pose.k = Math.sin(Math.PI * opts.p); }
   drawSprite(sp.getContext('2d'), look, st, pose);

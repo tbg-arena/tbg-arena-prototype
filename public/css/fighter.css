@@ -202,3 +202,11 @@
 .scout-bar .grow { flex: 1; justify-content: center; }
 .sprite-box.base { width: 104px; height: 130px; }
 .sprite-box.base img { height: 124px; width: auto; animation: none; image-rendering: auto; }
+
+/* 이름 옆 등급 그림 (features/fighter/components.js tierMark): 점 그림이 뭉개지지 않게 정수 배율 */
+.tier { display: inline-block; vertical-align: -1px; margin: 0 2px 0 8px; line-height: 0; } /* 이름과 한 칸 띄움 */
+.tier svg { width: 14px; height: 14px; shape-rendering: crispEdges; }
+.tier.god svg { width: 14px; height: 10px; }
+.name .tier { margin-left: 10px; vertical-align: 0; }
+.name .tier svg { width: 21px; height: 21px; }
+.name .tier.god svg { width: 21px; height: 15px; }
