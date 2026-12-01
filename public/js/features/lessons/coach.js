@@ -62,14 +62,14 @@ function curriculumView(list) {
     ${W().map((w) => `
     <details class="card group lcur" data-wid="${w.id}" ${w.id === openWeek ? 'open' : ''}>
       <summary class="row"><span class="lweek">${w.week}주</span>
-        <div class="grow" style="min-width:0"><b>${esc(w.title)}</b><div class="muted small ellipsis">${w.skill ? `${esc(C[w.skillCat]?.label || '')} · ${esc(w.skill)}` : '경기 기술 없음 · 능력치만'}</div></div>
+        <div class="grow" style="min-width:0"><b>${esc(w.title)}</b><div class="muted small ellipsis">${w.skill ? `${esc(C[w.skillCat]?.label || '')} · ${esc(w.skill)}${w.also?.length ? ` + ${esc(w.also.join(' · '))}` : ''}` : '경기 기술 없음 · 능력치만'}</div></div>
         ${waiting[w.week] ? `<span class="badge" title="이 주차가 다음 차례인 회원">${waiting[w.week]}명</span>` : ''}<span class="muted chev">▸</span></summary>
       <div class="lcur-body">
         <p>${esc(w.content)}</p>
         <div class="lcur-k">지도 포인트</div>
         <ul>${w.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
         <div class="lcur-k">배우는 것</div>
-        <div class="row small"><span class="grow">${w.skill ? `기술 <b>${esc(w.skill)}</b> <span class="muted">(${esc(C[w.skillCat]?.label || '')}) · 처음이면 숙련 10, 있으면 +5</span>` : '<span class="muted">경기에 쓰는 기술은 없어요</span>'}</span></div>
+        <div class="row small"><span class="grow">${w.skill ? `기술 <b>${esc(w.skill)}</b>${w.also?.length ? ` + ${esc(w.also.join(' · '))}` : ''} <span class="muted">(${esc(C[w.skillCat]?.label || '')}) · 처음이면 숙련 10, 있으면 +5</span>` : '<span class="muted">경기에 쓰는 기술은 없어요</span>'}</span></div>
         <div class="row small" style="margin-top:4px"><span class="grow">능력치 <b>${statsText(w.stats)}</b></span></div>
         <div class="row" style="margin-top:12px"><button class="btn sm grow" data-wedit="${w.id}">수정</button><button class="btn sm ghost" data-wdel="${w.id}" data-title="${esc(w.title)}">삭제</button></div>
       </div>
@@ -165,7 +165,7 @@ function lessonsView(list) {
     ${weeks.length ? weeks.map((w) => `
       <div class="card lgroup">
         <div class="row"><span class="lweek">${w}주</span><b class="grow">${esc(weekTitle(w))}</b>
-          <span class="muted small">${W()[w - 1]?.skill ? `기술 · ${esc(W()[w - 1].skill)}` : '기술 없음'}</span></div>
+          <span class="muted small">${W()[w - 1]?.skill ? `기술 · ${esc([W()[w - 1].skill, ...W()[w - 1].also].join(' · '))}` : '기술 없음'}</span></div>
         <div class="lchips">${groups[w].map((m) => {
           const cls = m.today ? 'done' : draft.off[m.id] ? 'off' : weekOf(m) !== m.next ? 'moved' : '';
           return `<button class="lchip ${cls}" data-chip="${m.id}">${m.today ? '✓ ' : ''}${esc(m.name)}${m.laps ? ' ★' : ''}</button>`;
