@@ -53,6 +53,7 @@ export async function renderMember(tab) {
   let data;
   try { data = await load(); } catch (e) { return toast(e.message, true); }
   if (state.tab !== tab) return;
+  if (data.me.member.needsSetup) return go('#/setup'); // 처음 로그인: 배운 주차부터 고르기 (features/lessons/setup.js)
   draw(data);
 
   let lastSig = JSON.stringify(data);

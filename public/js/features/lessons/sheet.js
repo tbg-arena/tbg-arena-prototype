@@ -32,7 +32,7 @@ export async function openTodaySheet(r, gainLine, onChange) {
       el.querySelector('#lt').textContent = W[week - 1]?.title || '';
       el.querySelector('#box').classList.toggle('off', none);
       el.querySelector('#none').classList.toggle('on', none);
-      const skill = W[week - 1]?.skill;
+      const skill = W[week - 1]?.skill && [W[week - 1].skill, ...W[week - 1].also].join(' · ');
       el.querySelector('#sk').textContent = none ? '오늘은 주차를 넣지 않아요 (운동만 기록)' : `${skill ? `기술 · ${skill}` : '기술 없음'} · ${statsText(W[week - 1]?.stats)}`;
       el.querySelectorAll('[data-t]').forEach((b) => b.classList.toggle('on', picked.has(b.dataset.t)));
       el.querySelector('#ok').textContent = `저장${none ? '' : ` · ${week}주`}${picked.size ? ` · 운동 ${picked.size}` : ''}`;

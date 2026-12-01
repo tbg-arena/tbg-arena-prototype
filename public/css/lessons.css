@@ -36,3 +36,20 @@
 .seg.ltrain button { padding: 8px 2px; min-height: 56px; }
 .seg.ltrain b { display: block; font-size: 14px; }
 .seg.ltrain span { display: block; font-size: 11px; font-weight: 500; opacity: .8; }
+
+/* ── 첫 진도 설정 3단계 (js/features/lessons/setup.js): 모든 요소를 화면 가운데 축에 맞춤 */
+.su-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 0 16px; }
+.su-bar i { height: 4px; background: var(--line); }
+.su-bar i.on { background: var(--red); }
+.su-q { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; margin: 0 0 20px; text-align: center; word-break: keep-all; }
+.su-week { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.su-week .btn { width: 48px; min-height: 48px; font-size: 20px; flex-shrink: 0; justify-content: center; }
+.su-week .grow { flex: 1; min-width: 0; text-align: center; }
+.su-num { font-size: 28px; line-height: 1.2; }
+.su-week + input[type=range] { display: block; width: 100%; margin: 0 0 12px; }
+.su-q ~ .lchips { justify-content: center; }
+.su-me { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 16px; text-align: center; }
+.su-me .fig-box { width: 120px; display: flex; justify-content: center; }
+.su-me .fig-box img { height: 150px; }
+.su-page { display: flex; flex-direction: column; justify-content: center; padding-top: 24px; padding-bottom: 24px; } /* 내용이 짧아도 화면 세로 가운데 */
+.su-page .small { word-break: keep-all; }

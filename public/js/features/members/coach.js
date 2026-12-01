@@ -35,8 +35,9 @@ function membersView(members, gym) {
             <summary class="row">${avatar(m)}
               <div class="grow" style="min-width:0"><div style="font-weight:800" class="ellipsis">${esc(m.name)}</div>
                 <div class="muted small">${fmtPhone(m.phone)} · 전투력 ${m.power} · 기술 ${m.skills.length}</div></div>
-              ${attendBadge(m)}</summary>
+              ${m.selfStats ? '<span class="badge gold">능력치 확인</span>' : ''}${attendBadge(m)}</summary>
             <div style="margin-top:12px">
+              ${m.selfStats ? `<div class="row" style="margin-bottom:8px"><span class="muted small grow">회원이 첫 로그인 때 직접 정한 능력치예요. 조정하거나 확인을 눌러 주세요.</span><button class="btn" data-statok="${m.id}">확인</button></div>` : ''}
               ${statSliders(m)}
               <div class="row" style="margin:8px 0"><span class="muted small grow">${record(m)} · 누적 출석 ${m.attendCount}</span>${attendLogButton(m)}</div>
               <div class="row" style="margin:12px 0 8px">
@@ -110,6 +111,10 @@ function bindMemberActions(members) {
       refreshMembers(); // 전투력 표시 갱신
     });
   });
+  document.querySelectorAll('[data-statok]').forEach((b) => (b.onclick = () => act(async () => {
+    await api('PUT', `/api/coach/members/${b.dataset.statok}`, { statsChecked: true });
+    refreshMembers();
+  })));
   document.querySelectorAll('[data-delmember]').forEach((b) => (b.onclick = () => act(async () => {
     if (!confirm(`${b.dataset.name} 회원을 삭제할까요? 기술과 기록도 함께 사라집니다.`)) return;
     await api('DELETE', `/api/coach/members/${b.dataset.delmember}`); toast('삭제되었습니다.'); refreshMembers();
