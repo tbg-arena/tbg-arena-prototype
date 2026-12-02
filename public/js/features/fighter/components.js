@@ -21,6 +21,10 @@ export function statBars(stats) {
     <div class="statrow"><span class="sl"><i>${ic}</i>${lb}</span><div class="sbar"><i style="width:${Math.min(100, (stats[k] / STAT_MAX) * 100)}%"></i></div><b>${stats[k]}</b></div>`).join('')}</div>`;
 }
 
+// 오른 능력치 칩: { power: 1.2, stamina: 0.4 } → [PWR +1.2] [STA +0.4] (0.1 미만은 생략) — 홈 '오늘' 띠 · 기록 탭
+export const gainChips = (g = {}) => Object.entries(STAT_LABEL).filter(([k]) => (g[k] || 0) >= 0.1)
+  .map(([k, [ic, lb]]) => `<span class="gain px" title="${lb}">${ic} +${g[k]}</span>`).join('');
+
 export function fighterCard(m, opts = {}) {
   return `
     <div class="card profile">

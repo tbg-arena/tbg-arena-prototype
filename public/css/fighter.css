@@ -210,3 +210,10 @@
 .name .tier { margin-left: 10px; vertical-align: 0; }
 .name .tier svg { width: 21px; height: 21px; }
 .name .tier.god svg { width: 21px; height: 15px; }
+
+/* 홈 맨 위 '오늘' 띠 (home.js todayStrip) · 오른 능력치 칩 (gainChips, 기록 탭에서도 씀) */
+.today-strip { padding: 12px 14px; margin-bottom: 12px; cursor: pointer; }
+.today-strip .row { gap: 10px; }
+.ts-tag { background: var(--ink); color: var(--on-ink); font-size: 11px; padding: 2px 6px 1px; clip-path: var(--notch); }
+.ts-gains { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.gain { font-size: 12px; padding: 3px 7px 2px; background: var(--well); color: var(--green); box-shadow: inset 0 0 0 1px var(--line2); }

@@ -4,11 +4,12 @@
 .cd-sum .stats3 { padding: 16px 6px; }
 .cd-sum .cd-foot { padding: 12px 16px 16px; border-top: 1px solid var(--line); }
 /* 최고 기록: 종목 · 무게. 누르면 그 종목만 */
-.cd-prs { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+/* 2열: 3열이면 '덤벨오버헤드워킹런지'처럼 띄어쓰기 없는 이름이 글자 중간에서 줄바꿈됨 */
+.cd-prs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .cd-pr { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 14px; background: var(--surface); text-align: left; color: var(--muted); font-weight: 700; }
 .cd-pr b { font-size: 18px; color: var(--ink); }
-.cd-pr.on { background: var(--ink); color: #535b60; box-shadow: 3px 3px 0 var(--red); position: relative; z-index: 1; }
-.cd-pr.on b { color: var(--on-ink); }
+/* 고른 칩: 흰 면 · 빨간 그림자는 과해서 테두리만 */
+.cd-pr.on { background: var(--surface2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 /* 기록 목록: 날짜별 묶음 */
 .cd-day { background: var(--surface); padding: 0 16px; }
 .cd-day + .cd-day { margin-top: 12px; }
@@ -62,7 +63,8 @@
 .cd-day-head b { background: var(--ink); color: var(--on-ink); padding: 2px 6px 1px; clip-path: var(--notch); }
 /* 최고 기록 칩: 오른쪽 위 PR 표 */
 .cd-pr { position: relative; }
-.cd-pr::after { content: "PR"; position: absolute; right: 6px; top: 6px; font-family: var(--pixel); font-size: 9px; font-weight: 700; color: var(--on-neon); background: var(--yellow); padding: 1px 3px; }
+.cd-pr > span { word-break: keep-all; }
+.cd-pr::after { content: "PR"; position: absolute; right: 8px; bottom: 14px; /* 숫자 줄 오른쪽 — 이름 줄은 이름만 */ font-family: var(--pixel); font-size: 9px; font-weight: 700; color: var(--on-neon); background: var(--yellow); padding: 1px 3px; }
 .cd-pr b { text-shadow: 2px 2px 0 rgba(0,0,0,.35); }
 /* 세트 표기: 작은 전광판 */
 .cd-set { background: var(--well); padding: 4px 7px 3px; clip-path: var(--notch); }

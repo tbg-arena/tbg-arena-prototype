@@ -1,7 +1,7 @@
-// 회원 '출석' 화면 (#/attend, 홈의 출석 카드 · 커리어 훈련 카드로 들어옴)
+// 회원 '출석' 화면 (#/attend, 홈의 출석 카드 · 기록 탭 훈련 카드로 들어옴)
 // 체육관 안에서 '출석하기' → 이 기기 위치를 확인해 체육관 반경 안이면 출석 + 출석 기록 달력
 import { state } from '../../core/state.js';
-import { $app, svg, toast } from '../../core/ui.js';
+import { $app, svg, toast, openModal, closeModal } from '../../core/ui.js';
 import { api, act } from '../../core/api.js';
 import { go, addPage } from '../../core/router.js';
 import { STAT_LABEL } from '../fighter/components.js';
@@ -34,8 +34,18 @@ async function renderAttend() {
     <div class="backbar"><button class="btn block" id="back">← 돌아가기</button></div>`;
   document.getElementById('back').onclick = () => (history.length > 1 ? history.back() : go('#/home'));
   bindAttendCalendar($app, a.days, a.today);
-  bindCheckIn();
+  bindCheckIn(renderAttend);
   window.scrollTo(0, 0);
+}
+
+// 로그인 직후 홈 위에 뜨는 출석 창 (fighter/home.js). 출석하면 닫고 onDone (홈 새로 그리기)
+export async function openAttendModal(onDone) {
+  const a = await api('GET', '/api/me/attendance');
+  if (a.attended) return;
+  openModal(`${checkCard(a)}<button class="btn block" id="attClose" style="margin-top:10px">나중에 할게요</button>`, (el) => {
+    el.querySelector('#attClose').onclick = closeModal;
+    bindCheckIn(() => { closeModal(); onDone?.(); });
+  });
 }
 
 function checkCard(a) {
@@ -55,7 +65,8 @@ function checkCard(a) {
     </div>`;
 }
 
-function bindCheckIn() {
+// onDone: 출석 성공 후 할 일 (출석 화면 다시 그리기 · 창 닫기)
+function bindCheckIn(onDone) {
   const btn = document.getElementById('checkIn');
   if (!btn) return;
   const msg = document.getElementById('attMsg');
@@ -66,7 +77,7 @@ function bindCheckIn() {
       const pos = await locate();
       const r = await api('POST', '/api/me/attend', pos);
       toast(`출석 체크!${gainText(r.gains)}`);
-      await renderAttend();
+      await onDone();
     } catch (e) {
       msg.textContent = e.message; // 체육관에서 멀어요 · 위치 권한 등은 토스트 대신 화면에 남겨 둠
     } finally {

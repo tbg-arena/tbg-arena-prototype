@@ -25,20 +25,28 @@ coachTab({
   },
 });
 
+// 검색어 · 오늘 출석만 (다시 그려도 유지)
+const filter = { q: '', only: false };
+
 function membersView(members, gym) {
   return `
         ${gymCard(gym)}
         <button class="btn primary block" id="addMember">＋ 회원 등록</button>
-        <div class="section-title">회원 (${members.length}) · 오늘 출석 ${members.filter((m) => m.attended).length}명</div>
+        <div class="row mfilter">
+          <label class="lsearch">${svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>')}
+            <input id="mq" type="search" placeholder="이름 · 전화번호 검색" aria-label="회원 검색" autocomplete="off" value="${esc(filter.q)}" /></label>
+          <button class="btn sm ${filter.only ? 'primary' : ''}" id="monly" aria-pressed="${filter.only}">오늘 출석만</button>
+        </div>
+        <div class="section-title">회원 (${members.length}) · 오늘 출석 ${members.filter((m) => m.attended).length}명 <span class="muted" id="mcount"></span></div>
         ${members.length ? members.map((m) => `
-          <details class="card member" data-mid="${m.id}">
+          <details class="card member" data-mid="${m.id}" data-find="${esc(m.name + ' ' + m.phone)}" data-att="${m.attended ? 1 : ''}">
             <summary class="row">${avatar(m)}
               <div class="grow" style="min-width:0"><div style="font-weight:800" class="ellipsis">${esc(m.name)}${tierMark(m)}</div>
                 <div class="muted small">${fmtPhone(m.phone)} · 전투력 ${m.power} · 기술 ${m.skills.length}</div></div>
               ${m.selfStats ? '<span class="badge gold">능력치 확인</span>' : ''}${attendBadge(m)}</summary>
             <div style="margin-top:12px">
-              ${m.selfStats ? `<div class="row" style="margin-bottom:8px"><span class="muted small grow">회원이 첫 로그인 때 직접 정한 능력치예요. 조정하거나 확인을 눌러 주세요.</span><button class="btn" data-statok="${m.id}">확인</button></div>` : ''}
-              ${statSliders(m)}
+              ${m.selfStats ? `<div class="row" style="margin-bottom:8px"><span class="muted small grow">회원이 첫 로그인 때 직접 정한 능력치예요. '수정'에서 조정하거나 확인을 눌러 주세요.</span><button class="btn" data-statok="${m.id}">확인</button></div>` : ''}
+              <div class="muted mstats">${Object.entries(STAT_LABEL).map(([k, [ic]]) => `${ic} <b style="color:var(--ink)">${m.stats[k]}</b>`).join(' · ')}</div>
               <div class="row" style="margin:8px 0"><span class="muted small grow">${record(m)} · 누적 출석 ${m.attendCount}</span>${attendLogButton(m)}</div>
               ${m.tier === 'god' ? '' : `<label class="row switch-row" style="margin:8px 0"><span class="small grow">생체 대회 출전${tierMark({ tier: 'pro' })}</span>
                 <input type="checkbox" class="switch" role="switch" data-pro="${m.id}" ${m.tier === 'pro' ? 'checked' : ''} /></label>`}
@@ -61,7 +69,7 @@ function memberForm(m = {}) {
     </div>`;
 }
 
-// 코치용 능력치 막대: 끌어서 조절, 손 떼면 저장
+// 코치용 능력치 막대 (수정 창 안): 끌어서 조절, '저장'을 눌러야 반영 — 목록에서 스크롤하다 건드려 저장되는 일 방지
 function statSliders(m) {
   return `<div class="stat-grid">${Object.entries(STAT_LABEL).map(([k, [ic, lb]]) => `
     <label class="statrow"><span class="sl"><i>${ic}</i>${lb}</span><input type="range" min="0" max="100" value="${m.stats[k]}" data-stat="${k}" data-sid="${m.id}" aria-label="${lb}" /><b>${m.stats[k]}</b></label>`).join('')}</div>`;
@@ -97,22 +105,35 @@ function bindMemberActions(members) {
   document.querySelectorAll('[data-edit]').forEach((b) => (b.onclick = () => {
     const m = byId(b.dataset.edit);
     openModal(`<h3>회원 수정</h3>${memberForm(m)}
+      <label class="field" style="margin-top:14px">능력치 (직접 조정)</label>${statSliders(m)}
       <div class="row" style="margin-top:14px"><button class="btn grow" id="x">닫기</button><button class="btn primary grow" id="ok">저장</button></div>`, (el) => {
       phoneFmt(el);
+      el.querySelectorAll('[data-stat]').forEach((r) => (r.oninput = () => (r.nextElementSibling.textContent = r.value)));
       el.querySelector('#x').onclick = closeModal;
       el.querySelector('#ok').onclick = () => act(async () => {
-        await api('PUT', `/api/coach/members/${m.id}`, { name: el.querySelector('#f-name').value, phone: el.querySelector('#f-phone').value, gender: genderVal(el) });
+        // 능력치는 정수가 바뀐 것만 서버가 반영 (안 건드린 칸의 소수점 성장분은 그대로)
+        const stats = Object.fromEntries([...el.querySelectorAll('[data-stat]')].map((r) => [r.dataset.stat, r.value]));
+        await api('PUT', `/api/coach/members/${m.id}`, { name: el.querySelector('#f-name').value, phone: el.querySelector('#f-phone').value, gender: genderVal(el), stats });
         closeModal(); toast('저장되었습니다.'); refreshMembers();
       });
     });
   }));
-  document.querySelectorAll('[data-stat]').forEach((r) => {
-    r.oninput = () => (r.nextElementSibling.textContent = r.value);
-    r.onchange = () => act(async () => {
-      await api('PUT', `/api/coach/members/${r.dataset.sid}`, { stats: { [r.dataset.stat]: r.value } });
-      refreshMembers(); // 전투력 표시 갱신
+  // 검색 · 오늘 출석만: 다시 그리지 않고 카드만 숨김 (입력 중 포커스 유지)
+  const applyFilter = () => {
+    const q = filter.q.trim().replace(/-/g, '');
+    let shown = 0;
+    document.querySelectorAll('details.member').forEach((d) => {
+      const hit = (!q || d.dataset.find.includes(q)) && (!filter.only || d.dataset.att);
+      d.classList.toggle('hidden', !hit); if (hit) shown++;
     });
-  });
+    document.getElementById('mcount').textContent = q || filter.only ? `· ${shown}명 보는 중` : '';
+  };
+  const mq = document.getElementById('mq');
+  if (mq) {
+    mq.oninput = () => { filter.q = mq.value; applyFilter(); };
+    document.getElementById('monly').onclick = () => { filter.only = !filter.only; refreshMembers(); };
+    applyFilter();
+  }
   // 생체 출전 등급 스위치 (이름 옆 메달). 신 등급 회원에겐 없음. 저장이 실패해도 다시 그려서 스위치가 실제 값으로 돌아감
   document.querySelectorAll('[data-pro]').forEach((sw) => (sw.onchange = () => act(async () => {
     try { await api('PUT', `/api/coach/members/${sw.dataset.pro}`, { pro: sw.checked }); }

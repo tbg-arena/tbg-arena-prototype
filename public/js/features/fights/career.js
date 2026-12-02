@@ -1,29 +1,19 @@
-// 회원 커리어 탭: 내 훈련(출석 · 커리큘럼 · 배운 기술) · 전적 · 피니시 칭호 · 경기 기록
+// 회원 커리어 탭: 전적 · 피니시 칭호 · 경기 기록 (내 훈련 카드는 '기록' 탭으로 옮김 — conditioning/member.js)
 import { state } from '../../core/state.js';
 import { esc, svg } from '../../core/ui.js';
 import { api } from '../../core/api.js';
 import { memberTab } from '../../core/tabs.js';
 import { fightRow } from './components.js';
-import { trainingCard } from './training.js';
 
 memberTab({
   id: 'career', order: 40, label: '커리어',
   icon: svg('<circle cx="12" cy="9" r="5"/><path d="M8.5 13l-1.5 8 5-3 5 3-1.5-8"/>'),
   dot: ({ me }) => me.unseenFights.length, // 아직 안 본 경기 수
-  load: async () => {
-    // 커리큘럼(주차 이름)은 잘 안 바뀌어서 한 번만 받아 둔다
-    const [fights, att, weeks] = await Promise.all([
-      api('GET', '/api/fights'),
-      api('GET', '/api/me/attendance').catch(() => ({ days: [] })),
-      state.meta.weeks?.length ? state.meta.weeks : api('GET', '/api/curriculum').catch(() => []),
-    ]);
-    state.meta.weeks = weeks;
-    return { fights, days: att.days || [], weeks };
-  },
-  view: ({ me, fights, days, weeks }) => careerView(me, fights, days, weeks),
+  load: async () => ({ fights: await api('GET', '/api/fights') }),
+  view: ({ me, fights }) => careerView(me, fights),
 });
 
-function careerView(me, fights, days = [], weeks = []) {
+function careerView(me, fights) {
   const m = me.member;
   const fin = Object.entries(m.finishes).sort((a, b) => b[1] - a[1]);
   const goal = state.meta.finishTitleAt;
@@ -36,7 +26,6 @@ function careerView(me, fights, days = [], weeks = []) {
     return `<i class="form ${k[1]} px">${k[0]}</i>`;
   }).join('');
   return `
-    ${trainingCard(me, days, weeks)}
     <div class="section-title">경기</div>
     <div class="card career-sum">
       <div class="stats4">
