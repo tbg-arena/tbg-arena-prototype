@@ -4,7 +4,7 @@ import { esc, svg, toast, openModal, closeModal } from '../../core/ui.js';
 import { api, act } from '../../core/api.js';
 import { route } from '../../core/router.js';
 import { memberTab } from '../../core/tabs.js';
-import { fighterCard } from './components.js';
+import { fighterCard, gainChips } from './components.js';
 import { skillGroups } from '../skills/components.js';
 import { finisherOf, finisherModal } from './finisher.js';
 
@@ -29,6 +29,7 @@ function homeView(me, callouts) {
   const s = m.strategy;
   return `
     ${pending.map((c) => `<div class="banner blue" data-go="#/callout"><div class="grow" style="min-width:0"><b>${esc(c.challenger)}</b> 님의 도전장!${c.message ? `<div class="ellipsis">“${esc(c.message)}”</div>` : ''}<div class="small" style="opacity:.75">코치가 승인하면 바로 경기</div></div><span>→</span></div>`).join('')}
+    ${todayStrip(m)}
     ${fighterCard(m)}
     <div class="section-title">내 준비</div>
     <div class="prep">
@@ -55,6 +56,24 @@ function prepTile({ go, id, code, title, sub, chip, wide }) {
   return `<div class="prep-tile${wide ? ' wide' : ''}" data-code="${code}" ${attr}>
     <div class="row" style="justify-content:space-between"><span class="prep-code px">${code}</span>${chip}</div>
     <b>${title}</b><div class="muted small prep-sub">${sub}</div>
+  </div>`;
+}
+
+// 맨 위 '오늘' 띠: 오늘 체육관에서 한 것 + 그걸로 오른 능력치 (m.growth = 서버 fighter/growth.js). 누르면 기록 탭
+// 오늘 한 게 없으면 이번 주 합계를 보여 줘서 '쌓이고 있다'는 게 보이게
+function todayStrip(m) {
+  const g = m.growth;
+  if (!g) return '';
+  const d = g.days.find((x) => x.day === g.today);
+  const parts = d ? [
+    d.attended ? '출석 ✓' : null,
+    d.lesson ? `${d.lesson.week}주 ${esc(d.lesson.title)}` : null,
+    d.workouts.length ? `${esc(d.workouts[0].exercise)}${d.workouts.length > 1 ? ` 외 ${d.workouts.length - 1}` : ''}` : null,
+  ].filter(Boolean) : [];
+  const todayGain = d ? gainChips(d.total) : '', weekGain = gainChips(g.week);
+  return `<div class="card today-strip" data-go="#/conditioning" role="link" aria-label="오늘 기록 보기">
+    <div class="row"><span class="ts-tag px">TODAY</span><span class="grow small ellipsis">${parts.length ? parts.join(' · ') : '아직 출석 전 · 체육관에서 출석하면 능력치가 올라요'}</span><span class="muted">→</span></div>
+    ${todayGain ? `<div class="ts-gains">${todayGain}</div>` : weekGain ? `<div class="ts-gains"><span class="muted small">이번 주</span>${weekGain}</div>` : ''}
   </div>`;
 }
 

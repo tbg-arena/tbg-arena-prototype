@@ -53,3 +53,7 @@
 .su-me .fig-box img { height: 150px; }
 .su-page { display: flex; flex-direction: column; justify-content: center; padding-top: 24px; padding-bottom: 24px; } /* 내용이 짧아도 화면 세로 가운데 */
 .su-page .small { word-break: keep-all; }
+
+/* 오늘 수업 · 오늘 운동 줄 */
+.lwork { gap: 8px; padding: 10px 12px; margin-bottom: 6px; }
+.cd-presets + .btn, .lwork + .btn { margin-top: 2px; }

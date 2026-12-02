@@ -1,4 +1,4 @@
-// 회원 '출석' 화면 (#/attend, 홈의 출석 카드 · 커리어 훈련 카드로 들어옴)
+// 회원 '출석' 화면 (#/attend, 홈의 출석 카드 · 기록 탭 훈련 카드로 들어옴)
 // 체육관 안에서 '출석하기' → 이 기기 위치를 확인해 체육관 반경 안이면 출석 + 출석 기록 달력
 import { state } from '../../core/state.js';
 import { $app, svg, toast } from '../../core/ui.js';

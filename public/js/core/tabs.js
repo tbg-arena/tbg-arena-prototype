@@ -72,8 +72,10 @@ export async function renderMember(tab) {
     const { me } = d;
     state.me = me;
     // 아직 안 본 경기가 있으면 홈 탭 위에만 중계 보기 배너 (다른 탭은 커리어 탭 숫자 점으로)
-    let inner = tab === 'home' && me.unseenFights.length
-      ? `<div class="banner" data-go="#/fight/${me.unseenFights[0].id}">${esc(me.unseenFights[0].name)}님과 경기 성사! 중계 보기 <span style="margin-left:auto">→</span></div>` : '';
+    // 하나 보면 다음 경기가 같은 모양으로 떠서 '안 사라진다'고 보이므로, 여러 개면 몇 경기 남았는지 같이 보여 준다
+    const unseen = me.unseenFights, more = unseen.length > 1 ? `<div class="small" style="opacity:.7;font-weight:700">안 본 경기 ${unseen.length}개 · 하나씩 차례로 열려요</div>` : '';
+    let inner = tab === 'home' && unseen.length
+      ? `<div class="banner" data-go="#/fight/${unseen[0].id}"><div class="grow" style="min-width:0">${esc(unseen[0].name)}님과 경기 성사! 중계 보기${more}</div><span>→</span></div>` : '';
     if (def) inner += def.view(d);
     $app.innerHTML = shell(tabButtons('member', d), tab, inner, { coins: me.member.coins ?? 0 }); // 코인은 어느 탭에서나 위에 보임
     bindShell();
