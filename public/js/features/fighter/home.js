@@ -7,6 +7,7 @@ import { memberTab } from '../../core/tabs.js';
 import { fighterCard, gainChips } from './components.js';
 import { skillGroups } from '../skills/components.js';
 import { finisherOf, finisherModal } from './finisher.js';
+import { openAttendModal } from '../attendance/member.js';
 
 memberTab({
   id: 'home', order: 10, label: '홈',
@@ -20,6 +21,11 @@ memberTab({
     if (fin) fin.onclick = () => finisherModal(me);
     // 타일을 키보드로도 열 수 있게 (Enter · Space)
     document.querySelectorAll('.prep-tile[role=button]').forEach((t) => (t.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); } }));
+    // 로그인 직후 한 번만: 아직 출석 전이면 출석 창
+    if (state.attendPrompt) {
+      state.attendPrompt = false;
+      if (!me.member.attended) act(() => openAttendModal(route));
+    }
   },
 });
 

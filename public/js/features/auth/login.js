@@ -52,6 +52,7 @@ function renderLogin(coach) {
       : await api('POST', '/api/login', { phone: input.value });
     state.token = data.token; state.role = data.role;
     localStorage.setItem('tbg_token', data.token); localStorage.setItem('tbg_role', data.role);
+    state.attendPrompt = data.role === 'member'; // 홈에 처음 들어가면 출석 창 (fighter/home.js)
     vibrate(30); location.hash = ''; route();
   });
   document.getElementById('go').onclick = submit;
