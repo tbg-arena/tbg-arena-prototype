@@ -154,4 +154,10 @@ function bindCoach(members, cd) {
     else draft.rows = [blank()];
     redraw();
   });
+  // 저장된 기록 ✕ (한 명만 골랐을 때 아래 기록 목록, components.js historyList). 서버가 그날 능력치도 다시 계산함
+  on('[data-cddel]', (b) => act(async () => {
+    await api('DELETE', `/api/coach/conditioning/${b.dataset.cddel}`);
+    toast('기록을 지웠어요.');
+    redraw();
+  }));
 }
