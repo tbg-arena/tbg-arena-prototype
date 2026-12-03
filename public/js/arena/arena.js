@@ -33,6 +33,13 @@ const HIT = { ready: false, img: null, ax: HW / 2, ay: HH, koLift: 10, koHead: [
     // 그 칸의 머리 = 맨 위 8줄 그림의 가로 가운데 · 위에서 5줄 아래 (발 기준점에서 잰 위치) → 누운 머리 위치 계산 (이름표 · KO 별)
     let hs = 0, hn = 0; for (let y = top; y < top + 8; y++) for (let x = 0; x < HW; x++) if (at(x, HROW.down[0] * HH + y)) { hs += x; hn++; }
     HIT.koHead = [(hn ? hs / hn : HIT.ax) - HIT.ax, top + 5 - HIT.ay];
+    // 칸마다 원래 머리카락(가장 어두운 색 24,21,38)의 가로 범위 → 이름표를 머리 위에 맞출 때 그 칸의 머리 꼭대기를 찾는 범위
+    HIT.hair = {};
+    for (const [r, n] of Object.values(HROW)) for (let i = 0; i < n; i++) {
+      let x0 = HW, x1 = -1;
+      for (let y = 0; y < HH; y++) for (let x = 0; x < HW; x++) { const p = ((r * HH + y) * img.width + i * HW + x) * 4; if (a[p + 3] && a[p] === 24 && a[p + 1] === 21 && a[p + 2] === 38) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); } }
+      if (x1 >= 0) HIT.hair[r * 8 + i] = [x0, x1];
+    }
     HIT.img = img; HIT.ready = true; // 선수마다 장비대로 꾸민 시트는 처음 그릴 때 만든다 (hitman.js)
   };
   img.src = '/img/hitman/sheet.png';
@@ -54,14 +61,32 @@ function hitmanFrame(f, pose, t) {
   if (k === 'back' || k === 'side' || k === 'lstep') return ['walk', 7 - Math.floor(p * 7.99)]; // 뒤로는 걷기를 거꾸로
   return ['idle', Math.floor(t * 8) % 6];
 }
+// 꾸민 시트의 한 칸에서 머리 꼭대기: 원래 머리카락 가로 범위(±3) 안에서 가장 위의 그림 칸 (모히칸 능선 · 똥머리 포함, 맞는 효과 흰색은 뺌)
+function headTop(sheet, row, i) {
+  const b = HIT.hair[row * 8 + i];
+  if (!b) return null;
+  const d = sheet.getContext('2d').getImageData(i * HW, row * HH, HW, HH).data;
+  for (let y = 0; y < HH; y++) for (let x = Math.max(0, b[0] - 3); x <= Math.min(HW - 1, b[1] + 3); x++) {
+    const p = (y * HW + x) * 4;
+    if (d[p + 3] && !(d[p] === 250 && d[p + 1] === 239 && d[p + 2] === 230)) return [(b[0] + b[1]) / 2, y];
+  }
+  return null;
+}
 function drawHitman(w, f, pose, t) {
   const [name, i] = hitmanFrame(f, pose, t), row = HROW[name][0];
+  const fx = Math.round(f.x), fy = Math.round(FLOOR + f.y + (f.win ? -Math.abs(Math.sin(t * 5)) * 3 : 0)); // 승리 동작이 없어 서기 + 통통 뜀
   w.save();
-  w.translate(Math.round(f.x), Math.round(FLOOR + f.y + (f.win ? -Math.abs(Math.sin(t * 5)) * 3 : 0))); // 승리 동작이 없어 서기 + 통통 뜀
+  w.translate(fx, fy);
   w.scale(f.d, 1);
   if (f.ko && f.lying >= 0.15) { const k = Math.min(1, (f.lying - 0.15) / 0.85); w.translate(0, -HIT.koLift * k); w.rotate(-k * Math.PI / 2); } // 발을 축으로 뒤로 넘어가 대자로 (머리 위치는 headPos 가 같은 식으로)
   if (f.flash > 0) w.filter = 'brightness(2)';
   f.hsheet ||= customize(HIT.img, kitFromLook(f.look)); // 회원 장비(글러브 · 트렁크 · 복싱화 · 상의 · 헤어)대로 꾸민 시트, 선수마다 한 번
+  // 이름표 자리: 지금 그리는 칸의 머리 가운데 · 꼭대기 (월드 좌표). 칸마다 한 번 재서 기억. KO 로 눕는 중엔 없음 (present 가 옛 계산)
+  f.htop ||= {};
+  const key = row * 8 + i;
+  if (!(key in f.htop)) f.htop[key] = headTop(f.hsheet, row, i);
+  const h = f.htop[key];
+  f.hpos = h && !(f.ko && f.lying >= 0.15) ? [fx + f.d * (h[0] - HIT.ax), fy + h[1] - HIT.ay] : null;
   w.drawImage(f.hsheet, i * HW, row * HH, HW, HH, -HIT.ax, -HIT.ay, HW, HH);
   w.restore();
 }
@@ -730,9 +755,16 @@ export class Arena {
     // 이름표
     if (!this.demo) for (const f of this.fighters) {
       if (!f.name) continue;
-      const [hx, hy] = this.headPos(f);
+      let [hx, hy] = this.headPos(f);
       // 체험판 캐릭터는 키가 커서 이름표를 더 위로. KO 로 누운 히트맨은 머리 위 · 누운 몸 윗면보다 위 중 더 높은 곳
-      const ny = HIT.ready && f.ko && f.lying > 0.5 ? Math.min(hy - 9, FLOOR + f.y - HIT.koTop - 7) : hy - (HIT.ready ? 19 : f.lying > 0.5 ? 10 : 12);
+      let ny = HIT.ready && f.ko && f.lying > 0.5 ? Math.min(hy - 9, FLOOR + f.y - HIT.koTop - 7) : hy - (HIT.ready ? 19 : f.lying > 0.5 ? 10 : 12);
+      // 히트맨이 서 있거나 웅크린 중: 지금 칸의 실제 머리 위 (가로 = 머리 가운데, 이름표 아랫변 = 머리 꼭대기 2칸 위)
+      // 머리는 칸마다 몇 칸씩 움직여서 그대로 따라가면 이름표가 떨림 → 부드럽게 따라감
+      if (f.hpos) {
+        const tx = f.hpos[0], ty = f.hpos[1] - 2 - (4 * px) / S;
+        f.tag = f.tag ? [f.tag[0] + (tx - f.tag[0]) * 0.3, f.tag[1] + (ty - f.tag[1]) * 0.3] : [tx, ty];
+        [hx, ny] = f.tag;
+      } else f.tag = null;
       const [sx, sy] = toS(hx, ny);
       c.font = `700 ${Math.round(5.2 * px)}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
       const tw = c.measureText(f.name).width + 6 * px;
