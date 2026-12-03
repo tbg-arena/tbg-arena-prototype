@@ -179,7 +179,9 @@ function frame(d, W, ox, oy, kit, row, cell, tpl) {
     for (let y = Math.floor(cy - R); y <= Math.ceil(cy + R); y++) for (let x = Math.floor(cx - R); x <= Math.ceil(cx + R); x++) {
       const dx = x - cx, dy = y - cy;
       if (dx * dx + dy * dy > R * R || isEye.has(x + ',' + y)) continue;
-      if (up && x > ax) continue; // 눈 앞선보다 앞 = 얼굴 밖
+      // 이마 곡선: 눈 앞선에서 수직으로 자르면 이마가 평평한 벽처럼 보임 → 다른 머리의 이마 곡선(아래 4번)과 같은 규칙으로 위로 갈수록 뒤로
+      // 눈썹(눈 -2) 줄과 그 위 1줄 = 눈 앞선 (눈 앞 1칸까지 내면 눈 바로 위에 뾰족하게 튀어나옴), 그 위로 2줄마다 1칸씩 뒤로
+      if (up && y < ay - 1) { const dy = ay - 2 - y; if (x > ax - (dy < 2 ? 0 : dy < 4 ? 1 : 2)) continue; }
       const k = col(x, y), wasHair = set.has(x + ',' + y);
       // 눈썹 아래 앞쪽 = 얼굴: 원래 그림 그대로. 단 눈보다 뒤에서 머리카락이던 칸은 채움 (안 채우면 눈 옆에 구멍, 눈 앞 삐침 끝을 채우면 점이 떠 보임)
       if (up && y >= ay - 1 && x > ax - 4 && !(wasHair && x <= ax)) { if (k === P.skinM) face.push([x, y]); continue; }
@@ -188,15 +190,15 @@ function frame(d, W, ox, oy, kit, row, cell, tpl) {
     }
     // 얼굴: 원본은 눈 둘레를 머리카락 그늘로 중간 피부로 칠했다 → 민머리엔 그늘이 없으니 밝은 피부로 (둘레는 아래 테두리가 다시 중간 피부)
     draw(face, L); head.push(...face);
-    // 테두리: 다른 머리보다 음영을 덜 줌 → 머리 둘레(바깥이 빈 칸) 중 뒤통수 · 아래쪽에만 중간 피부 1칸
-    // 빛을 받는 앞 · 위쪽(가운데보다 앞이면서 위)은 테두리 없이 밝은 피부 그대로. 얼굴 · 목과 맞닿은 곳도 테두리 없음
+    // 테두리: 다른 머리보다 음영을 덜 줌 → 머리 둘레(바깥이 빈 칸) 중 뒤쪽 절반(정수리 뒤 · 뒤통수 · 그 아래)에만 중간 피부 1칸
+    // 앞쪽 절반(이마 · 얼굴)은 테두리 없이 밝은 피부 그대로 — 이마 앞선에 테두리를 두르면 눈 바로 위에 어두운 점이 뾰족하게 남음
     const empty = (x, y) => !col(x, y);
-    const rim = head.filter(([x, y]) => !(x > cx && y < cy) && (empty(x - 1, y) || empty(x + 1, y) || empty(x, y - 1) || empty(x, y + 1)));
+    const rim = head.filter(([x, y]) => x <= cx && (empty(x - 1, y) || empty(x + 1, y) || empty(x, y - 1) || empty(x, y + 1)));
     draw(rim, M);
-    // 귀: 똑바로 선 옆모습만, 머리 가운데 조금 뒤 · 아래에 중간 피부 'ㄱ' 모양 3칸 (위 2칸 + 뒤 아래 1칸, 앞 아래는 밝은 피부 그대로 → 귓바퀴)
-    // 고개 숙인 칸은 귀 방향이 달라 생략
+    // 귀: 똑바로 선 옆모습만, 뒤통수 쪽 가운데(눈 5칸 뒤) · 눈 높이에 중간 피부 'ㄱ' 모양 3칸 (위 2칸 + 뒤 아래 1칸 → 귓바퀴)
+    // 눈 바로 옆(2칸 뒤)에 두면 작게 볼 때 눈이 하나 더 있거나 멍든 것처럼 보임. 고개 숙인 칸은 귀 방향이 달라 생략
     if (up) {
-      const ex = Math.round(cx) - 1, ey = Math.round(cy) + 1, inHead = new Set(head.map(([x, y]) => x + ',' + y));
+      const ex = ax - 6, ey = ay, inHead = new Set(head.map(([x, y]) => x + ',' + y));
       for (const [x, y] of [[ex, ey], [ex + 1, ey], [ex, ey + 1]]) if (inHead.has(x + ',' + y)) put(x, y, M);
     }
     return; // 이마 곡선(4) 필요 없음: 원이라 이미 둥긂
