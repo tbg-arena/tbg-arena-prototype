@@ -1,0 +1,81 @@
+/* ── 마이룸 (js/features/room) — 도트 방 그림 + 아래 탭 패널 (옷장 · 상점 패널 모양은 shop.css)
+   방은 176×144 그림을 2배(352×288)로, 좁으면 비율 그대로 줄임. 누르는 칸(진열장 · 샌드백)은 그림 위에 % 로 겹친 투명 버튼 */
+.room-page { padding-top: 12px; }
+.room-stage { position: relative; width: 100%; max-width: 352px; margin: 0 auto; aspect-ratio: 176 / 144; background: #15181a; box-shadow: 0 0 0 1px var(--line); }
+.room-cv { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.room-hit { position: absolute; padding: 0; margin: 0; min-height: 0; background: transparent; border: 0; border-radius: 0; cursor: pointer; }
+.room-hit:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.room-hit:active { background: rgba(250, 239, 230, .08); }
+.room-owner { display: flex; align-items: center; gap: 10px; max-width: 352px; margin: 10px auto 0; font-size: 14px; }
+.room-owner > .grow { flex: 1; min-width: 0; }
+.room-owner b { margin-right: 4px; }
+.room-shop { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; } /* 상점 가는 버튼 (사는 건 상점 화면에서만) */
+.room-shop .px { font-size: 10px; opacity: .7; }
+.room-owner .tier { align-self: center; }
+.room-coin { cursor: default; }
+.room-coin:active { opacity: 1; }
+.room-tabs { margin: 12px 0 4px; }
+
+/* 입어 보는 중 · 샌드백 미리 보는 중 줄 (방 바로 아래) */
+#tryStrip:empty { display: none; }
+.try-strip { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 8px 10px; background: var(--surface); box-shadow: inset 3px 0 0 var(--red); }
+.try-strip + .try-strip { margin-top: 4px; }
+.try-strip .btn:disabled { opacity: .45; }
+
+/* 옷장: 가진 옷 칸 (2~3열) */
+.ward-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin-top: 10px; }
+.ward-cell { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px 8px; min-height: 0; background: var(--well); border: 1px solid var(--line2); border-radius: 0; color: var(--muted); font-size: 12px; font-weight: 700; line-height: 1.3; text-align: center; }
+.ward-cell img { width: 64px; height: 64px; image-rendering: pixelated; display: block; }
+.ward-cell img.face { background: var(--ink); }
+.ward-cell span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; }
+.ward-cell i { position: absolute; top: 4px; right: 4px; font-style: normal; font-size: 9px; padding: 1px 4px; background: var(--ink); color: var(--on-ink); }
+.ward-cell.on { border-color: var(--ink); color: var(--ink); box-shadow: 2px 2px 0 var(--red); }
+.ward-cell.try { border-color: var(--ink); color: var(--ink); background: var(--surface2); }
+.fig-full { display: grid; place-items: center; padding: 12px; background: var(--well); }
+.fig-full img { height: 300px; width: auto; image-rendering: pixelated; }
+
+/* 트로피 목록 · 상세 */
+.trophy-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.trophy-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 2px 0; min-height: 0; background: transparent; border: 0; border-radius: 0; color: var(--ink); text-align: left; font: inherit; }
+.trophy-text { flex: 1; min-width: 0; } /* 화살표(›)가 늘 오른쪽 끝에 오게 */
+.trophy-text .tname { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; line-height: 1.35; } /* 긴 대회 이름은 두 줄까지 */
+.trophy-text .muted { display: block; margin-top: 2px; }
+.trophy-text .badge { margin-top: 4px; }
+.trophy-open .chev { color: var(--dim); font-size: 20px; line-height: 1; padding: 0 2px; } /* 누르면 상세 */
+.trophy-thumb { width: 48px; height: 52px; flex-shrink: 0; display: grid; place-items: end center; padding-bottom: 2px; background: #1f2326; box-shadow: inset 0 -3px 0 #3a2a22; }
+.trophy-thumb img { image-rendering: pixelated; display: block; max-width: 44px; height: auto; }
+.trophy-item.shown .trophy-thumb { box-shadow: inset 0 -3px 0 #3a2a22, inset 0 0 0 1px var(--yellow); }
+.trophy-detail { text-align: center; }
+.trophy-big { display: grid; place-items: end center; height: 104px; margin: 4px auto 10px; padding-bottom: 6px; background: #1f2326; box-shadow: inset 0 -6px 0 #3a2a22; }
+.trophy-big img { image-rendering: pixelated; display: block; }
+.trophy-facts { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
+.trophy-place { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 6px; background: var(--surface2); color: var(--ink); white-space: nowrap; }
+.trophy-place.p1 { background: var(--yellow); color: var(--on-neon); }
+.trophy-place.p2 { background: #b9c2c6; color: var(--on-neon); }
+.trophy-place.p3 { background: #b07a52; color: var(--on-neon); }
+.slot-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.slot-pick button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; min-height: 0; background: var(--well); border: 1px solid var(--line2); border-radius: 0; color: var(--ink); min-width: 0; }
+.slot-pick button > span:last-child { max-width: 100%; }
+
+/* 코치: 대회 트로피 등록 창 */
+.trophy-list { display: flex; flex-direction: column; }
+.trophy-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+
+.try-strip > .grow, .trophy-row > .grow { flex: 1; min-width: 0; } /* .grow 는 .row 안에서만 늘어나서 여기도 지정 */
+.trophy-item > .btn { min-width: 64px; } /* 진열 · 내리기 폭을 맞춰 화살표 줄이 고르게 */
+
+/* 꾸미기: 가진 배경 · 장식장 · 샌드백 칸 (썸네일은 1배 그대로 — 어중간한 배율이면 점이 뭉개짐) */
+.decor-cell { justify-content: flex-end; }
+.decor-cell img { width: auto; height: auto; max-width: 100%; image-rendering: pixelated; }
+
+/* 상점 화면 (#/shop, js/features/shop/member.js) — 위 카드 모양은 shop.css */
+.fig-box[data-figure] { cursor: pointer; }
+.shop-page .shop-cats { margin-top: 14px; }
+.shop-page .shop-cats button { font-size: 11px; padding: 9px 0; }
+.shop-group { margin-bottom: 12px; } /* 상점 맨 위: [옷 · 장비] / [마이룸 꾸미기] */
+.shop-group button { font-size: 14px; padding: 12px 4px; }
+/* 상점 마이룸 꾸미기: 위 카드 = 내 방 미리보기, 상품 썸네일은 1배 그대로 */
+.room-hero { padding: 10px; }
+.room-hero .room-stage { box-shadow: none; }
+.shop-thumb.decor-thumb { width: 88px; height: 80px; background: #15181a; }
+.shop-thumb.decor-thumb img { width: auto; height: auto; image-rendering: pixelated; }

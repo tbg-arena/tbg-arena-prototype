@@ -39,6 +39,7 @@ async function renderFighter(id) {
       ${skillGroups(d.skills, { empty: '배운 기술이 없습니다.' })}
     </div>
     <div class="backbar scout-bar"><button class="btn" id="back">←</button>
+      <button class="btn" data-go="#/room/${o.id}">방 구경</button>
       ${me ? `<button class="btn primary grow" data-callout="${o.id}" data-name="${esc(o.name)}" ${d.skills.length ? '' : 'disabled'}>${d.skills.length ? `${esc(o.name)}에게 콜아웃` : '기술이 없어 콜아웃 불가'}</button>` : '<span class="grow"></span>'}</div>`;
   document.getElementById('back').onclick = () => history.back();
   bindGo();

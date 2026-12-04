@@ -6,6 +6,7 @@ import { STAT_LABEL, tierMark } from '../fighter/components.js';
 import { skillGroups } from '../skills/components.js';
 import { addSkillButton, bindSkillAdmin } from '../skills/admin.js';
 import { gymCard, bindGym, attendBadge, bindTodaySheet, attendLogButton, bindAttendLog } from '../attendance/admin.js';
+import { trophyButton, bindTrophyAdmin } from '../room/admin.js';
 
 coachTab({
   id: 'members', order: 20, label: '회원·기술',
@@ -21,6 +22,7 @@ coachTab({
     bindGym({ gym, radius, mapKey }, refreshMembers);
     bindTodaySheet(members, refreshMembers);
     bindAttendLog(members);
+    bindTrophyAdmin(members, refreshMembers);
     bindSkillAdmin(members, refreshMembers);
   },
 });
@@ -47,7 +49,7 @@ function membersView(members, gym) {
             <div style="margin-top:12px">
               ${m.selfStats ? `<div class="row" style="margin-bottom:8px"><span class="muted small grow">회원이 첫 로그인 때 직접 정한 능력치예요. '수정'에서 조정하거나 확인을 눌러 주세요.</span><button class="btn" data-statok="${m.id}">확인</button></div>` : ''}
               <div class="muted mstats">${Object.entries(STAT_LABEL).map(([k, [ic]]) => `${ic} <b style="color:var(--ink)">${m.stats[k]}</b>`).join(' · ')}</div>
-              <div class="row" style="margin:8px 0"><span class="muted small grow">${record(m)} · 누적 출석 ${m.attendCount}</span>${attendLogButton(m)}</div>
+              <div class="row" style="margin:8px 0"><span class="muted small grow">${record(m)} · 누적 출석 ${m.attendCount}</span>${trophyButton(m)}${attendLogButton(m)}</div>
               ${m.tier === 'god' ? '' : `<label class="row switch-row" style="margin:8px 0"><span class="small grow">생체 대회 출전${tierMark({ tier: 'pro' })}</span>
                 <input type="checkbox" class="switch" role="switch" data-pro="${m.id}" ${m.tier === 'pro' ? 'checked' : ''} /></label>`}
               <div class="row" style="margin:12px 0 8px">

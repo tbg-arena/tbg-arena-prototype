@@ -48,7 +48,7 @@ function homeView(me, callouts) {
         chip: m.comboOpen ? `<span class="badge">열림 ${m.comboOpen}</span>` : '<span class="badge">잠김</span>' })}
       ${prepTile({ id: 'editStrategy', code: 'STR', title: '기본 전략', sub: `${esc(s.stance)} · ${esc(s.guard)} · ${esc(s.style)}`,
         chip: '<span class="badge">바꾸기</span>' })}
-      ${prepTile({ go: '#/shop', code: 'GEAR', title: '옷장 · 상점', sub: '모은 코인으로 브랜드 장비', wide: true,
+      ${prepTile({ go: '#/room', code: 'ROOM', title: '마이룸', sub: '트로피 진열 · 샌드백 꾸미기 · 옷장 · 상점', wide: true,
         chip: `<span class="badge gold">COIN ${m.coins ?? 0}</span>` })}
     </div>
     <div class="section-title">내 기술 <span class="muted">${me.skills.length}</span></div>
