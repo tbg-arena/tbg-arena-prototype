@@ -9,12 +9,15 @@ const P = {
 };
 const SKIN = new Set([P.skinL, P.skinM, P.skinD]);
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-const shade = (c, t) => c.map((v) => Math.round(v * (1 - t))); // 그늘 색 = 본색을 어둡게
+// 그늘 색 = 본색을 어둡게. 거의 검은 장비(세 값 모두 64 미만 — 남색처럼 한 값이 큰 색은 제외)는 더 어둡게 해도 티가 안 나서(주름 · 입체감이 사라짐) 반대로 밝은 하이라이트
+const darken = (c, t) => c.map((v) => Math.round(v * (1 - t)));
+const shade = (c, t) => (Math.max(...c) < 64 ?c.map((v) => Math.round(v + (255 - v) * t * 0.5)) : darken(c, t));
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const isTrim = (k) => k === P.g1 || k === P.g2, isGlove = (k) => k === P.glove || k === P.gloveD, isBlue = (k) => k === P.blue || k === P.navy;
 
 // kit = { gloves, trunks, shoes, boxy?(박스핏 — 트렁크 밑단을 허벅지로 2줄 늘림), top?, topKind?: 'tank' | 'bra',
 //         cuff?(글러브 손목), accent?(투톤 글러브 두 번째 색), band?(트렁크 허리 밴드), trim?(트렁크 옆선 · 밑단), sole?(복싱화 밑창) — 없으면 히트맨 회색 그대로
+//         shoeH?: 'high' | 'mid' | 'low'(복싱화 높이), shoeAccent?(복싱화 사선), print?(상의 가슴 프린트), collar?(상의 목깃)
 //         hair: 'spiky'|'buzz'|'bald'|'blond'|'mohawk'|'ponytail'|'bob'|'bun'|'bandana'|'bandana-f'|'long'|'cornrow', hairColor?, tie? }
 export function customize(sheetImg, kit) {
   const W = sheetImg.width, H = sheetImg.height;
@@ -95,13 +98,13 @@ function frame(d, W, ox, oy, kit, row, cell, tpl) {
   // 1) 글러브 · 트렁크 · 신발 색
   const G = hex(kit.gloves), T = hex(kit.trunks), S = hex(kit.shoes);
   let tTop = 1e9, tx0 = 1e9, tx1 = -1;
-  const trunkPx = [];
+  const trunkPx = [], shoePx = [];
   for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
     const k = col(x, y);
     if (isGlove(k)) { const c = acc.has(x + ',' + y) ? A : G; put(x, y, k === P.gloveD ? shade(c, 0.4) : c); }
     else if (k === P.blue || k === P.navy) {
       const dark = k === P.navy;
-      if (y >= shoeTop) put(x, y, dark ? shade(S, 0.35) : S);
+      if (y >= shoeTop) { put(x, y, dark ? shade(S, 0.35) : S); shoePx.push([x, y, dark]); }
       else { put(x, y, dark ? shade(T, 0.35) : T); if (y < tTop) tTop = y; trunkPx.push([x, y, dark]); }
     }
   }
@@ -115,6 +118,26 @@ function frame(d, W, ox, oy, kit, row, cell, tpl) {
   if (kit.boxy && trunkPx.length) {
     const bot = {}; for (const [x, y] of trunkPx) bot[x] = Math.max(bot[x] ?? -1, y);
     for (const [x, b] of Object.entries(bot)) for (let dy = 1; dy <= 2; dy++) if (SKIN.has(col(+x, b + dy))) put(+x, b + dy, dy === 2 ? shade(T, 0.2) : T);
+  }
+  // 1-2) 복싱화 높이: 하이컷 = 신발 위 정강이 피부 2줄을 신발 색, 로우컷 = 신발 맨 윗줄을 바로 위 피부 색으로 (미드 = 히트맨 원본 그대로)
+  if (shoePx.length && (kit.shoeH === 'high' || kit.shoeH === 'low')) {
+    const top = {}; for (const [x, y] of shoePx) top[x] = Math.min(top[x] ?? 1e9, y);
+    for (const [x, t] of Object.entries(top)) {
+      if (kit.shoeH === 'high') { for (let dy = 1; dy <= 2 && SKIN.has(col(+x, t - dy)); dy++) put(+x, t - dy, dy === 2 ? shade(S, 0.2) : S); }
+      else { const up = col(+x, t - 1); if (SKIN.has(up)) put(+x, t, up.split(',').map(Number)); }
+    }
+  }
+  // 1-3) 복싱화 사선 포인트: 신발 덩어리마다 가운데에 앞으로 올라가는 사선 2칸
+  if (kit.shoeAccent && shoePx.length) {
+    const C = hex(kit.shoeAccent), left = new Map(shoePx.filter((p) => !SKIN.has(col(p[0], p[1]))).map((p) => [p[0] + ',' + p[1], p]));
+    for (const start of [...left.keys()]) {
+      if (!left.has(start)) continue;
+      const st = [left.get(start)], g = new Set(); left.delete(start);
+      while (st.length) { const [x, y] = st.pop(); g.add(x + ',' + y); for (const [dx, dy] of N4) { const k = (x + dx) + ',' + (y + dy); if (left.has(k)) { st.push(left.get(k)); left.delete(k); } } }
+      if (g.size < 8) continue; // 신발 끝만 보이는 작은 조각은 건너뜀
+      const pts = [...g].map((k) => k.split(',').map(Number)), xs = pts.map((p) => p[0]), mid = Math.round((Math.min(...xs) + Math.max(...xs)) / 2), y0 = Math.min(...pts.map((p) => p[1]));
+      for (const [x, y] of [[mid, y0 + 2], [mid + 1, y0 + 1]]) if (g.has(x + ',' + y)) put(x, y, C);
+    }
   }
   // 2) 상의: 트렁크 바로 위 몸통 피부 (탱크 = 7줄, 스포츠 브라 = 위쪽 3줄만 — 배가 보임, 반팔 티 = 턱 아래부터 + 소매)
   if (kit.top && tTop < 1e9) {
@@ -146,10 +169,17 @@ function frame(d, W, ox, oy, kit, row, cell, tpl) {
         front = next;
       }
     }
+    // 목깃: 몸통 맨 윗줄을 목깃 색 (맞기 · 다운은 고개가 목을 가려서 안 함)
+    const on = new Set(done.map(([x, y]) => x + ',' + y));
+    if (kit.collar && !low && done.length) { const C = hex(kit.collar), top = Math.min(...done.map((p) => p[1])); for (const [x, y] of done) if (y === top) put(x, y, C); }
+    // 가슴 프린트: 가슴 높이 몸통 가운데에서 1칸 앞(오른쪽)에 2×2 — 캐릭터가 작아 로고 글자 대신 프린트 색 점
+    // (몸통 앞 끝에 두면 흰 프린트가 바깥 배경과 붙어 옷에 구멍 난 것처럼 보임)
+    const py = tTop - 6, row = done.filter(([, y]) => y === py);
+    if (kit.print && row.length) { const C = hex(kit.print), xs = row.map((p) => p[0]), fx = Math.round((Math.min(...xs) + Math.max(...xs)) / 2); for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (on.has((fx + dx) + ',' + (py + dy))) put(fx + dx, py + dy, C); }
   }
   // 3) 헤어: 원래 머리카락 칸이 머리 위치. 오른쪽을 보므로 왼쪽이 뒤통수
   if (!hair.length) return;
-  const HC = hex(kit.hairColor || '#1f1a26'), HD = shade(HC, 0.35);
+  const HC = hex(kit.hairColor || '#1f1a26'), HD = darken(HC, 0.35); // 머리는 검어도 그늘 = 더 어둡게 (장비 하이라이트 규칙 안 씀)
   const style = kit.hair || 'spiky';
   const draw = (pts, rgb) => pts.forEach(([x, y]) => put(x, y, rgb));
   // 머리 범위 · 깎은 머리(cap = 가장자리 1칸 깎기, 삐죽한 끝이 사라져 둥근 머리). 두피형 머리는 머리 모양을 바꾼 뒤 다시 잰다
@@ -332,7 +362,7 @@ function frame(d, W, ox, oy, kit, row, cell, tpl) {
         // 등선 바깥 1칸 ~ 안쪽 2칸을 머리로 (피부 · 상의만 덮고 글러브 · 손목은 안 덮음), 끝 2줄은 가늘게
         // 몸이 앞으로 숙여 등이 멀어지면(잽 등) 머리가 몸 뒤로 가려진 것으로 보고 거기서 멈춘다
         if (style === 'long') {
-          const Tp = kit.top && hex(kit.top), body = new Set([...SKIN, ...(Tp ? [K(...Tp), K(...shade(Tp, 0.35))] : [])]);
+          const Tp = kit.top && hex(kit.top), body = new Set([...SKIN, ...(Tp ? [K(...Tp), K(...shade(Tp, 0.35))] : []), ...(kit.collar ? [K(...hex(kit.collar))] : [])]); // 목깃(등 쪽 윗줄)도 머리가 덮음
           for (let y = hy1, n = 0, px = null; n < 11; y++, n++) {
             let x = hx0 + 1; while (x > hx0 - 6 && col(x, y)) x--;
             if (col(x, y) || (px != null && Math.abs(x - px) > 2)) break;
@@ -390,6 +420,7 @@ export function kitFromLook(look) {
     gloves: a.gloves?.body || '#ececec', trunks: a.trunks?.body || '#1b2a63', shoes: a.shoes?.body || '#2a2a2a',
     boxy: a.trunks?.boxy,
     cuff: a.gloves?.cuff, accent: a.gloves?.accent, band: a.trunks?.band, sole: a.shoes?.sole,
+    shoeH: a.shoes?.height, shoeAccent: a.shoes?.accent, print: s?.bare ? undefined : s?.print, collar: s?.bare ? undefined : s?.collar,
     trim: a.trunks && (a.trunks.stripe || a.trunks.hem || a.trunks.vPanel || a.trunks.body), // 옆선 · 밑단이 없는 트렁크는 몸판 색 (히트맨 원본 회색 줄을 없앰)
     hair, hairColor: hc || (F ? '#4a2f24' : '#1f1a26'),
     top: s?.bare ? undefined : s?.body, topKind: !s || s.bare ? null : s.crop || s.cut === 'racer' ? 'bra' : s.sleeveless ? 'tank' : 'tee', // bare = 상의 탈의 → 맨몸 그대로
