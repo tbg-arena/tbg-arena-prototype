@@ -126,8 +126,8 @@ function frame(d, W, ox, oy, kit, row, cell, tpl) {
     // 어깨는 머리카락 바로 아래부터 (펀치 때 어깨가 턱 높이까지 올라옴). 단 머리 가운데보다 앞쪽(오른쪽) 몇 줄은 얼굴 · 턱이라 비움
     const hy1 = hair.length ? Math.max(...hair.map((q) => q[1])) : tTop - 12, hcx = hair.length ? Math.round((Math.min(...hair.map((q) => q[0])) + Math.max(...hair.map((q) => q[0]))) / 2) : 1e9;
     const chin = hy1 + 1;
-    // 맞기 · 다운 줄은 고개가 턱 아래 높이까지 내려와서, 턱 밑까지 올리면 얼굴 아래쪽이 옷 색(마스크처럼)이 됨 → 가슴 높이까지만
-    const y0 = tee && !low ? Math.min(chin, tTop - 7) : tTop - 7, y1 = kit.topKind === 'bra' ? tTop - 5 : tTop - 1;
+    // 맞기 · 다운 줄은 고개가 턱 아래 높이까지 내려와서, 턱 밑까지 올리면 얼굴 아래쪽이 옷 색(마스크처럼)이 됨 → 어깨 높이까지만 (얼굴 쪽은 faceX 가 막음, 가슴부터면 오프숄더처럼 보임)
+    const y0 = tee ? (low ? tTop - 10 : Math.min(chin, tTop - 7)) : tTop - 7, y1 = kit.topKind === 'bra' ? tTop - 5 : tTop - 1;
     const done = [];
     // 윗가슴 줄(반팔 티만)은 앞쪽으로 넓게: 펀치 때 몸이 앞(오른쪽)으로 기울어 윗가슴 · 어깨가 트렁크 폭보다 앞으로 나감
     for (let y = y0; y <= y1; y++) { const upper = tee && y < tTop - 7; for (let x = upper ? tx0 - 1 : tx0 + 1; x <= (upper ? Math.min(tx1 + 6, y <= hy1 + 3 ? hcx - 1 : hcx + 2) : tx1 - 1); x++) if (paint(x, y)) done.push([x, y]); }
