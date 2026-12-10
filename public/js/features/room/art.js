@@ -11,7 +11,7 @@
 export const RW = 176, RH = 144;
 
 export const LAYOUT = {
-  char: { x: 107, y: 119 },
+  char: { x: 107, y: 119, hit: { x: 74, y: 76, w: 36, h: 44 } }, // hit = 히트맨 서기 칸이 놓이는 몸통 (샌드백 앞)
   bag: { x: 146, y: 52, hit: { x: 134, y: 52, w: 25, h: 58 } },
   shelf: [
     { x: 47, y: 23, w: 20, h: 23 },
@@ -22,6 +22,7 @@ export const LAYOUT = {
     { x: 91, y: 49, w: 20, h: 23 },
   ],
   poster: { x: 11, y: 42, w: 18, h: 37 },
+  furniture: { x: 5, floor: 132, hit: { x: 3, y: 104, w: 62, h: 30 }, stand: { x: 60, y: 130 } }, // 왼쪽 바닥 — 가구 왼쪽 끝 · 바닥 줄 (가구마다 높이가 달라 아래를 맞춤) · stand = 가구 쓰는 캐릭터 발
 };
 
 const OUTLINE = '#0b0b0b';
@@ -641,4 +642,60 @@ export function renderBag(art = DEFAULT_ART, swing = 0) {
   }
   drawBagMark(span, art);
   return { w, h, data, ax, ay };
+}
+
+// ── 가구 (왼쪽 바닥, LAYOUT.furniture 에 바닥을 맞춰 놓음) — 상품 목록 · 가격은 서버 lib/room/items.js
+//   art.style: 'weights' 덤벨 랙 + 케틀벨 (body · accent) | 'sofa' 소파 (body) | 'bed' 침대 (wood · cover)
+//   poke = 1 이면 누른 반응 (덤벨 들썩 · 소파 쿠션 꺼짐 · 이불 들썩) — 동작 그림이 없는 가구, 2 = 캐릭터가 쓰는 중 (덤벨 하나를 들고 감)
+const DEFAULT_FURNITURE = { style: 'weights', body: '#2f3336', accent: '#9d3746' };
+
+function drawWeights({ fill, dot }, art, poke) {
+  const body = art.body, light = shade(body, 34), steel = '#8d918c';
+  const bell = (x, y, plate) => { // 덤벨 하나 (가로 9)
+    fill(x, y, 3, 5, OUTLINE); fill(x + 6, y, 3, 5, OUTLINE);
+    fill(x, y + 1, 3, 3, plate); fill(x + 6, y + 1, 3, 3, plate);
+    dot(x, y + 1, shade(plate, 30)); dot(x + 6, y + 1, shade(plate, 30));
+    fill(x + 3, y + 2, 3, 1, steel);
+  };
+  // 랙: 위 · 아래 봉 + 다리
+  fill(1, 7, 2, 15, '#1d2022'); fill(25, 7, 2, 15, '#1d2022');
+  fill(0, 7, 28, 2, '#3a3e41'); fill(0, 7, 28, 1, '#5b6062');
+  fill(0, 14, 28, 2, '#3a3e41'); fill(0, 14, 28, 1, '#5b6062');
+  if (poke < 2) bell(3, 2 - poke, body);
+  bell(15, 2, art.accent);
+  bell(9, 9, shade(body, -8));
+  // 케틀벨 (바닥)
+  const k = poke === 1 ? 1 : 0;
+  fill(32, 8 - k, 6, 1, OUTLINE); fill(31, 9 - k, 1, 3, OUTLINE); fill(38, 9 - k, 1, 3, OUTLINE);
+  fill(31, 12 - k, 8, 10, OUTLINE); fill(30, 13 - k, 10, 8, OUTLINE);
+  fill(31, 13 - k, 8, 8, body); fill(32, 14 - k, 2, 3, light); fill(37, 15 - k, 1, 5, shade(body, -12));
+  fill(33, 17 - k, 4, 2, art.accent);
+}
+function drawSofa({ fill }, art, poke) {
+  const body = art.body, light = shade(body, 22), side = shade(body, -14), dark = shade(body, -26);
+  fill(4, 23, 2, 3, '#151617'); fill(44, 23, 2, 3, '#151617');
+  fill(3, 0, 44, 15, OUTLINE); fill(4, 1, 42, 13, body); fill(4, 1, 42, 1, light); fill(25, 2, 1, 11, dark);
+  fill(2, 13, 46, 11, OUTLINE);
+  fill(3, 14 + poke, 44, 3 - poke, light); fill(3, 17, 44, 6, side); fill(25, 14, 1, 3, dark);
+  fill(0, 7, 7, 17, OUTLINE); fill(1, 8, 5, 15, body); fill(1, 8, 5, 1, light);
+  fill(43, 7, 7, 17, OUTLINE); fill(44, 8, 5, 15, side); fill(44, 8, 5, 1, body);
+}
+function drawBed({ fill }, art, poke) {
+  const wood = art.wood, cover = art.cover;
+  fill(2, 21, 3, 3, shade(wood, -24)); fill(51, 21, 3, 3, shade(wood, -24));
+  fill(6, 17, 44, 5, OUTLINE); fill(7, 18, 42, 3, shade(wood, -16));
+  fill(6, 10, 44, 8, OUTLINE); fill(7, 11, 42, 6, '#c9c0b0'); fill(7, 16, 42, 1, '#a39a8c');
+  fill(8, 7, 11, 5, OUTLINE); fill(9, 8, 9, 3, '#ddd5c6'); fill(9, 10, 9, 1, '#b5ad9f');
+  fill(20, 9 - poke, 30, 10 + poke, OUTLINE); fill(21, 10 - poke, 28, 8 + poke, cover);
+  fill(21, 10 - poke, 28, 1, shade(cover, 22)); fill(21, 17, 28, 1, shade(cover, -22)); fill(25, 11 - poke, 2, 6 + poke, shade(cover, -12));
+  fill(0, 0, 7, 22, OUTLINE); fill(1, 1, 5, 20, wood); fill(1, 1, 5, 1, shade(wood, 26)); fill(5, 2, 1, 19, shade(wood, -16));
+  fill(49, 8, 7, 14, OUTLINE); fill(50, 9, 5, 12, wood); fill(50, 9, 5, 1, shade(wood, 26));
+}
+const FURNITURE = { weights: [40, 22, drawWeights], sofa: [50, 26, drawSofa], bed: [56, 24, drawBed] };
+
+export function renderFurniture(art = DEFAULT_FURNITURE, poke = 0) {
+  const [w, h, draw] = FURNITURE[art.style] || FURNITURE.weights;
+  const s = surface(w, h);
+  draw(s, art, Math.min(2, poke | 0));
+  return { w, h, data: s.data };
 }
