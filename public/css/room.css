@@ -6,10 +6,9 @@
 .room-hit { position: absolute; padding: 0; margin: 0; min-height: 0; background: transparent; border: 0; border-radius: 0; cursor: pointer; }
 .room-hit:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .room-hit:active { background: rgba(250, 239, 230, .08); }
-/* 꾸미기 탭을 연 동안: 가구만 끌어서 옮김 (다른 누르는 칸은 꺼짐), 가구에서 시작한 손가락은 화면을 스크롤하지 않음 */
-.room-stage.moving .room-hit:not([data-furniture]) { pointer-events: none; }
-.room-stage.moving [data-furniture] { touch-action: none; cursor: grab; outline: 1px dashed rgba(250, 239, 230, .7); outline-offset: -1px; }
-.room-stage.moving [data-furniture]:active { cursor: grabbing; }
+/* 가구: 길게 누르면 들어 올림 (room/furniture.js) — 폰이 길게 누름 메뉴 · 글자 선택을 띄우지 않게, 들어 올린 가구는 점선 */
+.room-hit[data-furniture] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.room-hit[data-furniture].lifted { outline: 2px dashed rgba(250, 239, 230, .85); outline-offset: -2px; background: rgba(250, 239, 230, .08); cursor: grabbing; }
 .room-owner { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; font-size: 14px; }
 .room-owner > .grow { flex: 1; min-width: 0; }
 .room-owner b { margin-right: 4px; }

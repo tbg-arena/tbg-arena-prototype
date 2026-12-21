@@ -16,10 +16,11 @@ import { MOVE_FX } from '../../arena/moves.js';
 export { RW, RH, LAYOUT, furnitureBox, fitSpot };
 
 // 서버 방 정보의 decor({ 종류: { id, name, art } | [ … ] })에서 방에 그릴 art 만. tryIds = 미리 바꿔 보는 { 종류: 상품 id }
-//   보통 종류는 바꿔 끼우고, 목록 종류(가구)는 안 놓인 것이면 더해서 보여 줌 · 가구 art 에는 옮긴 자리 pos 를 붙임
-export const decorArtsOf = (decor, items, tryIds = {}) => Object.fromEntries(Object.entries(decor).map(([kind, d]) => {
+//   보통 종류는 바꿔 끼우고, 목록 종류(가구)는 안 놓인 것이면 더해서 보여 줌 · 가구 art 에는 자리 pos 를 붙임 (spots 가 저장된 자리보다 먼저)
+export const decorArtsOf = (decor, items, tryIds = {}, spots = {}) => Object.fromEntries(Object.entries(decor).map(([kind, d]) => {
   const t = tryIds[kind] && items.find((it) => it.id === tryIds[kind]);
-  if (Array.isArray(d)) return [kind, [...d.map((x) => (x.pos ? { ...x.art, pos: x.pos } : x.art)), ...(t && !d.some((x) => x.id === t.id) ? [t.art] : [])]];
+  const at = (x) => { const pos = spots[x.id] || x.pos; return pos ? { ...x.art, pos } : x.art; }; // spots = 화면에서 옮기는 중인 자리 { 상품 id: pos }
+  if (Array.isArray(d)) return [kind, [...d.map(at), ...(t && !d.some((x) => x.id === t.id) ? [at(t)] : [])]];
   return [kind, t?.art || d.art];
 }));
 
