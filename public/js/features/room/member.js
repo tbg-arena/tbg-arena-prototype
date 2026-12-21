@@ -8,7 +8,8 @@ import { api, act } from '../../core/api.js';
 import { addPage, go } from '../../core/router.js';
 import { tierMark } from '../fighter/components.js';
 import { SFX } from '../../arena/sfx.js';
-import { mountRoom, trophyCanvas, decorCanvas, decorArtsOf, furnitureBox, fitSpot, thumbURL, LAYOUT, RW, RH } from './scene.js';
+import { mountRoom, trophyCanvas, decorCanvas, decorArtsOf, thumbURL, LAYOUT, RW, RH } from './scene.js';
+import { furnitureHits, placeHits, bindHits } from './furniture.js';
 import { resetWear, wearer, tryStrip, wardrobePanel, bindWardrobe, bindTryStrip } from '../shop/member.js';
 
 const TABS = [['wardrobe', '옷장'], ['trophy', '트로피'], ['decor', '꾸미기']];
@@ -66,20 +67,16 @@ function stage(room) {
       <canvas id="roomCv" class="room-cv" width="${RW}" height="${RH}" aria-hidden="true"></canvas>
       ${LAYOUT.shelf.map((r, i) => `<button class="room-hit" style="${pct(r)}" data-slot="${i}"></button>`).join('')}
       <button class="room-hit bag" style="${pct(LAYOUT.bag.hit)}" data-bag aria-label="샌드백 치기"></button>
-      ${Object.keys(LAYOUT.furniture).map((st) => `<button class="room-hit" style="${pct(furnitureBox(st))}" data-furniture="${st}" hidden></button>`).join('')}
+      ${furnitureHits()}
       <button class="room-hit" style="${pct(LAYOUT.char.hit)}" data-char aria-label="섀도우 복싱"></button>
     </div>`;
 }
 const trophyById = (room) => new Map(room.trophies.map((t) => [t.id, t]));
 const shelfTrophies = (room) => { const by = trophyById(room); return room.shelf.map((id) => (id && by.get(id)) || null); };
-// 방에 그릴 꾸미기: 미리 바꿔 보는 게 있으면 그것, 아니면 지금 쓰는 것
-// 옮기는 중인 가구 자리를 방 정보에 덮어씀
-const withSpots = (decor) => ({ ...decor, furniture: (decor.furniture || []).map((d) => (spotsTry[d.id] ? { ...d, pos: spotsTry[d.id] } : d)) });
-const decorArts = (ctx) => decorArtsOf(ctx.mine ? withSpots(ctx.room.decor) : ctx.room.decor, ctx.room.items || [], ctx.mine ? decorTry : {});
-// 가구를 옮기는 때 = 내 방에서 「꾸미기」 탭을 연 동안 (그동안은 가구를 눌러도 동작 없음 — 누르기 · 끌기가 겹치지 않게)
-const movable = (ctx) => ctx.mine && tab === 'decor';
-// 방에 놓인 가구: style → { id, name, pos(지금 자리, 기본이면 null) }
-const placedOf = (ctx) => new Map(withSpots(ctx.room.decor).furniture.map((d) => [d.art?.style, d]));
+// 방에 그릴 꾸미기: 미리 바꿔 보는 게 있으면 그것, 아니면 지금 쓰는 것 (가구는 옮기는 중인 자리로)
+const decorArts = (ctx) => decorArtsOf(ctx.room.decor, ctx.room.items || [], ctx.mine ? decorTry : {}, spotsTry);
+// 방에 보이는 가구 [{ id, name, art, pos }] (옮기는 중이면 그 자리)
+const furnitureOf = (ctx) => (ctx.room.decor.furniture || []).map((d) => (spotsTry[d.id] ? { ...d, pos: spotsTry[d.id] } : d));
 const sceneState = (ctx) => ({
   who: ctx.mine ? wearer(ctx.room.member, ctx.shop) : ctx.room.member,
   decor: decorArts(ctx),
@@ -91,22 +88,19 @@ function labelSlots(ctx) {
     const b = document.querySelector(`[data-slot="${i}"]`);
     if (b) b.setAttribute('aria-label', t ? `진열 ${i + 1}번: ${t.name}` : `진열 ${i + 1}번: 빈 칸`);
   });
-  // 놓인 가구만 누를 수 있게 (가구 상품 이름을 버튼 이름으로) · 누르는 칸도 가구 자리를 따라감
-  const placed = placedOf(ctx), moving = movable(ctx);
-  document.querySelector('.room-stage')?.classList.toggle('moving', moving);
-  document.querySelectorAll('[data-furniture]').forEach((b) => {
-    const d = placed.get(b.dataset.furniture);
-    b.hidden = !d;
-    b.style.cssText = pct(furnitureBox(b.dataset.furniture, d?.pos));
-    b.setAttribute('aria-label', d ? (moving ? `${d.name} 옮기기 (끌거나 방향키)` : d.name) : '가구');
-  });
+  placeHits(document.querySelector('.room-stage'), furnitureOf(ctx), ctx.mine); // 놓인 가구만 · 가구 자리를 따라감
 }
 function bindStage(ctx) {
   document.querySelector('[data-bag]').onclick = () => {
     ctx.scene.punch((i, n) => { const last = i === n - 1 && n > 1; SFX.play(last ? 'hit' : 'tap'); vibrate(last ? 25 : 12); }); // 마지막 펀치만 묵직하게
   };
   document.querySelector('[data-char]').onclick = () => { if (ctx.scene.shadow()) vibrate(8); };
-  document.querySelectorAll('[data-furniture]').forEach((b) => bindFurniture(b, ctx));
+  // 가구: 톡 = 동작, 내 방이면 길게 눌러 끌어서 옮기고 손을 떼면 저장
+  bindHits(document.querySelector('.room-stage'), {
+    scene: () => ctx.scene, movable: ctx.mine, list: () => furnitureOf(ctx),
+    move: (d, pos) => { spotsTry[d.id] = pos; ctx.scene.set({ decor: decorArts(ctx) }); labelSlots(ctx); },
+    drop: (d) => saveSpot(ctx, d.id),
+  });
   document.querySelectorAll('[data-slot]').forEach((b) => (b.onclick = () => {
     const t = shelfTrophies(ctx.room)[Number(b.dataset.slot)];
     if (t) return trophyDetail(ctx, t);
@@ -117,15 +111,6 @@ function bindStage(ctx) {
   labelSlots(ctx);
 }
 
-// ── 가구: 평소엔 누르면 동작, 꾸미기 탭에선 끌거나(6px 넘게 움직이면 끌기) 방향키로 옮기고 바로 저장
-//   놓을 수 없는 자리면 마지막으로 놓을 수 있던 자리에 멈춤
-function moveFurniture(ctx, st, raw) {
-  const d = placedOf(ctx).get(st), p = d && fitSpot(st, raw);
-  if (!p?.ok) return;
-  spotsTry[d.id] = { x: p.x, floor: p.floor };
-  ctx.scene.set({ decor: decorArts(ctx) });
-  labelSlots(ctx);
-}
 // 옮긴 자리 저장 (act 는 다른 요청 중이면 건너뛰어서 따로) — 실패하면 원래 자리로. 그 사이 또 옮겼으면 그 자리는 남겨 둠
 async function saveSpot(ctx, id) {
   const spot = spotsTry[id];
@@ -133,34 +118,6 @@ async function saveSpot(ctx, id) {
   try { roomChanged(ctx, await api('PUT', '/api/room/spots', { spots: { [id]: spot } })); }
   catch (e) { toast(e.message, true); }
   finally { if (spotsTry[id] === spot) { delete spotsTry[id]; paint(ctx); } }
-}
-let keySave = 0;
-function bindFurniture(b, ctx) {
-  const st = b.dataset.furniture, posOf = () => placedOf(ctx).get(st)?.pos || LAYOUT.furniture[st];
-  b.onclick = () => { if (!movable(ctx) && ctx.scene.poke(st)) vibrate(8); };
-  b.onpointerdown = (e) => {
-    if (!movable(ctx)) return;
-    b.setPointerCapture(e.pointerId);
-    const k = RW / b.parentElement.clientWidth, x0 = e.clientX, y0 = e.clientY, from = posOf(); // 화면 px → 방 그림 점
-    let dragged = false;
-    b.onpointermove = (m) => {
-      if (!dragged && Math.hypot(m.clientX - x0, m.clientY - y0) < 6) return;
-      dragged = true;
-      moveFurniture(ctx, st, { x: from.x + (m.clientX - x0) * k, floor: from.floor + (m.clientY - y0) * k });
-    };
-    b.onpointerup = b.onpointercancel = () => {
-      b.onpointermove = null;
-      if (dragged) saveSpot(ctx, placedOf(ctx).get(st)?.id);
-    };
-  };
-  b.onkeydown = (e) => {
-    const step = { ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -2], ArrowDown: [0, 2] }[e.key];
-    if (!movable(ctx) || !step) return;
-    e.preventDefault();
-    const p = posOf();
-    moveFurniture(ctx, st, { x: p.x + step[0], floor: p.floor + step[1] });
-    clearTimeout(keySave); keySave = setTimeout(() => saveSpot(ctx, placedOf(ctx).get(st)?.id), 500); // 방향키는 멈추면 저장
-  };
 }
 
 // ── 탭 패널 · 입어 보는 중 줄 · 방을 다시 그림 (데이터는 그대로)

@@ -9,6 +9,7 @@ import { addPage, go } from '../../core/router.js';
 import { gearArtURL } from '../../arena/gear-art.js';
 import { figureURL, bustURL } from '../../arena/figure.js';
 import { mountRoom, decorCanvas, decorArtsOf, thumbURL, LAYOUT, RW, RH } from '../room/scene.js';
+import { furnitureHits, placeHits, bindHits } from '../room/furniture.js';
 
 // 입어 보는 중: { 부위: 아이템 id } (화면에서만, 저장 안 함) · 마이룸 옷장에서 보고 있는 부위
 export const wear = { preview: {}, category: null };
@@ -92,6 +93,7 @@ let group = 'wear';     // 보고 있는 칸
 let shopCat = null;     // [옷 · 장비] 에서 보고 있는 부위
 let roomKind = 'theme'; // [마이룸 꾸미기] 에서 보고 있는 종류
 let decorTry = {};      // 방에 미리 바꿔 보는 것 { 종류: 상품 id }
+let shopSpots = {};     // 미리보기 방에서 옮긴 가구 자리 { 상품 id: { x, floor } } — 놓인 가구는 바로 저장, 아직 안 놓은 것은 사거나 놓을 때 저장
 
 addPage('shop', renderShop, { needsId: false });
 
@@ -105,7 +107,7 @@ async function renderShop(id) {
   try { [shop, room] = await Promise.all([api('GET', '/api/shop'), api('GET', '/api/room')]); }
   catch (e) { toast(e.message, true); return go('#/room'); }
   if (seq !== state.seq) return; // 그 사이 다른 화면으로 이동함
-  if (fresh) { resetWear(); decorTry = {}; group = 'wear'; }
+  if (fresh) { resetWear(); decorTry = {}; shopSpots = {}; group = 'wear'; }
   if (GROUPS.some(([g]) => g === id)) group = id;
   const ctx = { shop, room, member: room.member };
   $app.innerHTML = `
@@ -195,17 +197,51 @@ function roomHero(ctx) {
     : one && one.unlocked && shop.coins >= one.price ? `<button class="btn sm primary grow" data-decorbuy="${one.id}">${one.price} COIN 구매</button>`
     : `<button class="btn sm grow" disabled>${one ? (one.unlocked ? '코인 부족' : '아직 조건을 못 채웠어요') : t.length ? '하나씩 사요' : '상품을 눌러 방에서 바꿔 보세요'}</button>`;
   return `<div class="card shop-hero room-hero ${t.length ? 'trying' : ''}">
-      <div class="room-stage"><canvas id="shopRoomCv" class="room-cv" width="${RW}" height="${RH}" aria-label="내 방 미리보기"></canvas>
+      <div class="room-stage" id="shopStage"><canvas id="shopRoomCv" class="room-cv" width="${RW}" height="${RH}" aria-label="내 방 미리보기"></canvas>
+        ${furnitureHits()}
         <button class="room-hit bag" style="left:${(LAYOUT.bag.hit.x / RW) * 100}%;top:${(LAYOUT.bag.hit.y / RH) * 100}%;width:${(LAYOUT.bag.hit.w / RW) * 100}%;height:${(LAYOUT.bag.hit.h / RH) * 100}%" data-shop-bag aria-label="샌드백 치기"></button></div>
       <div class="small muted" style="margin-top:10px">${t.length ? `바꿔 보는 중 · ${t.map((it) => `${esc(kindName(room, it.kind))} ${esc(it.name)}`).join(' · ')}` : '지금 내 방'}</div>
       <div class="shop-hero-act"><button class="btn sm" data-decor-off ${t.length ? '' : 'disabled'}>되돌리기</button>${main}</div>
     </div>`;
 }
+const previewDecor = (ctx) => decorArtsOf(ctx.room.decor, ctx.room.items, decorTry, shopSpots); // 가구는 바꿔 보는 것을 더해서, 옮긴 자리로
+// 미리보기 방에 보이는 가구 [{ id, name, art, pos }]: 놓인 것 + 바꿔 보는 것
+function shownFurniture(ctx) {
+  const placed = ctx.room.decor.furniture || [], t = decorTry.furniture && ctx.room.items.find((it) => it.id === decorTry.furniture);
+  return [...placed, ...(t && !placed.some((d) => d.id === t.id) ? [{ id: t.id, name: t.name, art: t.art }] : [])]
+    .map((d) => (shopSpots[d.id] ? { ...d, pos: shopSpots[d.id] } : d));
+}
+function refreshPreview(ctx) {
+  ctx.scene.set({ decor: previewDecor(ctx) });
+  placeHits(document.getElementById('shopStage'), shownFurniture(ctx), true);
+}
+// 놓인 가구를 옮기면 바로 저장 (act 는 다른 요청 중이면 건너뛰어서 따로) — 실패하면 원래 자리로
+async function saveShopSpot(ctx, id) {
+  const spot = shopSpots[id];
+  if (!spot || !ctx.room.decor.furniture.some((d) => d.id === id)) return; // 아직 안 놓은 가구는 사거나 놓을 때 (keepSpot)
+  try { ctx.room = await api('PUT', '/api/room/spots', { spots: { [id]: spot } }); }
+  catch (e) { toast(e.message, true); }
+  finally { if (shopSpots[id] === spot) delete shopSpots[id]; refreshPreview(ctx); }
+}
+// 사거나 놓은 가구에 미리보기에서 옮긴 자리가 있으면 그 자리로 저장 → 새 방 정보
+async function keepSpot(id, next) {
+  if (!shopSpots[id]) return next;
+  const saved = await api('PUT', '/api/room/spots', { spots: { [id]: shopSpots[id] } });
+  delete shopSpots[id];
+  return saved;
+}
 function mountPreview(ctx) {
   const { room, shop } = ctx;
   const by = new Map(room.trophies.map((tr) => [tr.id, tr]));
-  const decor = decorArtsOf(room.decor, room.items, decorTry); // 가구는 바꿔 보는 것을 더해서 보여 줌
-  ctx.scene = mountRoom(document.getElementById('shopRoomCv'), { who: wearer(ctx.member, shop, {}), decor, shelf: room.shelf.map((id) => (id && by.get(id)) || null), combo: room.combo });
+  ctx.scene = mountRoom(document.getElementById('shopRoomCv'), { who: wearer(ctx.member, shop, {}), decor: previewDecor(ctx), shelf: room.shelf.map((id) => (id && by.get(id)) || null), combo: room.combo });
+  // 가구: 톡 = 동작, 길게 눌러 끌어서 옮기기 (바꿔 보는 가구도 옮겨 볼 수 있음)
+  const stage = document.getElementById('shopStage');
+  placeHits(stage, shownFurniture(ctx), true);
+  bindHits(stage, {
+    scene: () => ctx.scene, movable: true, list: () => shownFurniture(ctx),
+    move: (d, pos) => { shopSpots[d.id] = pos; refreshPreview(ctx); },
+    drop: (d) => saveShopSpot(ctx, d.id),
+  });
 }
 
 const decorThumb = (it) => { const cv = decorCanvas(it.kind, it.art); return `<img src="${thumbURL(cv, 1)}" width="${cv.width}" height="${cv.height}" alt="" />`; };
@@ -268,13 +304,13 @@ function bindShop(ctx) {
   });
   root.querySelector('[data-shop-bag]')?.addEventListener('click', () => ctx.scene?.punch());
   root.querySelector('[data-decor-off]')?.addEventListener('click', () => { decorTry = {}; repaint(); });
-  const use = (ids) => act(async () => { let next; for (const id of ids) next = await api('POST', '/api/room/use', { itemId: id }); for (const k of Object.keys(decorTry)) if (ids.includes(decorTry[k])) delete decorTry[k]; roomChanged(next); toast('마이룸을 바꿨어요.'); });
+  const use = (ids) => act(async () => { let next; for (const id of ids) next = await keepSpot(id, await api('POST', '/api/room/use', { itemId: id })); for (const k of Object.keys(decorTry)) if (ids.includes(decorTry[k])) delete decorTry[k]; roomChanged(next); toast('마이룸을 바꿨어요.'); });
   root.querySelector('[data-decor-use]')?.addEventListener('click', () => use(triedDecor(ctx.room).filter((it) => it.owned).map((it) => it.id)));
   root.querySelectorAll('[data-decor-apply]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); use([b.dataset.decorApply]); }));
   root.querySelectorAll('[data-decorbuy]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); act(async () => {
     const it = ctx.room.items.find((x) => x.id === b.dataset.decorbuy);
     if (!confirm(`${it.name}을(를) ${it.price}코인에 살까요?`)) return;
-    const next = await api('POST', '/api/room/buy', { itemId: it.id });
+    const next = await keepSpot(it.id, await api('POST', '/api/room/buy', { itemId: it.id }));
     delete decorTry[it.kind]; roomChanged(next); vibrate(40); toast(`${it.name} 구매! 마이룸에 바로 적용했어요.`);
   }); }));
 }
