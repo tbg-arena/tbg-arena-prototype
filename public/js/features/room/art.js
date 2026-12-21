@@ -729,9 +729,23 @@ export function renderBedCover(art = { wood: '#5d4438', cover: '#7f3a44' }) {
 }
 
 // 방에 놓인 가구가 차지하는 칸 (누르는 칸 · 그리는 자리)
-export function furnitureBox(style) {
-  const [w, h] = FURNITURE[style] || FURNITURE.weights, { x, floor } = LAYOUT.furniture[style] || LAYOUT.furniture.weights;
+// pos = { x, floor } 회원이 옮긴 자리 (없으면 LAYOUT 기본 자리)
+export function furnitureBox(style, pos) {
+  const [w, h] = FURNITURE[style] || FURNITURE.weights, { x, floor } = pos || LAYOUT.furniture[style] || LAYOUT.furniture.weights;
   return { x, y: floor - h, w, h };
+}
+// 가구를 놓을 수 있는 자리로 맞춤 → { x, floor, ok }
+//   바닥 = 뒷벽 밑(92) ~ 앞 끝(136), 방 양옆 안, 왼쪽 벽 밑 비스듬한 선(x 5 → 115, x 36 → 89)보다 앞
+//   ok = false: 캐릭터 · 샌드백을 앞에서 가림 (그 앞 바닥이면서 누르는 칸과 겹침)
+const FLOOR_TOP = 92, FLOOR_BOTTOM = 136;
+const wallFloor = (x) => Math.round(115 - (x - 5) * 0.84);
+export function fitSpot(style, pos) {
+  const { w, h } = furnitureBox(style);
+  const x = Math.round(Math.max(1, Math.min(RW - 1 - w, pos.x)));
+  const floor = Math.round(Math.max(FLOOR_TOP, wallFloor(x), Math.min(FLOOR_BOTTOM, pos.floor)));
+  const box = { x, y: floor - h, w, h }, hit = (r) => box.x < r.x + r.w && r.x < box.x + box.w && box.y < r.y + r.h && r.y < box.y + box.h;
+  const bag = LAYOUT.bag.hit;
+  return { x, floor, ok: !(floor > LAYOUT.char.y && hit(LAYOUT.char.hit)) && !(floor > bag.y + bag.h && hit(bag)) };
 }
 
 export function renderFurniture(art = DEFAULT_FURNITURE, poke = 0) {
