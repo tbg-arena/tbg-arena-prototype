@@ -203,9 +203,7 @@ label.switch-row { cursor: pointer; }
   /* 입장권 모양 (양옆 가운데 홈) */
   --ticket: polygon(0 0, 100% 0, 100% 35%, calc(100% - 3px) 50%, 100% 65%, 100% 100%, 0 100%, 0 65%, 3px 50%, 0 35%);
   --halftone: radial-gradient(rgba(250,239,230,.06) 1px, transparent 1.3px);
-  --hazard: repeating-linear-gradient(-45deg, var(--red) 0 6px, #121416 6px 12px);
 }
-
 
 /* 섹션 제목 앞 라운드 번호 R1 R2 … (화면마다 1부터) */
 .page { counter-reset: rnd; }
@@ -214,28 +212,14 @@ label.switch-row { cursor: pointer; }
 
 /* 8비트 모서리: 그림자 없는 면에만 (그림자가 있으면 잘리므로 제외) */
 .card:not(.profile), .list-item:not(.me), .prep-tile, .cd-day, .cd-pr:not(.on), .empty, .seg button, .tr-skill, .cd-pick button:not(.on) { clip-path: var(--notch); }
-.empty { border: 0; background: var(--surface) repeating-linear-gradient(-45deg, rgba(255,255,255,.025) 0 6px, transparent 6px 12px); }
+.empty { border: 0; background: var(--surface); }
 
 /* 태그: 입장권 모양 */
 .badge { clip-path: var(--ticket); padding: 3px 8px; }
 .badge.line { clip-path: none; }
 
-/* 아케이드 버튼: 빨간 그림자 + 아래 · 오른쪽 안쪽 그늘 */
-.btn.primary { box-shadow: 3px 3px 0 var(--red), inset -2px -2px 0 rgba(0,0,0,.2); }
-.btn.sm.primary { box-shadow: 2px 2px 0 var(--red), inset -2px -2px 0 rgba(0,0,0,.2); }
-
-/* 도전장 배너: 왼쪽 경고 테이프 */
-.banner.blue { box-shadow: none; padding-left: 24px; position: relative; }
-.banner.blue::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: var(--hazard); }
 /* 중계 보기 배너: 왼쪽 ▶ 깜빡 */
 .banner:not(.blue)::before { content: "▶"; font-size: 11px; color: var(--red); animation: blink 1s steps(1) 4; }
-
-/* 탭바: 활성 탭 바닥을 살짝 밝게 */
-.tabbar button.on { background: linear-gradient(to bottom, rgba(181,29,56,.18), transparent 70%); }
-
-
-/* 숫자 줄: 전광판처럼 숫자 뒤에 옅은 칸 */
-.stat b { display: block; width: fit-content; min-width: 2.2em; margin: 0 auto 4px; padding: 2px 6px; background-color: rgba(0,0,0,.22); background-image: var(--halftone); background-size: 4px 4px; }
 
 /* 얼굴 아바타 = 기본 캐릭터 얼굴 그림: 부드럽게 축소, 밝은 바탕 */
 /* 얼굴 사진 배경 = 상점 피팅룸 · 선수 분석과 같은 훈련장 그림의 콘크리트 벽만
