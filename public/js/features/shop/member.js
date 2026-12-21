@@ -8,7 +8,7 @@ import { api, act } from '../../core/api.js';
 import { addPage, go } from '../../core/router.js';
 import { gearArtURL } from '../../arena/gear-art.js';
 import { figureURL, bustURL } from '../../arena/figure.js';
-import { mountRoom, decorCanvas, thumbURL, LAYOUT, RW, RH } from '../room/scene.js';
+import { mountRoom, decorCanvas, decorArtsOf, thumbURL, LAYOUT, RW, RH } from '../room/scene.js';
 
 // 입어 보는 중: { 부위: 아이템 id } (화면에서만, 저장 안 함) · 마이룸 옷장에서 보고 있는 부위
 export const wear = { preview: {}, category: null };
@@ -204,8 +204,8 @@ function roomHero(ctx) {
 function mountPreview(ctx) {
   const { room, shop } = ctx;
   const by = new Map(room.trophies.map((tr) => [tr.id, tr]));
-  const decor = Object.fromEntries(Object.entries(room.decor).map(([kind, d]) => [kind, (decorTry[kind] && room.items.find((it) => it.id === decorTry[kind])?.art) || d.art]));
-  ctx.scene = mountRoom(document.getElementById('shopRoomCv'), { who: wearer(ctx.member, shop, {}), decor, shelf: room.shelf.map((id) => (id && by.get(id)) || null) });
+  const decor = decorArtsOf(room.decor, room.items, decorTry); // 가구는 바꿔 보는 것을 더해서 보여 줌
+  ctx.scene = mountRoom(document.getElementById('shopRoomCv'), { who: wearer(ctx.member, shop, {}), decor, shelf: room.shelf.map((id) => (id && by.get(id)) || null), combo: room.combo });
 }
 
 const decorThumb = (it) => { const cv = decorCanvas(it.kind, it.art); return `<img src="${thumbURL(cv, 1)}" width="${cv.width}" height="${cv.height}" alt="" />`; };
@@ -213,10 +213,10 @@ function decorCard(ctx, it) {
   const { shop } = ctx;
   const short = shop.coins < it.price;
   const action = it.owned
-    ? (it.using ? '<span class="badge solid">쓰는 중</span>' : `<button class="btn sm" data-decor-apply="${it.id}">적용</button>`)
+    ? (it.using ? `<span class="badge solid">${it.kind === 'furniture' ? '놓여 있음' : '쓰는 중'}</span>` : `<button class="btn sm" data-decor-apply="${it.id}">${it.kind === 'furniture' ? '놓기' : '적용'}</button>`)
     : !it.unlocked ? '<button class="btn sm" disabled>잠김</button>'
     : `<button class="btn sm primary" data-decorbuy="${it.id}" ${short ? 'disabled' : ''}>${short ? '코인 부족' : '구매'}</button>`;
-  const on = (decorTry[it.kind] || ctx.room.decor[it.kind].id) === it.id;
+  const on = decorTry[it.kind] === it.id || (!decorTry[it.kind] && it.using);
   return `<div class="card shop-item decor-item ${on ? 'on' : ''} ${it.god ? 'god' : ''}" data-decortry="${it.id}" role="button" tabindex="0" aria-pressed="${on}">
       <div class="shop-thumb decor-thumb ${it.kind}">${decorThumb(it)}</div>
       <div class="grow" style="min-width:0">

@@ -1,6 +1,7 @@
 // AI 로 받은 히트맨 그림체 동작 그림(마젠타 배경 · 가로로 칸이 늘어선 큰 그림) → 히트맨 시트와 같은 102×67 칸 띠 PNG
-//   node tools/room-pose.js <받은 그림.png> <내보낼 파일.png>
+//   node tools/room-pose.js <받은 그림.png> <내보낼 파일.png> [가장 큰 칸 키, 기본 42]
 //   칸 나누기: 그림이 없는 세로 줄이 20점 이상 이어지면 칸 경계 / 크기: 가장 큰 칸 키가 서기 칸 키(42점)가 되게 줄임
+//     서 있지 않은 동작은 키를 직접 줌 (앉기 ≈ 32, 눕기 ≈ 14 — 결과를 보고 서기 캐릭터와 크기가 맞게 조정)
 //   점 하나 = 줄인 크기 칸 안에서 가장 많은 색 (히트맨 11색 + 덤벨 회색 중 가장 가까운 색으로 맞춤) — 그래야 customize 가 회원 옷 색으로 바꿔 칠함
 //   발 기준점(발 가운데 · 바닥 다음 줄)은 칸마다 CW/2, 61 에 맞춘다 (scene.js 가 시트와 같은 방법으로 다시 잰다)
 const fs = require('fs');
@@ -55,7 +56,7 @@ const near = (r, g, b) => {
   return best;
 };
 
-function convert(img) {
+function convert(img, tall = TALL) {
   const { w, h, data } = img, idx = new Int8Array(w * h);
   for (let i = 0; i < w * h; i++) idx[i] = near(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]);
   const used = (x) => { for (let y = 0; y < h; y++) if (idx[y * w + x] >= 0) return true; return false; };
@@ -68,7 +69,7 @@ function convert(img) {
     f.t = h; f.b = -1;
     for (let y = 0; y < h; y++) for (let x = f.l; x <= f.r; x++) if (idx[y * w + x] >= 0) { f.t = Math.min(f.t, y); f.b = Math.max(f.b, y); }
   }
-  const s = Math.max(...frames.map((f) => f.b - f.t + 1)) / TALL;
+  const s = Math.max(...frames.map((f) => f.b - f.t + 1)) / tall;
   const out = { w: CW * frames.length, h: CH, data: Buffer.alloc(CW * frames.length * CH * 4) };
   frames.forEach((f, n) => {
     // 발 가운데: 바닥에서 점 3줄 높이 안의 그림 가로 평균
@@ -91,9 +92,10 @@ function convert(img) {
 }
 
 if (require.main === module) {
-  const [src, dst] = process.argv.slice(2);
+  const [src, dst, tall] = process.argv.slice(2);
   if (!src || !dst) { console.error('사용법: node tools/room-pose.js <받은 그림.png> <내보낼 파일.png>'); process.exit(1); }
-  const { out, frames, scale } = convert(decode(fs.readFileSync(src)));
+  if (tall && !(Number(tall) > 0)) { console.error('키는 양수 (점 단위)'); process.exit(1); }
+  const { out, frames, scale } = convert(decode(fs.readFileSync(src)), tall ? Number(tall) : TALL);
   fs.writeFileSync(dst, encode(out));
   console.log(`${frames}칸 · 줄임 ${scale.toFixed(2)}배 → ${dst} (${out.w}×${out.h})`);
 }

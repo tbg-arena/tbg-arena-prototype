@@ -11,7 +11,7 @@
 export const RW = 176, RH = 144;
 
 export const LAYOUT = {
-  char: { x: 107, y: 119, hit: { x: 74, y: 76, w: 36, h: 44 } }, // hit = 히트맨 서기 칸이 놓이는 몸통 (샌드백 앞)
+  char: { x: 107, y: 119, hit: { x: 72, y: 76, w: 36, h: 44 } }, // hit = 히트맨 서기 칸이 놓이는 몸통 (샌드백 앞)
   bag: { x: 146, y: 52, hit: { x: 134, y: 52, w: 25, h: 58 } },
   shelf: [
     { x: 47, y: 23, w: 20, h: 23 },
@@ -22,7 +22,16 @@ export const LAYOUT = {
     { x: 91, y: 49, w: 20, h: 23 },
   ],
   poster: { x: 11, y: 42, w: 18, h: 37 },
-  furniture: { x: 5, floor: 132, hit: { x: 3, y: 104, w: 62, h: 30 }, stand: { x: 60, y: 130 } }, // 왼쪽 바닥 — 가구 왼쪽 끝 · 바닥 줄 (가구마다 높이가 달라 아래를 맞춤) · stand = 가구 쓰는 캐릭터 발
+  // 가구 (style 마다 자리가 정해져 있어 셋을 함께 놓을 수 있음): 가구 왼쪽 끝 x · 바닥 줄 floor (가구마다 높이가 달라 아래를 맞춤)
+  //   floor 가 char.y 보다 작으면 캐릭터 뒤 (뒷벽 앞 소파), 크면 앞에 그린다
+  //   weights.stand = 덤벨 쓰는 캐릭터 발 · sofa.seat = 좌석에 앉은 발 기준 x 와 잘린 아래 끝
+  //   bed.lie = 서기 칸을 왼쪽으로 눕힌 원점 (칸 머리 위끝 19 → 방 x 16 베개 위, 뒤통수 → 방 y 119 베개) — 머리만 그리고 몸은 renderBedCover 이불
+  furniture: {
+    sofa: { x: 44, floor: 98, seat: { x: 69, y: 97 } },  // 장식장 아래 뒷벽 앞 — seat.y = 앉은 칸 아래 끝 (엉덩이는 좌석 위 86, 발은 바닥 근처)
+    bed: { x: 5, floor: 132, lie: { x: -3, y: 160 }, zzz: { x: 22, y: 100 } }, // 왼쪽 앞 · zzz = 자는 표시 시작점 (머리 위)
+    weights: { x: 124, floor: 134, stand: { x: 110, y: 134 } }, // 오른쪽 앞 (샌드백 아래)
+    rower: { x: 62, floor: 135, seat: { x: 80, y: 129 }, foot: { x: 99, y: 129 } }, // 가운데 앞 (캐릭터 발 앞) — seat.x = 좌석이 가장 뒤일 때 앉은 발 기준 · foot = 눕힌 앞다리 발끝 · 아래 끝 (발판)
+  },
 };
 
 const OUTLINE = '#0b0b0b';
@@ -644,9 +653,10 @@ export function renderBag(art = DEFAULT_ART, swing = 0) {
   return { w, h, data, ax, ay };
 }
 
-// ── 가구 (왼쪽 바닥, LAYOUT.furniture 에 바닥을 맞춰 놓음) — 상품 목록 · 가격은 서버 lib/room/items.js
-//   art.style: 'weights' 덤벨 랙 + 케틀벨 (body · accent) | 'sofa' 소파 (body) | 'bed' 침대 (wood · cover)
-//   poke = 1 이면 누른 반응 (덤벨 들썩 · 소파 쿠션 꺼짐 · 이불 들썩) — 동작 그림이 없는 가구, 2 = 캐릭터가 쓰는 중 (덤벨 하나를 들고 감)
+// ── 가구 (LAYOUT.furniture[style] 에 바닥을 맞춰 놓음) — 상품 목록 · 가격은 서버 lib/room/items.js
+//   art.style: 'weights' 덤벨 랙 + 케틀벨 (body · accent) | 'sofa' 소파 (body) | 'bed' 침대 (wood · cover) | 'rower' 로잉머신 (body · accent)
+//   poke = 1 이면 누른 반응 (덤벨 들썩 · 소파 쿠션 꺼짐 · 이불 들썩), 2 = 캐릭터가 쓰는 중 (덤벨 하나를 들고 감)
+//   로잉머신은 poke = 좌석이 앞으로 미끄러진 점 수 (0 = 가장 뒤)
 const DEFAULT_FURNITURE = { style: 'weights', body: '#2f3336', accent: '#9d3746' };
 
 function drawWeights({ fill, dot }, art, poke) {
@@ -691,11 +701,42 @@ function drawBed({ fill }, art, poke) {
   fill(0, 0, 7, 22, OUTLINE); fill(1, 1, 5, 20, wood); fill(1, 1, 5, 1, shade(wood, 26)); fill(5, 2, 1, 19, shade(wood, -16));
   fill(49, 8, 7, 14, OUTLINE); fill(50, 9, 5, 12, wood); fill(50, 9, 5, 1, shade(wood, 26));
 }
-const FURNITURE = { weights: [40, 22, drawWeights], sofa: [50, 26, drawSofa], bed: [56, 24, drawBed] };
+// 로잉머신 (옆모습, 오른쪽이 앞 = 플라이휠): 긴 레일 · 좌석 · 발판 · 손잡이 걸이
+function drawRower({ fill, dot }, art, slide) {
+  const body = art.body, light = shade(body, 30), steel = '#8d918c';
+  fill(4, 12, 44, 2, OUTLINE); fill(5, 12, 42, 1, light);             // 레일
+  fill(2, 13, 4, 2, OUTLINE); fill(46, 13, 6, 2, OUTLINE);            // 뒤 · 앞 받침
+  fill(40, 1, 13, 13, OUTLINE); fill(41, 2, 11, 11, body);            // 플라이휠 통
+  fill(43, 4, 7, 7, shade(body, -10)); fill(45, 6, 3, 3, art.accent); // 바람 구멍 · 가운데
+  dot(42, 2, light); fill(41, 2, 11, 1, light);
+  fill(35, 7, 2, 5, OUTLINE); fill(36, 8, 3, 2, steel);               // 발판
+  fill(39, 5, 2, 1, steel);                                            // 손잡이 (걸려 있음)
+  const sx = 12 + slide;                                               // 좌석
+  fill(sx, 8, 10, 4, OUTLINE); fill(sx + 1, 9, 8, 2, art.accent); fill(sx + 1, 9, 8, 1, shade(art.accent, 24));
+}
+const FURNITURE = { weights: [40, 22, drawWeights], sofa: [50, 26, drawSofa], bed: [56, 24, drawBed], rower: [54, 15, drawRower] };
+
+// 침대에 누웠을 때 목부터 발까지 덮은 이불 (방 좌표 x · y 에 놓음) — 몸 모양 낮은 덩어리 (가슴 · 발끝이 살짝 솟음), 침대 옆으로 늘어짐
+export function renderBedCover(art = { wood: '#5d4438', cover: '#7f3a44' }) {
+  const w = 32, h = 20, { polygon, fill, data } = surface(w, h), cover = art.cover;
+  polygon([[0, 19], [0, 5], [2, 2], [9, 1], [17, 3], [24, 3], [28, 0], [31, 2], [31, 19]], OUTLINE);
+  polygon([[1, 19], [1, 6], [3, 3], [9, 2], [17, 4], [24, 4], [28, 1], [30, 3], [30, 19]], cover);
+  fill(4, 3, 6, 1, shade(cover, 22)); fill(25, 3, 4, 1, shade(cover, 22));
+  fill(1, 14, 30, 5, shade(cover, -22)); // 매트리스 아래로 늘어진 부분
+  fill(13, 5, 1, 9, shade(cover, -12));
+  const bed = LAYOUT.furniture.bed;
+  return { x: bed.x + 18, y: bed.floor - 26, w, h, data };
+}
+
+// 방에 놓인 가구가 차지하는 칸 (누르는 칸 · 그리는 자리)
+export function furnitureBox(style) {
+  const [w, h] = FURNITURE[style] || FURNITURE.weights, { x, floor } = LAYOUT.furniture[style] || LAYOUT.furniture.weights;
+  return { x, y: floor - h, w, h };
+}
 
 export function renderFurniture(art = DEFAULT_FURNITURE, poke = 0) {
   const [w, h, draw] = FURNITURE[art.style] || FURNITURE.weights;
   const s = surface(w, h);
-  draw(s, art, Math.min(2, poke | 0));
+  draw(s, art, Number(poke) || 0);
   return { w, h, data: s.data };
 }
