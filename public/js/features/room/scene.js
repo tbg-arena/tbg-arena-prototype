@@ -7,19 +7,19 @@
 //       소파 · 침대 = 시트 서기 칸을 변형 (트렁크 아래를 잘라 좌석에 앉힘 · 왼쪽으로 눕힘) — 동작 그림이 오면 그림으로 바꿈
 //     시트가 없으면(라이선스 때문에 git 에 없음 — 받은 사람만 넣음) 옛 도트 캐릭터(sprite.js)로 그린다 (경기 화면과 같은 규칙)
 //   동작 줄이기 설정이면 숨쉬기 · 흔들림 없이 정지 그림, 샌드백 · 캐릭터를 누르면 뻗은 잽 한 장만 잠깐
-import { RW, RH, LAYOUT, renderRoom, renderCabinet, renderTrophy, renderBag, renderFurniture, renderBedCover, furnitureBox, BAG_SWING } from './art.js';
+import { RW, RH, LAYOUT, renderRoom, renderCabinet, renderTrophy, renderBag, renderFurniture, renderBedCover, furnitureBox, fitSpot, BAG_SWING } from './art.js';
 import { drawSprite, lookOf, SIDE, SW, SH, OX, OY } from '../../arena/sprite.js';
 import { customize, kitFromLook } from '../../arena/hitman.js';
 import { mkCanvas } from '../../arena/util.js';
 import { MOVE_FX } from '../../arena/moves.js';
 
-export { RW, RH, LAYOUT, furnitureBox };
+export { RW, RH, LAYOUT, furnitureBox, fitSpot };
 
 // 서버 방 정보의 decor({ 종류: { id, name, art } | [ … ] })에서 방에 그릴 art 만. tryIds = 미리 바꿔 보는 { 종류: 상품 id }
-//   보통 종류는 바꿔 끼우고, 목록 종류(가구)는 안 놓인 것이면 더해서 보여 줌
+//   보통 종류는 바꿔 끼우고, 목록 종류(가구)는 안 놓인 것이면 더해서 보여 줌 · 가구 art 에는 옮긴 자리 pos 를 붙임
 export const decorArtsOf = (decor, items, tryIds = {}) => Object.fromEntries(Object.entries(decor).map(([kind, d]) => {
   const t = tryIds[kind] && items.find((it) => it.id === tryIds[kind]);
-  if (Array.isArray(d)) return [kind, [...d.map((x) => x.art), ...(t && !d.some((x) => x.id === t.id) ? [t.art] : [])]];
+  if (Array.isArray(d)) return [kind, [...d.map((x) => (x.pos ? { ...x.art, pos: x.pos } : x.art)), ...(t && !d.some((x) => x.id === t.id) ? [t.art] : [])]];
   return [kind, t?.art || d.art];
 }));
 
@@ -237,7 +237,7 @@ export function mountRoom(canvas, s) {
       const c = trophyCanvas(t);
       g.drawImage(c, Math.round(slot.x + (slot.w - c.width) / 2), slot.y + slot.h - c.height); // 칸 아래 가운데에 세움
     });
-    const furn = furnitureList(), back = furn.filter((a) => LAYOUT.furniture[a.style].floor < LAYOUT.char.y);
+    const furn = furnitureList(), back = furn.filter((a) => (a.pos || LAYOUT.furniture[a.style]).floor < LAYOUT.char.y);
     back.forEach((a) => drawFurniture(a, now));
     const bag = bagCanvas(s.decor.bag, swingAt(now));
     g.drawImage(bag, LAYOUT.bag.x - bag.ax, LAYOUT.bag.y - bag.ay);
@@ -252,11 +252,15 @@ export function mountRoom(canvas, s) {
     }
     furn.filter((a) => !back.includes(a)).forEach((a) => drawFurniture(a, now));
   }
-  // 놓인 가구 (자리를 아는 style 만, 같은 style 은 하나)
-  const furnitureList = () => [].concat(s.decor.furniture || []).filter((a, i, all) => LAYOUT.furniture[a?.style] && all.findIndex((b) => b.style === a.style) === i);
+  // 놓인 가구 (자리를 아는 style 만, 같은 style 은 하나) — 바닥 줄이 뒤인 것부터 (앞 가구가 뒤 가구를 가림)
+  const furnitureList = () => [].concat(s.decor.furniture || []).filter((a, i, all) => LAYOUT.furniture[a?.style] && all.findIndex((b) => b.style === a.style) === i)
+    .sort((a, b) => (a.pos || LAYOUT.furniture[a.style]).floor - (b.pos || LAYOUT.furniture[b.style]).floor);
   // 가구 하나 + 그 가구에서 하는 동작 (동작 중이면 샌드백 앞 캐릭터는 안 그림)
-  function drawFurniture(art, now) {
-    const F = LAYOUT.furniture[art.style], { x, y } = furnitureBox(art.style), mine = posed(now) && posing === POSES[art.style];
+  function drawFurniture({ pos, ...art }, now) {
+    // 동작 자리(seat · lie · foot · stand · zzz)는 기본 자리 기준 → 옮긴 만큼 같이 옮김
+    const D = LAYOUT.furniture[art.style], dx = pos ? pos.x - D.x : 0, dy = pos ? pos.floor - D.floor : 0;
+    const F = Object.fromEntries(Object.entries(D).map(([k, v]) => [k, typeof v === 'object' ? { x: v.x + dx, y: v.y + dy } : v]));
+    const { x, y } = furnitureBox(art.style, pos), mine = posed(now) && posing === POSES[art.style];
     const bump = poking(now) && pokeStyle === art.style && !still() ? Math.floor((now - pokeAt) / 120) % 2 === 0 : 0;
     const p = posing, k = mine && !still() ? Math.floor((now - poseAt) / p.ms) : 0, slide = mine && p.slide ? p.slide[k % p.slide.length] : 0;
     g.drawImage(furnitureCanvas(art, mine ? (p.slide ? slide : p.furn) : bump), x, y);
@@ -268,7 +272,7 @@ export function mountRoom(canvas, s) {
         g.drawImage(sh, (k % HN.idle) * HW, 0, HW, LIE_HEAD, 0, 0, HW, LIE_HEAD);
         g.setTransform(1, 0, 0, 1, 0, 0);
         const cv = coverCanvas(art);
-        g.drawImage(cv, cv.x, cv.y);
+        g.drawImage(cv, cv.x + dx, cv.y + dy);
         if (!still()) drawZzz(F.zzz, now - poseAt);
       } else { // 앉기 = 숙인 칸 통째 (다리를 내림), 로잉 = 좌석이 앞이면 숙인 칸 · 뒤면 똑바로 선 칸 + 눕힌 앞다리
         const catching = p.sheet === 'row' && slide >= 5;

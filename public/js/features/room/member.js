@@ -8,13 +8,14 @@ import { api, act } from '../../core/api.js';
 import { addPage, go } from '../../core/router.js';
 import { tierMark } from '../fighter/components.js';
 import { SFX } from '../../arena/sfx.js';
-import { mountRoom, trophyCanvas, decorCanvas, decorArtsOf, furnitureBox, thumbURL, LAYOUT, RW, RH } from './scene.js';
+import { mountRoom, trophyCanvas, decorCanvas, decorArtsOf, furnitureBox, fitSpot, thumbURL, LAYOUT, RW, RH } from './scene.js';
 import { resetWear, wearer, tryStrip, wardrobePanel, bindWardrobe, bindTryStrip } from '../shop/member.js';
 
 const TABS = [['wardrobe', '옷장'], ['trophy', '트로피'], ['decor', '꾸미기']];
 let tab = 'wardrobe';
 let decorKind = 'theme'; // 꾸미기에서 보고 있는 종류 (theme · cabinet · bag)
 let decorTry = {};       // 꾸미기에서 미리 바꿔 보는 것 { 종류: 상품 id } (화면에서만)
+let spotsTry = {};       // 옮겨서 저장 중인 가구 자리 { 가구 id: { x, floor } } (저장되면 서버 값으로)
 
 addPage('room', renderRoom, { needsId: false });
 
@@ -30,7 +31,7 @@ async function renderRoom(id) {
   if (seq !== state.seq) return; // 그 사이 다른 화면으로 이동함
   const fresh = state.tab !== 'room';
   state.tab = 'room';
-  if (fresh) { resetWear(); decorTry = {}; }
+  if (fresh) { resetWear(); decorTry = {}; spotsTry = {}; }
   if (!TABS.some(([k]) => k === tab)) tab = 'wardrobe';
   const ctx = { room, shop, mine: room.mine };
   $app.innerHTML = `
@@ -41,7 +42,7 @@ async function renderRoom(id) {
       ${stage(room)}
       <div class="room-owner"><div class="grow" style="min-width:0"><b>${esc(room.member.name)}</b>${tierMark(room.member)}
           <span class="muted small">트로피 ${room.trophies.length}개</span>
-          <div class="muted small">샌드백 · 캐릭터를 눌러 보세요</div></div>
+          <div class="muted small">샌드백 · 캐릭터 · 가구를 눌러 보세요</div></div>
         ${ctx.mine ? '<button class="btn primary room-shop" data-go="#/shop">상점 <span class="px">SHOP</span></button>' : ''}</div>
       ${ctx.mine ? `<div id="tryStrip"></div>
         <div class="seg room-tabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
@@ -72,7 +73,13 @@ function stage(room) {
 const trophyById = (room) => new Map(room.trophies.map((t) => [t.id, t]));
 const shelfTrophies = (room) => { const by = trophyById(room); return room.shelf.map((id) => (id && by.get(id)) || null); };
 // 방에 그릴 꾸미기: 미리 바꿔 보는 게 있으면 그것, 아니면 지금 쓰는 것
-const decorArts = (ctx) => decorArtsOf(ctx.room.decor, ctx.room.items || [], ctx.mine ? decorTry : {});
+// 옮기는 중인 가구 자리를 방 정보에 덮어씀
+const withSpots = (decor) => ({ ...decor, furniture: (decor.furniture || []).map((d) => (spotsTry[d.id] ? { ...d, pos: spotsTry[d.id] } : d)) });
+const decorArts = (ctx) => decorArtsOf(ctx.mine ? withSpots(ctx.room.decor) : ctx.room.decor, ctx.room.items || [], ctx.mine ? decorTry : {});
+// 가구를 옮기는 때 = 내 방에서 「꾸미기」 탭을 연 동안 (그동안은 가구를 눌러도 동작 없음 — 누르기 · 끌기가 겹치지 않게)
+const movable = (ctx) => ctx.mine && tab === 'decor';
+// 방에 놓인 가구: style → { id, name, pos(지금 자리, 기본이면 null) }
+const placedOf = (ctx) => new Map(withSpots(ctx.room.decor).furniture.map((d) => [d.art?.style, d]));
 const sceneState = (ctx) => ({
   who: ctx.mine ? wearer(ctx.room.member, ctx.shop) : ctx.room.member,
   decor: decorArts(ctx),
@@ -84,16 +91,22 @@ function labelSlots(ctx) {
     const b = document.querySelector(`[data-slot="${i}"]`);
     if (b) b.setAttribute('aria-label', t ? `진열 ${i + 1}번: ${t.name}` : `진열 ${i + 1}번: 빈 칸`);
   });
-  // 놓인 가구만 누를 수 있게 (가구 상품 이름을 버튼 이름으로)
-  const placed = new Map((ctx.room.decor.furniture || []).map((d) => [d.art?.style, d.name]));
-  document.querySelectorAll('[data-furniture]').forEach((b) => { b.hidden = !placed.has(b.dataset.furniture); b.setAttribute('aria-label', placed.get(b.dataset.furniture) || '가구'); });
+  // 놓인 가구만 누를 수 있게 (가구 상품 이름을 버튼 이름으로) · 누르는 칸도 가구 자리를 따라감
+  const placed = placedOf(ctx), moving = movable(ctx);
+  document.querySelector('.room-stage')?.classList.toggle('moving', moving);
+  document.querySelectorAll('[data-furniture]').forEach((b) => {
+    const d = placed.get(b.dataset.furniture);
+    b.hidden = !d;
+    b.style.cssText = pct(furnitureBox(b.dataset.furniture, d?.pos));
+    b.setAttribute('aria-label', d ? (moving ? `${d.name} 옮기기 (끌거나 방향키)` : d.name) : '가구');
+  });
 }
 function bindStage(ctx) {
   document.querySelector('[data-bag]').onclick = () => {
     ctx.scene.punch((i, n) => { const last = i === n - 1 && n > 1; SFX.play(last ? 'hit' : 'tap'); vibrate(last ? 25 : 12); }); // 마지막 펀치만 묵직하게
   };
   document.querySelector('[data-char]').onclick = () => { if (ctx.scene.shadow()) vibrate(8); };
-  document.querySelectorAll('[data-furniture]').forEach((b) => (b.onclick = () => { if (ctx.scene.poke(b.dataset.furniture)) vibrate(8); }));
+  document.querySelectorAll('[data-furniture]').forEach((b) => bindFurniture(b, ctx));
   document.querySelectorAll('[data-slot]').forEach((b) => (b.onclick = () => {
     const t = shelfTrophies(ctx.room)[Number(b.dataset.slot)];
     if (t) return trophyDetail(ctx, t);
@@ -102,6 +115,52 @@ function bindStage(ctx) {
     toast(ctx.room.trophies.length ? '빈 칸이에요. 트로피 목록에서 「진열」을 눌러 채워요.' : '트로피는 대회에 나가면 코치가 등록해 줘요.');
   }));
   labelSlots(ctx);
+}
+
+// ── 가구: 평소엔 누르면 동작, 꾸미기 탭에선 끌거나(6px 넘게 움직이면 끌기) 방향키로 옮기고 바로 저장
+//   놓을 수 없는 자리면 마지막으로 놓을 수 있던 자리에 멈춤
+function moveFurniture(ctx, st, raw) {
+  const d = placedOf(ctx).get(st), p = d && fitSpot(st, raw);
+  if (!p?.ok) return;
+  spotsTry[d.id] = { x: p.x, floor: p.floor };
+  ctx.scene.set({ decor: decorArts(ctx) });
+  labelSlots(ctx);
+}
+// 옮긴 자리 저장 (act 는 다른 요청 중이면 건너뛰어서 따로) — 실패하면 원래 자리로. 그 사이 또 옮겼으면 그 자리는 남겨 둠
+async function saveSpot(ctx, id) {
+  const spot = spotsTry[id];
+  if (!spot) return;
+  try { roomChanged(ctx, await api('PUT', '/api/room/spots', { spots: { [id]: spot } })); }
+  catch (e) { toast(e.message, true); }
+  finally { if (spotsTry[id] === spot) { delete spotsTry[id]; paint(ctx); } }
+}
+let keySave = 0;
+function bindFurniture(b, ctx) {
+  const st = b.dataset.furniture, posOf = () => placedOf(ctx).get(st)?.pos || LAYOUT.furniture[st];
+  b.onclick = () => { if (!movable(ctx) && ctx.scene.poke(st)) vibrate(8); };
+  b.onpointerdown = (e) => {
+    if (!movable(ctx)) return;
+    b.setPointerCapture(e.pointerId);
+    const k = RW / b.parentElement.clientWidth, x0 = e.clientX, y0 = e.clientY, from = posOf(); // 화면 px → 방 그림 점
+    let dragged = false;
+    b.onpointermove = (m) => {
+      if (!dragged && Math.hypot(m.clientX - x0, m.clientY - y0) < 6) return;
+      dragged = true;
+      moveFurniture(ctx, st, { x: from.x + (m.clientX - x0) * k, floor: from.floor + (m.clientY - y0) * k });
+    };
+    b.onpointerup = b.onpointercancel = () => {
+      b.onpointermove = null;
+      if (dragged) saveSpot(ctx, placedOf(ctx).get(st)?.id);
+    };
+  };
+  b.onkeydown = (e) => {
+    const step = { ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -2], ArrowDown: [0, 2] }[e.key];
+    if (!movable(ctx) || !step) return;
+    e.preventDefault();
+    const p = posOf();
+    moveFurniture(ctx, st, { x: p.x + step[0], floor: p.floor + step[1] });
+    clearTimeout(keySave); keySave = setTimeout(() => saveSpot(ctx, placedOf(ctx).get(st)?.id), 500); // 방향키는 멈추면 저장
+  };
 }
 
 // ── 탭 패널 · 입어 보는 중 줄 · 방을 다시 그림 (데이터는 그대로)
@@ -201,7 +260,7 @@ function decorPanel(ctx) {
       return `<button class="ward-cell decor-cell ${decorKind} ${it.using ? 'on' : ''} ${trying ? 'try' : ''}" data-decor="${it.id}" aria-pressed="${it.using || trying}">
         ${img(decorCanvas(it.kind, it.art), 1)}<span>${esc(it.name)}</span>${it.using ? '<i class="px">ON</i>' : ''}</button>`;
     }).join('')}</div>
-    <div class="row" style="margin-top:10px"><span class="muted small grow">${Array.isArray(ctx.room.decor[decorKind]) ? '눌러서 방에 놓거나 치워요. 여러 개를 함께 놓을 수 있어요.' : '눌러서 방에 바꿔 보고, 적용을 눌러 바꿔요.'} 새 ${esc(kindName(ctx, decorKind))} 상품은 상점에서.</span><button class="btn sm" data-go-shop>상점</button></div>`;
+    <div class="row" style="margin-top:10px"><span class="muted small grow">${!Array.isArray(ctx.room.decor[decorKind]) ? '눌러서 방에 바꿔 보고, 적용을 눌러 바꿔요.' : '눌러서 방에 놓거나 치워요. 놓인 가구는 위 방에서 끌어서 옮겨요.'} 새 ${esc(kindName(ctx, decorKind))} 상품은 상점에서.</span><button class="btn sm" data-go-shop>상점</button></div>`;
 }
 function decorStrip(ctx) {
   const t = tried(ctx);
