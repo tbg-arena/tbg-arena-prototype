@@ -120,7 +120,7 @@
 .fig-box.sm img { width: auto; height: 108px; }
 /* ── 선수 분석 = 스카우팅 리포트 (features/fighter/profile.js) */
 .scout-cover { padding: 0 0 14px; overflow: hidden; background-image: var(--halftone); background-size: 6px 6px; box-shadow: inset 0 3px 0 var(--red); }
-.scout-file { padding: 8px 16px 7px; font-size: 10px; letter-spacing: 2px; color: var(--red-text); border-bottom: 1px dashed var(--line2); display: flex; justify-content: space-between; }
+.scout-file { padding: 8px 16px 7px; font-size: 10px; letter-spacing: 2px; color: var(--muted); border-bottom: 1px dashed var(--line2); display: flex; justify-content: space-between; }
 .scout-file::after { content: "TBG CORNER"; color: var(--dim); }
 .scout-top { display: flex; gap: 14px; align-items: stretch; padding: 14px 16px 0; }
 .scout-top .fig-box { margin-right: 0; }
@@ -136,7 +136,7 @@
 .scout-board { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 12px 16px 0; }
 .scout-board.one { grid-template-columns: 1fr; }
 .scout-board > div { background: var(--well); background-image: var(--halftone); background-size: 4px 4px; padding: 8px 12px 6px; clip-path: var(--notch); display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.scout-board span { font-size: 10px; letter-spacing: 1px; color: var(--red-text); white-space: nowrap; }
+.scout-board span { font-size: 10px; letter-spacing: 1px; color: var(--muted); white-space: nowrap; }
 .scout-board > div:nth-child(2) span { color: var(--muted); }
 .scout-board b { font-size: 26px; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; letter-spacing: -1px; white-space: nowrap; }
 .scout-board .up b { color: var(--red-text); }
@@ -148,7 +148,7 @@
 .stamp.even { color: var(--yellow); }
 .stamp.edge { color: var(--green); }
 .scout-h2h { display: flex; align-items: center; gap: 10px; margin: 14px 16px 0; padding: 10px 12px; background: var(--well); }
-.scout-h2h > .px { font-size: 10px; color: var(--red-text); letter-spacing: 1px; }
+.scout-h2h > .px { font-size: 10px; color: var(--muted); letter-spacing: 1px; }
 /* TALE OF THE TAPE: 나 | 막대 | 항목 | 막대 | 상대 — 막대는 가운데에서 바깥으로 자람 */
 .tape-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin-bottom: 12px; font-weight: 800; }
 .tape-head span:first-child { text-align: left; }
@@ -194,7 +194,7 @@
 /* 기본 전략 4칸 */
 .plan { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .plan-cell { background: var(--surface); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
-.plan-cell .px { font-size: 10px; color: var(--red-text); letter-spacing: 1px; }
+.plan-cell .px { font-size: 10px; color: var(--muted); letter-spacing: 1px; }
 .plan-cell b { font-size: 15px; }
 .scout-bar { display: flex; gap: 8px; }
 .scout-bar .btn { margin: 8px 0; }
