@@ -1,6 +1,6 @@
 // 마이룸 (싸이월드 미니룸 느낌): #/room = 내 방, #/room/<회원 id> = 다른 회원 방 구경 (읽기 전용)
-//   방 그림: 진열장(대회 트로피 — 코치가 등록한 실제 대회만) · 걸린 샌드백 · 내 캐릭터 — scene.js
-//   아래 탭: [옷장] 가진 옷 입어 보기 · 착용 (features/shop/member.js 패널) · [트로피] 진열 고르기 · [꾸미기] 가진 배경 · 장식장 · 샌드백 바꾸기
+//   방 그림: 진열장(대회 트로피 — 코치가 등록한 실제 대회만) · 걸린 샌드백 · 내 캐릭터(누르면 섀도우) — scene.js
+//   아래 탭: [옷장] 가진 옷 입어 보기 · 착용 (features/shop/member.js 패널) · [트로피] 진열 고르기 · [꾸미기] 가진 배경 · 장식장 · 샌드백 · 가구 바꾸기
 //   사는 건 「상점」 버튼 → 상점 화면(#/shop, features/shop/member.js)에서만
 import { state } from '../../core/state.js';
 import { $app, esc, toast, vibrate, openModal, closeModal } from '../../core/ui.js';
@@ -8,7 +8,7 @@ import { api, act } from '../../core/api.js';
 import { addPage, go } from '../../core/router.js';
 import { tierMark } from '../fighter/components.js';
 import { SFX } from '../../arena/sfx.js';
-import { mountRoom, trophyCanvas, decorCanvas, thumbURL, LAYOUT, RW, RH } from './scene.js';
+import { mountRoom, trophyCanvas, decorCanvas, decorArtsOf, furnitureBox, thumbURL, LAYOUT, RW, RH } from './scene.js';
 import { resetWear, wearer, tryStrip, wardrobePanel, bindWardrobe, bindTryStrip } from '../shop/member.js';
 
 const TABS = [['wardrobe', '옷장'], ['trophy', '트로피'], ['decor', '꾸미기']];
@@ -41,7 +41,7 @@ async function renderRoom(id) {
       ${stage(room)}
       <div class="room-owner"><div class="grow" style="min-width:0"><b>${esc(room.member.name)}</b>${tierMark(room.member)}
           <span class="muted small">트로피 ${room.trophies.length}개</span>
-          <div class="muted small">샌드백을 눌러 보세요</div></div>
+          <div class="muted small">샌드백 · 캐릭터를 눌러 보세요</div></div>
         ${ctx.mine ? '<button class="btn primary room-shop" data-go="#/shop">상점 <span class="px">SHOP</span></button>' : ''}</div>
       ${ctx.mine ? `<div id="tryStrip"></div>
         <div class="seg room-tabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
@@ -65,27 +65,35 @@ function stage(room) {
       <canvas id="roomCv" class="room-cv" width="${RW}" height="${RH}" aria-hidden="true"></canvas>
       ${LAYOUT.shelf.map((r, i) => `<button class="room-hit" style="${pct(r)}" data-slot="${i}"></button>`).join('')}
       <button class="room-hit bag" style="${pct(LAYOUT.bag.hit)}" data-bag aria-label="샌드백 치기"></button>
+      ${Object.keys(LAYOUT.furniture).map((st) => `<button class="room-hit" style="${pct(furnitureBox(st))}" data-furniture="${st}" hidden></button>`).join('')}
+      <button class="room-hit" style="${pct(LAYOUT.char.hit)}" data-char aria-label="섀도우 복싱"></button>
     </div>`;
 }
 const trophyById = (room) => new Map(room.trophies.map((t) => [t.id, t]));
 const shelfTrophies = (room) => { const by = trophyById(room); return room.shelf.map((id) => (id && by.get(id)) || null); };
 // 방에 그릴 꾸미기: 미리 바꿔 보는 게 있으면 그것, 아니면 지금 쓰는 것
-const decorArts = (ctx) => Object.fromEntries(Object.entries(ctx.room.decor).map(([kind, d]) => [kind, (ctx.mine && decorTry[kind] && ctx.room.items.find((it) => it.id === decorTry[kind])?.art) || d.art]));
+const decorArts = (ctx) => decorArtsOf(ctx.room.decor, ctx.room.items || [], ctx.mine ? decorTry : {});
 const sceneState = (ctx) => ({
   who: ctx.mine ? wearer(ctx.room.member, ctx.shop) : ctx.room.member,
   decor: decorArts(ctx),
   shelf: shelfTrophies(ctx.room),
+  combo: ctx.room.combo, // 샌드백을 누르면 치는 필살기 (없으면 원투)
 });
 function labelSlots(ctx) {
   shelfTrophies(ctx.room).forEach((t, i) => {
     const b = document.querySelector(`[data-slot="${i}"]`);
     if (b) b.setAttribute('aria-label', t ? `진열 ${i + 1}번: ${t.name}` : `진열 ${i + 1}번: 빈 칸`);
   });
+  // 놓인 가구만 누를 수 있게 (가구 상품 이름을 버튼 이름으로)
+  const placed = new Map((ctx.room.decor.furniture || []).map((d) => [d.art?.style, d.name]));
+  document.querySelectorAll('[data-furniture]').forEach((b) => { b.hidden = !placed.has(b.dataset.furniture); b.setAttribute('aria-label', placed.get(b.dataset.furniture) || '가구'); });
 }
 function bindStage(ctx) {
   document.querySelector('[data-bag]').onclick = () => {
-    ctx.scene.punch((i) => { SFX.play(i ? 'hit' : 'tap'); vibrate(i ? 25 : 12); });
+    ctx.scene.punch((i, n) => { const last = i === n - 1 && n > 1; SFX.play(last ? 'hit' : 'tap'); vibrate(last ? 25 : 12); }); // 마지막 펀치만 묵직하게
   };
+  document.querySelector('[data-char]').onclick = () => { if (ctx.scene.shadow()) vibrate(8); };
+  document.querySelectorAll('[data-furniture]').forEach((b) => (b.onclick = () => { if (ctx.scene.poke(b.dataset.furniture)) vibrate(8); }));
   document.querySelectorAll('[data-slot]').forEach((b) => (b.onclick = () => {
     const t = shelfTrophies(ctx.room)[Number(b.dataset.slot)];
     if (t) return trophyDetail(ctx, t);
@@ -193,7 +201,7 @@ function decorPanel(ctx) {
       return `<button class="ward-cell decor-cell ${decorKind} ${it.using ? 'on' : ''} ${trying ? 'try' : ''}" data-decor="${it.id}" aria-pressed="${it.using || trying}">
         ${img(decorCanvas(it.kind, it.art), 1)}<span>${esc(it.name)}</span>${it.using ? '<i class="px">ON</i>' : ''}</button>`;
     }).join('')}</div>
-    <div class="row" style="margin-top:10px"><span class="muted small grow">눌러서 방에 바꿔 보고, 적용을 눌러 바꿔요. 새 ${esc(kindName(ctx, decorKind))}은 상점에서.</span><button class="btn sm" data-go-shop>상점</button></div>`;
+    <div class="row" style="margin-top:10px"><span class="muted small grow">${Array.isArray(ctx.room.decor[decorKind]) ? '눌러서 방에 놓거나 치워요. 여러 개를 함께 놓을 수 있어요.' : '눌러서 방에 바꿔 보고, 적용을 눌러 바꿔요.'} 새 ${esc(kindName(ctx, decorKind))} 상품은 상점에서.</span><button class="btn sm" data-go-shop>상점</button></div>`;
 }
 function decorStrip(ctx) {
   const t = tried(ctx);
@@ -216,6 +224,9 @@ function bindDecorPanel(root, ctx) {
   root.querySelectorAll('[data-kind]').forEach((b) => (b.onclick = () => { decorKind = b.dataset.kind; paint(ctx); }));
   root.querySelectorAll('[data-decor]').forEach((el) => (el.onclick = () => {
     const it = ctx.room.items.find((x) => x.id === el.dataset.decor);
+    if (Array.isArray(ctx.room.decor[it.kind])) { // 가구: 눌러서 바로 놓기 · 치우기
+      return act(async () => { roomChanged(ctx, await api('POST', '/api/room/use', { itemId: it.id })); toast(it.using ? `${it.name}을(를) 치웠어요.` : `${it.name}을(를) 놓았어요.`); });
+    }
     if (decorTry[it.kind] === it.id || it.using) delete decorTry[it.kind]; else decorTry[it.kind] = it.id;
     paint(ctx);
   }));
