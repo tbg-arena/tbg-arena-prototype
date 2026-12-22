@@ -20,12 +20,18 @@ const TABS = { member: [], coach: [] };
 const tabsOf = (role) => TABS[role].slice().sort((a, b) => a.order - b.order);
 export const memberTab = (def) => { TABS.member.push(def); };
 export const coachTab = (def) => { TABS.coach.push(def); };
+// 위쪽 오른쪽 아이콘 버튼 (예: 공지 종 — features/notices). addTopButton({ order, html: (role, data) => '<button data-go="#/...">…</button>' })
+// data = 그 탭이 불러온 데이터 (회원: { me, … } / 코치: { callouts, … }). data-go 를 달면 누를 때 그 화면으로
+const TOP = [];
+export const addTopButton = (def) => { TOP.push(def); };
+const topButtons = (role, data) => TOP.slice().sort((a, b) => (a.order || 0) - (b.order || 0)).map((t) => t.html(role, data) || '').join('');
 
 function shell(tabs, active, inner, opts = {}) {
   return `
     <div class="topbar">
       <div class="logo"><img src="/logo.png" alt="TBG" /><span class="arena-tag">${opts.coach ? 'COACH' : 'ARENA'}</span></div>
       <div class="top-right">
+        ${opts.top || ''}
         ${opts.coins != null ? `<button class="coin" data-go="#/shop" aria-label="코인 ${opts.coins} · 상점 열기">COIN <b>${opts.coins}</b></button>` : ''}
         <button class="link" id="logout">로그아웃</button>
       </div>
@@ -77,7 +83,7 @@ export async function renderMember(tab) {
     let inner = tab === 'home' && unseen.length
       ? `<div class="banner" data-go="#/fight/${unseen[0].id}"><div class="grow" style="min-width:0">${esc(unseen[0].name)}님과 경기 성사! 중계 보기${more}</div><span>→</span></div>` : '';
     if (def) inner += def.view(d);
-    $app.innerHTML = shell(tabButtons('member', d), tab, inner, { coins: me.member.coins ?? 0 }); // 코인은 어느 탭에서나 위에 보임
+    $app.innerHTML = shell(tabButtons('member', d), tab, inner, { coins: me.member.coins ?? 0, top: topButtons('member', d) }); // 코인은 어느 탭에서나 위에 보임
     bindShell();
     bindGo();
     def?.bind?.(d);
@@ -113,7 +119,7 @@ export async function renderCoach(tab) {
 
   function draw(d) {
     const inner = def ? def.view(d) : '';
-    $app.innerHTML = shell(tabButtons('coach', d), tab, inner, { coach: true });
+    $app.innerHTML = shell(tabButtons('coach', d), tab, inner, { coach: true, top: topButtons('coach', d) });
     bindShell();
     bindGo();
     def?.bind?.(d);

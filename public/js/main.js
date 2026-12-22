@@ -31,6 +31,8 @@ import './features/fights/broadcast.js';
 import './features/room/member.js';
 // 상점: 옷 · 샌드백 사는 화면 (#/shop, 마이룸 「상점」 버튼 · 위쪽 COIN 버튼으로 들어감)
 import './features/shop/member.js';
+// 공지: 위쪽 종 아이콘 → 공지 화면 (#/notices), 회원이 들어올 때 팝업 공지 · 코치는 같은 화면에서 쓰기
+import './features/notices/notices.js';
 // 컨디셔닝: 회원 '컨디셔닝' 탭 (내가 한 체력운동 · 최고 기록) · 코치 '컨디셔닝' 탭 (회원 운동 넣기)
 import './features/conditioning/member.js';
 import './features/conditioning/coach.js';
