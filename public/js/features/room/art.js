@@ -170,6 +170,19 @@ export function renderCabinet(cabArt = DEFAULT_CABINET) {
   return { x, y, w, h, data: cabinet.data };
 }
 
+// 옥상에선 걸 벽이 없어서 장식장 뒤에 세우는 받침: 지붕틀에서 바닥까지 내려온 기둥 둘 + 골함석 판. 장식장 왼쪽 끝 - ox 에 놓음 (장식장을 따라 움직임)
+export function renderStand() {
+  const ox = 5, top = G.T + 6, w = CABINET_BOUNDS.w + 9, h = G.W - top + 2, { fill, data } = surface(w, h), panel = h - 24;
+  fill(0, 4, w, panel, OUTLINE); fill(1, 5, w - 2, panel - 2, '#6d6668');
+  for (let x = 2; x < w - 2; x += 4) { fill(x, 5, 1, panel - 2, '#827a79'); fill(x + 2, 5, 1, panel - 2, '#585256'); }
+  fill(1, 5, w - 2, 1, '#a79a90');
+  for (const x of [8, w - 13]) {
+    fill(x - 1, 0, 6, h, OUTLINE); fill(x, 0, 4, h, '#3a3e42'); fill(x, 0, 1, h, '#74787a');
+    fill(x - 4, h - 3, 12, 3, OUTLINE); fill(x - 3, h - 3, 10, 2, '#565b5e'); // 바닥판
+  }
+  return { ox, top, w, h, data };
+}
+
 // ── 배경 (테마 5종 공용 뼈대 + 테마별 무늬)
 // 왼쪽 벽의 가로줄: 뒷벽 높이 y 에서 시작해 앞으로 오며 내려옴
 const leftLine = ({ polygon }, y, t, color) => polygon([[G.L, y + 24], [G.B, y], [G.B, y + t], [G.L, y + 24 + t]], color);
@@ -233,6 +246,12 @@ function drawRooftop(s, { wall, left, trim }) {
   fill(G.B, 105, W, 1, '#817776'); fill(G.B, 108, W, 4, '#514d52');
   for (let x = 52; x < G.R; x += 30) fill(x, 87, 1, 18, '#58555b');
   fill(188, 42, 31, 69, '#514d54'); fill(190, 40, 28, 66, '#77706e');    // 출입구
+  // 철골 지붕틀: 뒤 가로보 · 양끝 기둥 · 왼쪽 난간 위 보 — 장식장 받침(renderStand)과 샌드백 체인이 걸리는 곳
+  fill(G.B, G.T, W, 7, '#2f3236'); fill(G.B, G.T, W, 1, '#7d7f80'); fill(G.B, G.T + 5, W, 1, '#1d2023');
+  for (let x = G.B + 8; x < G.R; x += 16) dot(x, G.T + 3, '#8b8d8c');
+  leftLine(s, G.T, 6, '#26292c'); leftLine(s, G.T, 1, '#63666a');
+  fill(G.R - 5, G.T, 5, G.W - G.T, '#2f3236'); fill(G.R - 5, G.T, 1, G.W - G.T, '#63666a');
+  fill(0, 0, RW, 5, '#2f3236'); fill(0, 0, RW, 1, '#7d7f80'); fill(0, 4, RW, 1, '#1d2023'); // 샌드백이 걸리는 앞 가로보
   fill(190, 40, 28, 2, trim); fill(190, 43, 1, 62, '#918781'); fill(214, 42, 4, 64, '#635e61'); fill(210, 74, 2, 5, '#d8c9a4');
 }
 

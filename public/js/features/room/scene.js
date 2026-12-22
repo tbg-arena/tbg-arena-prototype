@@ -7,13 +7,14 @@
 //       / 침대 = 시트 서기 칸의 머리를 왼쪽으로 눕힘
 //     시트가 없으면(라이선스 때문에 git 에 없음 — 받은 사람만 넣음) 옛 도트 캐릭터(sprite.js)로 그린다 (경기 화면과 같은 규칙)
 //   동작 줄이기 설정이면 숨쉬기 · 흔들림 없이 정지 그림, 샌드백 · 캐릭터를 누르면 뻗은 잽 한 장만 잠깐
-import { RW, RH, LAYOUT, floorPath, renderRoom, renderCabinet, renderTrophy, renderBag, renderFurniture, BAG_SWING,
+import { RW, RH, LAYOUT, floorPath, renderRoom, renderCabinet, renderStand, renderTrophy, renderBag, renderFurniture, BAG_SWING,
   FURNITURE_STYLES, CABINET_ORIGIN, CABINET_TOP, BAG_X, BAG_TOP, actSpot, paintOrder, spotBox, footOf, fitSpot, isFree, nearestSpot, arrange } from './art.js';
 import { drawSprite, lookOf, SIDE, SW, SH, OX, OY } from '../../arena/sprite.js';
 import { customize, kitFromLook } from '../../arena/hitman.js';
+import { poseCanvas } from '../../arena/pose-img.js';
 import { mkCanvas } from '../../arena/util.js';
 import { MOVE_FX } from '../../arena/moves.js';
-import { SIT, ROW, ROW_STROKE, CURL, CURL_REP, ARM, HEAD, bodyBase, straightArm, sitPose, rowPose, curlPose } from './puppet.js';
+import { SIT, SIT_FRONT, sitFrontPose, ROW, ROW_STROKE, CURL, CURL_REP, ARM, HEAD, bodyBase, straightArm, sitPose, rowPose, curlPose } from './puppet.js';
 
 export { RW, RH, LAYOUT, FURNITURE_STYLES, CABINET_ORIGIN, BAG_X, spotBox, footOf, paintOrder, fitSpot, isFree, nearestSpot };
 
@@ -42,6 +43,7 @@ const cached = (key, make) => { if (!cache.has(key)) cache.set(key, make()); ret
 const artOr = (art) => (art && Object.keys(art).length ? art : undefined); // 빈 설정이면 그림 함수의 기본값
 // 배경 테마 (벽 · 바닥 · 매트 · 포스터) · 장식장 (틀 + 빈 칸, 방 좌표 x · y 에 놓음)
 export const themeCanvas = (art) => cached(`th|${JSON.stringify(art)}`, () => toCanvas({ w: RW, h: RH, data: renderRoom(artOr(art)) }));
+const standCanvas = () => cached('stand', () => { const r = renderStand(), c = toCanvas(r); c.ox = r.ox; c.top = r.top; return c; });
 export const cabinetCanvas = (art) => cached(`cb|${JSON.stringify(art)}`, () => { const r = renderCabinet(artOr(art)), c = toCanvas(r); c.x = r.x; c.y = r.y; return c; });
 // 그림에서 맨 왼쪽 칠한 열 (샌드백 몸통 왼쪽 끝 — 체인은 몸통보다 좁다)
 function leftEdge(c) {
@@ -153,6 +155,18 @@ function puppetFrame(look, kind, k, tilt = 0) {
   return (set[`${kind}${i}|${tilt}`] ||= toCanvas(make(...set.parts, frames[i], tilt)));
 }
 
+// 정면 소파: 프로필에 쓰는 정면 그림(장비 · 헤어를 입힌 것)을 줄여 앉힘 (puppet.js sitFrontPose). 숨쉬기 2칸
+const fronts = new Map();
+function frontFrame(look, k) {
+  const F = look.gender === 'F', kit = kitFromLook(look), key = `${F}|${JSON.stringify(look.gear)}`;
+  if (!fronts.has(key)) {
+    if (fronts.size >= 4) fronts.delete(fronts.keys().next().value);
+    const px = pixels(poseCanvas(kit, F, look.gear.arts, look.gear.hairArt));
+    fronts.set(key, [0, 1].map((breath) => toCanvas(sitFrontPose(px, F, kit, breath))));
+  }
+  return fronts.get(key)[k % 2];
+}
+
 // 샌드백 콤보: 필살기 [{ group, move }] (서버 lib/room/model.js comboOf, 없으면 원투) → 시트 줄 구간 [{ row, n, ms, at, end, hit }]
 //   공격 = 세부 동작의 연속 동작(MOVE_FX seq)마다 펀치 한 번: 잽은 앞손(잽1) · 크로스는 뒷손(잽2) · 나머지는 손을 번갈아
 //   (시트에 훅 · 어퍼 칸이 없어 경기 화면처럼 잽 줄로 친다), 핀 · 디펜스 = 막기, 피벗 · 스텝 = 걷기 반 바퀴
@@ -258,6 +272,7 @@ export function mountRoom(canvas, s) {
     g.drawImage(themeCanvas(s.decor.theme), 0, 0);
     if (s.edit) drawGrid();
     const cab = cabinetCanvas(s.decor.cabinet), cx = s.decor.spots.cabinet.x, ox = cx - CABINET_ORIGIN.x, oy = CABINET_TOP - CABINET_ORIGIN.y;
+    if (s.decor.theme?.style === 'roof') { const st = standCanvas(); g.drawImage(st, cx - st.ox, st.top); } // 옥상은 걸 벽이 없음
     g.drawImage(cab, cx, CABINET_TOP);
     s.shelf.forEach((t, i) => {
       const slot = LAYOUT.shelf[i];
@@ -307,8 +322,8 @@ export function mountRoom(canvas, s) {
     const layered = p.sheet === 'sit' || p.sheet === 'row' || p.sheet === 'lie' && pos.dir % 2; // 앉는 가구 · 세로 침대(머리판이 앞에 옴)는 캐릭터 앞 · 뒤로 나눠 그림
     drawLayer(layered ? 'back' : 'all');
     g.save(); g.translate(at.x, at.y);
-    if (at.flip) g.scale(-1, 1);
-    drawPose(p, k, at.tilt);
+    if (p.sheet === 'sit' && !pos.dir) g.drawImage(frontFrame(look, k), 2 - SIT_FRONT.ox, -1 - SIT_FRONT.oy); // 정면 소파는 앞을 보고 앉음
+    else { if (at.flip) g.scale(-1, 1); drawPose(p, k, at.tilt); }
     g.restore();
     if (layered) drawLayer('front');
     if (p.sheet === 'lie' && !still()) drawZzz({ x: at.x + 2, y: at.y - 14 }, now - poseAt);
