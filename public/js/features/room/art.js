@@ -1,18 +1,17 @@
-// 마이룸 도트 그림 (176×144 방 · 장식장 · 진열장 트로피 · 샌드백) — 디자이너 시안 (room-lab/room-art.mjs)
-// 순수 함수: 설정을 받아 RGBA 버퍼를 돌려준다 (DOM 없음 — Node 로도 미리보기 PNG 를 만들 수 있게). 합성 · 움직임은 scene.js
-//   renderRoom(테마 art) → 벽 · 바닥 · 매트 · 포스터 · 샌드백 거는 판 / renderCabinet(장식장 art) → { x, y, w, h, data } 방 좌표에 놓는 진열장
-//   renderTrophy({ kind: cup, tier: gold|silver|bronze|entry, real }) / renderBag(art, swing) → 체인 포함 샌드백
-//   LAYOUT = 캐릭터 발 · 샌드백 매다는 점 · 진열 칸 · 포스터 좌표 (어떤 테마 · 장식장이든 같다), BAG_SWING = 맞았을 때 흔들림 순서
-// 마이룸 도트 그림 (176×144 방 · 진열장 트로피 · 샌드백) — 디자이너 시안 (room-lab/room-art.mjs)
-// 순수 함수: 설정을 받아 RGBA 버퍼를 돌려준다 (DOM 없음 — Node 로도 미리보기 PNG 를 만들 수 있게). 합성 · 움직임은 scene.js
-//   renderRoom(themeArt) → 배경 RGBA / renderCabinet(cabArt) → 좌표와 투명 RGBA
-//   renderBag(art, swing) → 체인 포함 샌드백 (art: body · band · surface: leather|canvas · stitch? · tape? · mark?: ring|champion · ink?)
-//   LAYOUT = 캐릭터 발 · 샌드백 매다는 점 · 진열 칸 · 포스터 좌표, BAG_SWING = 맞았을 때 흔들림 순서
-export const RW = 176, RH = 144;
+// 마이룸 도트 그림 (240×200 방 · 장식장 · 트로피 · 샌드백 · 가구) — 순수 함수: 설정을 받아 RGBA 버퍼를 돌려준다 (DOM 없음 — Node 로도 미리보기를 만들 수 있게). 합성 · 움직임은 scene.js
+//   renderRoom(테마) · renderCabinet(장식장) · renderTrophy · renderBag(art, 흔들림) · renderFurniture(art, 누름, 방향)
+//   자리 계산도 여기 한 곳: fitSpot(바닥 안으로) · isFree(겹침) · nearestSpot(빈자리) · arrange(방 전체)
+export const RW = 240, RH = 200;
 
+// 방 뼈대: 왼쪽 벽 L~B (가로줄이 모두 2/3 기울기) · 뒷벽 B~R, T~W · 바닥 W~F (오른쪽 앞은 CX,F ~ R,CY 로 비스듬히 잘림)
+export const G = { L: 5, B: 41, R: 234, T: 10, W: 112, F: 194, CX: 198, CY: 170 };
+const FLOOR = [[G.L, G.W + 24], [G.B, G.W], [G.R, G.W], [G.R, G.CY], [G.CX, G.F], [G.L, G.F]];
+export const floorPath = FLOOR;
+const leftAt = (y) => Math.max(G.L, G.B - (y - G.W) * 1.5);                                  // 바닥 줄 y 의 왼쪽 끝
+const rightAt = (y) => (y <= G.CY ? G.R : G.R - (y - G.CY) * (G.R - G.CX) / (G.F - G.CY));   // 오른쪽 끝
+
+// 장식장 칸 (renderCabinet 안 좌표 — 방에 놓일 땐 cabinetAt 만큼 옮김) · 포스터 자리
 export const LAYOUT = {
-  char: { x: 107, y: 119, hit: { x: 72, y: 76, w: 36, h: 44 } }, // hit = 히트맨 서기 칸이 놓이는 몸통 (샌드백 앞)
-  bag: { x: 146, y: 52, hit: { x: 134, y: 52, w: 25, h: 58 } },
   shelf: [
     { x: 47, y: 23, w: 20, h: 23 },
     { x: 69, y: 23, w: 20, h: 23 },
@@ -21,17 +20,7 @@ export const LAYOUT = {
     { x: 69, y: 49, w: 20, h: 23 },
     { x: 91, y: 49, w: 20, h: 23 },
   ],
-  poster: { x: 11, y: 42, w: 18, h: 37 },
-  // 가구 (style 마다 자리가 정해져 있어 셋을 함께 놓을 수 있음): 가구 왼쪽 끝 x · 바닥 줄 floor (가구마다 높이가 달라 아래를 맞춤)
-  //   floor 가 char.y 보다 작으면 캐릭터 뒤 (뒷벽 앞 소파), 크면 앞에 그린다
-  //   weights.stand = 덤벨 쓰는 캐릭터 발 · sofa.seat = 좌석에 앉은 발 기준 x 와 잘린 아래 끝
-  //   bed.lie = 서기 칸을 왼쪽으로 눕힌 원점 (칸 머리 위끝 19 → 방 x 16 베개 위, 뒤통수 → 방 y 119 베개) — 머리만 그리고 몸은 renderBedCover 이불
-  furniture: {
-    sofa: { x: 44, floor: 98, seat: { x: 69, y: 97 } },  // 장식장 아래 뒷벽 앞 — seat.y = 앉은 칸 아래 끝 (엉덩이는 좌석 위 86, 발은 바닥 근처)
-    bed: { x: 5, floor: 132, lie: { x: -3, y: 160 }, zzz: { x: 22, y: 100 } }, // 왼쪽 앞 · zzz = 자는 표시 시작점 (머리 위)
-    weights: { x: 124, floor: 134, stand: { x: 110, y: 134 } }, // 오른쪽 앞 (샌드백 아래)
-    rower: { x: 62, floor: 135, seat: { x: 80, y: 129 }, foot: { x: 99, y: 129 } }, // 가운데 앞 (캐릭터 발 앞) — seat.x = 좌석이 가장 뒤일 때 앉은 발 기준 · foot = 눕힌 앞다리 발끝 · 아래 끝 (발판)
-  },
+  poster: { x: 14, y: 44, w: 18, h: 37 },
 };
 
 const OUTLINE = '#0b0b0b';
@@ -39,6 +28,7 @@ const rgb = (hex) => {
   const packed = Number.parseInt(hex.slice(1), 16);
   return [(packed >> 16) & 255, (packed >> 8) & 255, packed & 255];
 };
+const hexOf = (c) => '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
 const shade = (color, offset) =>
   rgb(color).map((channel) => Math.max(0, Math.min(255, channel + offset)));
 
@@ -79,30 +69,6 @@ function surface(w, h) {
   return { w, h, data, fill, dot, polygon };
 }
 
-function drawPoster({ polygon, fill }) {
-  const { x, y } = LAYOUT.poster;
-  const quad = (left, top, right, bottom, color) => {
-    const slope = (u) => Math.floor((17 - u) / 3);
-    polygon([
-      [x + left, y + top + slope(left)], [x + right, y + top + slope(right)],
-      [x + right, y + bottom + slope(right)], [x + left, y + bottom + slope(left)],
-    ], color);
-  };
-  quad(2, 2, 18, 33, '#14181a');
-  quad(0, 0, 17, 32, '#101315');
-  quad(1, 1, 16, 31, '#bbac96');
-  quad(2, 2, 15, 30, '#cfc0a6');
-  quad(3, 5, 14, 21, '#9e3241');
-  polygon([
-    [x + 3, y + 23], [x + 6, y + 14], [x + 9, y + 14],
-    [x + 11, y + 10], [x + 14, y + 10], [x + 14, y + 15],
-    [x + 11, y + 17], [x + 10, y + 22],
-  ], '#292b2b');
-  fill(x + 10, y + 13, 3, 2, '#e1d5be');
-  quad(3, 24, 14, 25, '#504941');
-  quad(3, 27, 11, 28, '#6c6153');
-}
-
 function drawCabinet({ fill, dot }) {
   fill(44, 22, 73, 57, '#242727');
   fill(45, 24, 72, 54, '#202325');
@@ -128,65 +94,6 @@ function drawCabinet({ fill, dot }) {
   }
 }
 
-function renderConcrete() {
-  const room = surface(RW, RH);
-  const { fill, dot, polygon } = room;
-  fill(0, 0, RW, RH, '#171a1c');
-
-  // Wall planes and the shallow cutaway floor.
-  polygon([[5, 29], [35, 10], [35, 92], [5, 114]], '#292d2e');
-  polygon([[35, 10], [170, 10], [170, 94], [35, 94]], '#3c3e3d');
-  polygon([[35, 11], [170, 11], [170, 14], [35, 14], [5, 33], [5, 30]], '#51534f');
-  polygon([[96, 14], [164, 14], [157, 90], [115, 90]], '#41433f');
-  polygon([[108, 14], [153, 14], [148, 88], [121, 88]], '#464741');
-  fill(35, 14, 2, 79, '#222627');
-  fill(169, 14, 1, 80, '#292d2d');
-
-  for (let y = 23; y < 91; y += 8) {
-    fill(37, y, 132, 1, '#353835');
-    const start = y % 16 === 7 ? 46 : 57;
-    for (let x = start; x < 169; x += 22) fill(x, y + 1, 1, 7, '#363936');
-  }
-  for (let y = 40; y < 107; y += 10) {
-    polygon([[5, y], [35, y - 19], [35, y - 18], [5, y + 1]], '#25292a');
-  }
-  fill(37, 89, 132, 5, '#262a2a');
-  fill(37, 89, 132, 1, '#54564f');
-  polygon([[5, 109], [35, 89], [35, 94], [5, 115]], '#1d2223');
-  polygon([[5, 109], [35, 89], [35, 90], [5, 111]], '#414643');
-
-  polygon([[5, 115], [35, 94], [170, 94], [170, 118], [141, 139], [5, 139]], '#424746');
-  polygon([[5, 136], [141, 136], [170, 115], [170, 119], [142, 140], [5, 140]], '#232829');
-  fill(5, 136, 137, 1, '#5d615b');
-  for (const y of [101, 112, 124]) {
-    const left = y < 115 ? 35 - Math.floor((y - 94) * 1.42) : 5;
-    const right = y < 117 ? 170 : 170 - Math.floor((y - 117) * 1.4);
-    fill(left, y, right - left, 1, '#333a39');
-  }
-  for (const [x, y] of [[32, 110], [47, 131], [62, 101], [152, 97], [18, 126]]) {
-    fill(x, y, 5, 1, '#515551');
-    dot(x + 6, y, '#353b39');
-  }
-
-  polygon([[90, 104], [167, 104], [166, 116], [143, 132], [67, 132], [67, 123]], '#171d1e');
-  polygon([[90, 103], [166, 103], [166, 115], [142, 130], [67, 130], [67, 122]], '#563b3d');
-  polygon([[91, 104], [164, 104], [164, 115], [141, 129], [69, 129], [69, 122]], '#33393a');
-  polygon([[92, 106], [162, 106], [162, 114], [140, 127], [72, 127], [72, 122]], '#373b3b');
-  polygon([[89, 122], [115, 122], [109, 125], [86, 125]], '#282e2e');
-  polygon([[95, 121], [115, 121], [111, 124], [89, 124]], '#292f2f');
-  fill(71, 127, 70, 1, '#514343');
-
-  drawPoster(room);
-
-  // Mounting plate stays with the wall while the chain moves.
-  fill(139, 47, 15, 5, '#202526');
-  fill(140, 47, 13, 1, '#6c6e64');
-  fill(144, 50, 5, 3, '#141819');
-  dot(141, 49, '#8e8d7e');
-  dot(151, 49, '#8e8d7e');
-  return room.data;
-}
-
 // 배경 테마 · 장식장 상품 목록 · 가격은 서버 lib/room/items.js (art 설정을 renderRoom · renderCabinet 에 넘긴다)
 // 테마 art: style concrete | brick | night | roof | champion + wall · left · trim · floor · mat · accent (색)
 // 장식장 art: style wood | steel | locker | glass + frame · edge · well · trim (색). 빈 설정이면 기본(콘크리트 · 원목)
@@ -194,6 +101,7 @@ const DEFAULT_THEME = { style: 'concrete' };
 const DEFAULT_CABINET = { style: 'wood' };
 
 const CABINET_BOUNDS = { x: 43, y: 19, w: 74, h: 60 };
+export const CABINET_ORIGIN = CABINET_BOUNDS; // LAYOUT.shelf 좌표의 원점
 
 export function renderCabinet(cabArt = DEFAULT_CABINET) {
   const { x, y, w, h } = CABINET_BOUNDS;
@@ -262,221 +170,152 @@ export function renderCabinet(cabArt = DEFAULT_CABINET) {
   return { x, y, w, h, data: cabinet.data };
 }
 
-function drawIndoorWalls({ fill, polygon }, art) {
-  const { wall, left, trim, style } = art;
-  polygon([[5, 29], [35, 10], [35, 94], [5, 115]], left);
-  fill(35, 10, 135, 84, wall);
-  fill(35, 14, 2, 80, shade(left, -11));
-  fill(168, 13, 2, 81, shade(wall, -23));
-  polygon([[35, 10], [170, 10], [170, 13], [35, 13], [5, 32], [5, 29]], trim);
+// ── 배경 (테마 5종 공용 뼈대 + 테마별 무늬)
+// 왼쪽 벽의 가로줄: 뒷벽 높이 y 에서 시작해 앞으로 오며 내려옴
+const leftLine = ({ polygon }, y, t, color) => polygon([[G.L, y + 24], [G.B, y], [G.B, y + t], [G.L, y + 24 + t]], color);
 
-  if (style === 'brick') {
-    for (let y = 22; y < 87; y += 7) {
-      fill(37, y, 131, 1, '#594038');
-      const start = y % 2 ? 42 : 52;
-      for (let x = start; x < 166; x += 20) {
+function drawWalls(s, art) {
+  const { fill, polygon } = s, { wall, left, trim, style } = art, W = G.R - G.B;
+  leftLine(s, G.T, G.W - G.T, left);
+  fill(G.B, G.T, W, G.W - G.T, wall);
+  if (style === 'concrete') {
+    polygon([[112, 14], [214, 14], [204, 107], [128, 107]], shade(wall, 4)); // 위에서 떨어지는 빛
+    polygon([[132, 14], [196, 14], [188, 107], [144, 107]], shade(wall, 8));
+    for (let y = 24, n = 0; y < 106; y += 9, n++) {
+      fill(G.B + 2, y, W - 3, 1, shade(wall, -8));
+      for (let x = n % 2 ? 52 : 64; x < G.R - 1; x += 24) fill(x, y + 1, 1, 8, shade(wall, -7));
+      leftLine(s, y, 1, shade(left, -5));
+    }
+  } else if (style === 'brick') {
+    for (let y = 22, n = 0; y < 106; y += 7, n++) {
+      fill(G.B + 2, y, W - 4, 1, '#594038');
+      for (let x = n % 2 ? 48 : 58; x < G.R - 4; x += 20) {
         fill(x, y + 1, 1, 6, '#604238');
-        fill(x + 1, y + 1, Math.min(17, 167 - x), 1, '#87574a');
+        fill(x + 1, y + 1, Math.min(17, G.R - 3 - x), 1, '#87574a');
       }
-    }
-    for (let y = 43; y <= 101; y += 9) {
-      polygon([[5, y], [35, y - 19], [35, y - 18], [5, y + 1]], '#42322e');
+      if (n % 2 === 0) leftLine(s, y, 1, '#42322e');
     }
   } else if (style === 'night') {
-    fill(37, 65, 131, 19, '#465b60');
-    for (const y of [39, 64, 83]) fill(37, y, 131, 1, '#283b40');
-    for (const x of [44, 76, 108, 140, 167]) {
-      fill(x, 14, 1, 70, '#283d42');
-      fill(x + 1, 14, 1, 70, '#40595e');
-    }
-    polygon([[5, 89], [35, 70], [35, 72], [5, 91]], '#496166');
+    fill(G.B + 2, 78, W - 4, 24, '#465b60');
+    for (const y of [45, 77, 101]) fill(G.B + 2, y, W - 4, 1, '#283b40');
+    for (let x = 50; x < G.R; x += 32) { fill(x, 14, 1, 88, '#283d42'); fill(x + 1, 14, 1, 88, '#40595e'); }
+    leftLine(s, 77, 2, '#496166');
   } else {
-    for (let x = 39; x < 168; x += 5) {
-      fill(x, 14, 1, 60, '#4d4d43');
-      fill(x + 1, 14, 1, 60, '#777365');
-    }
-    fill(37, 73, 131, 16, '#77776b');
-    fill(37, 72, 131, 1, trim);
-    polygon([[5, 97], [35, 73], [35, 89], [5, 109]], '#626457');
-    polygon([[5, 97], [35, 72], [35, 73], [5, 98]], trim);
+    for (let x = G.B + 4; x < G.R - 2; x += 5) { fill(x, 14, 1, 74, '#4d4d43'); fill(x + 1, 14, 1, 74, '#777365'); }
+    fill(G.B + 2, 88, W - 4, 19, '#77776b');
+    fill(G.B + 2, 87, W - 4, 1, trim);
+    leftLine(s, 88, 19, '#626457'); leftLine(s, 87, 1, trim);
   }
-  fill(37, 89, 131, 1, shade(trim, -16));
-  fill(37, 90, 131, 4, shade(left, -8));
-  polygon([[5, 110], [35, 89], [35, 94], [5, 115]], shade(left, -14));
+  fill(G.B, G.T + 4, 2, G.W - G.T - 4, shade(left, -8)); // 모서리 그늘
+  fill(G.R - 2, G.T + 3, 2, G.W - G.T - 3, shade(wall, -20));
+  fill(G.B, G.T, W, 4, trim); leftLine(s, G.T, 4, trim);  // 위 몰딩
+  fill(G.B, 106, W, 6, shade(left, -6)); fill(G.B, 106, W, 1, shade(trim, -10)); // 걸레받이
+  leftLine(s, 106, 6, shade(left, -14)); leftLine(s, 106, 1, shade(left, 16));
 }
 
-function drawRooftop({ fill, polygon, dot }, { wall, left, trim }) {
-  const sky = [
-    '#69596e', '#7f6171', '#996c79', '#b57d80', '#c98c82', '#dfa38b',
-    '#e6ad90', '#e4b196', '#d5a795', '#bb9389', '#a38483',
-  ];
-  sky.forEach((color, i) => fill(35, 12 + i * 6, 135, 6, color));
-  polygon([[123, 26], [132, 26], [137, 31], [137, 39], [132, 44], [123, 44],
-    [118, 39], [118, 31]], '#f4c298');
-  fill(107, 45, 29, 2, '#d5a398');
-  fill(135, 25, 29, 2, '#b68a90');
-  fill(114, 31, 21, 1, '#cf9b93');
-
-  const skyline = [[108, 56, 12], [118, 49, 8], [126, 59, 8],
-    [151, 54, 7], [158, 47, 6], [164, 57, 6]];
-  for (const [x, y, width] of skyline) {
-    fill(x, y, width, 74 - y, '#615c68');
-    dot(x + 2, y + 6, '#b19b8a');
-    dot(x + width - 2, y + 8, '#98847a');
+function drawRooftop(s, { wall, left, trim }) {
+  const { fill, polygon, dot } = s, W = G.R - G.B;
+  ['#69596e', '#7f6171', '#996c79', '#b57d80', '#c98c82', '#dfa38b', '#e6ad90', '#e4b196', '#d5a795', '#bb9389', '#a38483']
+    .forEach((color, i) => fill(G.B, G.T + i * 7, W, 7, color));
+  polygon([[146, 28], [156, 28], [162, 34], [162, 43], [156, 49], [146, 49], [140, 43], [140, 34]], '#f4c298');
+  fill(124, 51, 34, 2, '#d5a398'); fill(160, 27, 34, 2, '#b68a90'); fill(134, 35, 24, 1, '#cf9b93'); fill(54, 33, 40, 2, '#a5727c');
+  for (const [x, y, w] of [[43, 66, 14], [58, 58, 9], [68, 70, 12], [82, 61, 10], [94, 68, 12], [108, 57, 9], [118, 64, 13],
+    [133, 55, 9], [143, 66, 12], [157, 60, 9], [167, 68, 10], [179, 58, 10], [222, 60, 11]]) {
+    fill(x, y, w, 86 - y, '#615c68');
+    dot(x + 2, y + 6, '#b19b8a'); dot(x + w - 3, y + 9, '#98847a'); dot(x + 4, y + 13, '#98847a');
   }
-  fill(160, 43, 1, 4, '#615c68');
-
-  polygon([[5, 29], [35, 10], [35, 94], [5, 115]], left);
-  for (let y = 47; y <= 91; y += 8) {
-    polygon([[5, y], [35, y - 20], [35, y - 19], [5, y + 1]], '#5a555d');
-  }
-  for (const x of [8, 15, 22, 29]) {
-    const top = 41 - Math.floor((x - 5) * 0.6);
-    fill(x, top, 1, 47, '#686269');
-  }
-  polygon([[5, 98], [35, 75], [35, 94], [5, 115]], '#6f6867');
-  fill(35, 10, 2, 84, '#47454d');
-  fill(35, 69, 135, 25, wall);
-  fill(35, 69, 135, 2, trim);
-  fill(35, 88, 135, 1, '#817776');
-  fill(35, 91, 135, 3, '#514d52');
-  for (const x of [43, 73, 102, 131, 160]) fill(x, 72, 1, 16, '#58555b');
-  fill(132, 38, 27, 53, '#514d54');
-  fill(134, 36, 24, 49, '#77706e');
-  fill(134, 36, 24, 2, trim);
-  fill(134, 39, 1, 45, '#918781');
-  fill(155, 38, 3, 47, '#635e61');
-  polygon([[5, 98], [35, 75], [35, 77], [5, 100]], trim);
+  leftLine(s, G.T + 6, G.W - G.T - 6, left);
+  for (let y = 28; y <= 84; y += 8) leftLine(s, y, 1, '#5a555d');       // 철망
+  for (const x of [8, 15, 22, 29, 36]) fill(x, Math.round(16 + (G.B - x) * 2 / 3), 1, 72, '#686269');
+  leftLine(s, 86, 26, '#6f6867'); leftLine(s, 86, 2, trim);
+  fill(G.B, G.T, 2, G.W - G.T, '#47454d');
+  fill(G.B, 84, W, 28, wall); fill(G.B, 84, W, 2, trim);                 // 난간
+  fill(G.B, 105, W, 1, '#817776'); fill(G.B, 108, W, 4, '#514d52');
+  for (let x = 52; x < G.R; x += 30) fill(x, 87, 1, 18, '#58555b');
+  fill(188, 42, 31, 69, '#514d54'); fill(190, 40, 28, 66, '#77706e');    // 출입구
+  fill(190, 40, 28, 2, trim); fill(190, 43, 1, 62, '#918781'); fill(214, 42, 4, 64, '#635e61'); fill(210, 74, 2, 5, '#d8c9a4');
 }
 
-function drawThemedFloor({ fill, polygon, dot }, art) {
+const mixColor = (a, b) => { const p = rgb(a), q = rgb(b); return p.map((v, i) => Math.round(v * 0.72 + q[i] * 0.28) - 8); }; // 매트 테두리: 매트에 포인트 색을 조금
+
+function drawFloor({ fill, polygon, dot }, art) {
   const { floor, mat, accent, style } = art;
-  polygon([[5, 115], [35, 94], [170, 94], [170, 118], [141, 139], [5, 139]], floor);
-  const floorRows = style === 'brick' ? [99, 106, 114, 122, 129] : [102, 114, 126];
-  for (const [i, y] of floorRows.entries()) {
-    const left = Math.max(5, 35 - Math.floor((y - 94) * 1.42));
-    const right = y < 117 ? 170 : 170 - Math.floor((y - 117) * 1.4);
-    fill(left, y, right - left, 1, shade(floor, -14));
-    if (style === 'brick' || style === 'roof') {
-      for (let x = 24 + (i % 2) * 13; x < right - 5; x += 28) {
-        if (x > left + 2) fill(x, y - 4, 1, 4, shade(floor, -12));
-      }
-    }
+  polygon(FLOOR, floor);
+  for (let y = style === 'brick' ? 119 : 124, n = 0; y < G.F - 2; y += style === 'brick' ? 8 : 14, n++) { // 마루 · 줄눈
+    const x0 = Math.ceil(leftAt(y)), x1 = Math.floor(rightAt(y));
+    fill(x0, y, x1 - x0, 1, shade(floor, -12));
+    if (style === 'brick' || style === 'roof') for (let x = 24 + (n % 2) * 17; x < x1 - 4; x += 36) if (x > x0 + 12) for (let k = 0; k < 6; k++) dot(x - Math.round(k * 1.5), y - 6 + k, shade(floor, -10));
   }
-  for (const [i, x, y] of [[0, 37, 105], [1, 28, 117], [2, 14, 125], [3, 44, 130], [4, 66, 112], [5, 118, 99], [6, 55, 122]]) {
-    fill(x, y, style === 'brick' ? 7 : 2, 1, shade(floor, i % 2 ? -10 : 16));
-    dot(x + 3, y + 2, shade(floor, 11));
+  for (const [i, x, y] of [[0, 46, 120], [1, 30, 141], [2, 14, 158], [3, 44, 187], [4, 70, 117], [5, 160, 118], [6, 24, 176], [7, 205, 120], [8, 120, 188]]) {
+    fill(x, y, style === 'brick' ? 7 : 4, 1, shade(floor, i % 2 ? -10 : 14)); dot(x + 5, y + 2, shade(floor, 9)); // 긁힌 자국
   }
-  if (style === 'roof') {
-    fill(19, 122, 18, 1, '#78898d');
-    fill(14, 123, 20, 1, '#6e8388');
-    fill(19, 124, 10, 1, '#8e9b99');
-    fill(46, 104, 11, 1, '#8c9a95');
-  }
-
-  polygon([[83, 104], [167, 104], [166, 116], [143, 133], [60, 133], [60, 124]], shade(mat, -27));
-  polygon([[83, 103], [166, 103], [165, 115], [142, 131], [60, 131], [60, 123]], mat);
-  polygon([[82, 105], [164, 105], [163, 114], [141, 129], [62, 129], [62, 124]], shade(mat, 5));
-  fill(63, 129, 78, 1, shade(accent, style === 'night' ? -86 : -48));
-  if (style === 'night' || style === 'champion') {
-    fill(117, 106, 44, 1, shade(accent, style === 'night' ? -76 : -46));
-    polygon([[146, 119], [151, 119], [139, 127], [134, 127]], shade(accent, -58));
-  } else {
-    for (const x of [70, 74, 78]) fill(x, 126, 3, 1, shade(mat, -12));
-  }
-  polygon([[79, 120], [98, 120], [95, 122], [76, 122]], shade(mat, -13));
-  polygon([[5, 136], [141, 136], [170, 115], [170, 119], [142, 140], [5, 140]], shade(floor, -35));
-  fill(5, 136, 137, 1, shade(floor, -6));
+  if (style === 'roof') { fill(20, 170, 22, 1, '#78898d'); fill(14, 171, 26, 2, '#6e8388'); fill(20, 173, 13, 1, '#8e9b99'); } // 물웅덩이
+  // 운동 매트
+  const slab = (l, t, r, b, color) => polygon([[l, t], [r, t], [r - (b - t) * 1.5, b], [l - (b - t) * 1.5, b]], color); // 위 변 l~r, 줄 t~b
+  slab(122, 128, 231, 182, shade(mat, -24));
+  slab(122, 126, 230, 180, mixColor(mat, accent));
+  slab(122, 127, 227, 179, mat);
+  slab(120, 130, 219, 176, shade(mat, 5));
+  for (const x of [62, 67, 72]) fill(x, 173, 3, 1, style === 'night' || style === 'champion' ? shade(accent, -58) : shade(mat, -12));
+  // 앞 단면
+  polygon([[G.L, G.F], [G.CX, G.F], [G.R, G.CY], [G.R, G.CY + 5], [G.CX + 1, G.F + 5], [G.L, G.F + 5]], shade(floor, -35));
+  fill(G.L, G.F - 1, G.CX - G.L, 1, shade(floor, 12));
 }
 
-function drawThemePoster({ polygon, fill }, { style, accent }) {
+function drawWallPoster({ polygon, fill }, { style, accent }) {
   const { x, y } = LAYOUT.poster;
-  const frame = style === 'roof' ? '#a58b73' : style === 'night' ? '#779b99' : '#c6aa82';
-  const paper = style === 'roof' ? '#d4ba8f' : style === 'night' ? '#2f4249' : '#e1c49a';
-  const inks = { brick: '#873f37', night: '#a9cfc5', roof: '#6e564c', champion: '#64674e' };
-  const ink = inks[style];
-  const quad = (l, t, r, b, color) => {
-    const slope = (u) => Math.floor((17 - u) / 3);
-    polygon([[x + l, y + t + slope(l)], [x + r, y + t + slope(r)],
-      [x + r, y + b + slope(r)], [x + l, y + b + slope(l)]], color);
-  };
-  quad(1, 1, 18, 34, '#242527');
-  quad(0, 0, 17, 32, frame);
-  quad(1, 1, 16, 31, paper);
-  quad(3, 5, 14, 22, ink);
-  if (style === 'champion') {
-    fill(x + 8, y + 11, 2, 10, accent);
-    fill(x + 5, y + 14, 8, 2, accent);
-    fill(x + 6, y + 16, 6, 1, accent);
-  } else if (style === 'roof') {
-    quad(4, 10, 13, 12, '#d6aa78');
-    quad(4, 16, 13, 17, '#d6aa78');
-    quad(4, 20, 13, 21, '#d6aa78');
-  } else {
-    polygon([[x + 5, y + 20], [x + 8, y + 11], [x + 13, y + 10],
-      [x + 10, y + 16], [x + 11, y + 18]], paper);
-  }
-  quad(3, 24, 14, 25, ink);
-  quad(3, 27, 10, 28, ink);
+  const frame = { concrete: '#bbac96', roof: '#a58b73', night: '#779b99' }[style] || '#c6aa82';
+  const paper = { concrete: '#cfc0a6', roof: '#d4ba8f', night: '#2f4249' }[style] || '#e1c49a';
+  const ink = { concrete: '#9e3241', brick: '#873f37', night: '#a9cfc5', roof: '#6e564c', champion: '#64674e' }[style];
+  const at = (u) => Math.round((17 - u) * 2 / 3); // 벽과 같은 기울기
+  const quad = (l, t, r, b, color) => polygon([[x + l, y + t + at(l)], [x + r, y + t + at(r)], [x + r, y + b + at(r)], [x + l, y + b + at(l)]], color);
+  quad(1, 1, 18, 34, '#181a1c'); quad(0, 0, 17, 32, frame); quad(1, 1, 16, 31, paper); quad(3, 5, 14, 22, ink);
+  if (style === 'champion') { fill(x + 8, y + 15, 2, 10, accent); fill(x + 5, y + 18, 8, 2, accent); fill(x + 6, y + 20, 6, 1, accent); }
+  else if (style === 'roof') for (const t of [10, 16, 20]) quad(4, t, 13, t + 1, '#d6aa78');
+  else polygon([[x + 4, y + 27], [x + 7, y + 17], [x + 13, y + 14], [x + 10, y + 21], [x + 11, y + 23]], style === 'concrete' ? '#292b2b' : paper);
+  quad(3, 24, 14, 25, ink); quad(3, 27, 10, 28, ink);
 }
 
-function drawThemeFixture({ fill, polygon, dot }, { style, accent, trim }) {
-  if (style === 'brick') {
-    polygon([[121, 70], [121, 30], [126, 22], [135, 17], [151, 17], [160, 22],
-      [165, 30], [165, 70]], '#4a3934');
-    polygon([[124, 67], [124, 31], [130, 23], [137, 20], [149, 20],
-      [156, 24], [162, 31], [162, 67]], '#b28465');
-    polygon([[127, 64], [127, 32], [132, 26], [138, 23], [148, 23],
-      [155, 27], [159, 33], [159, 64]], '#b99b79');
-    fill(128, 45, 30, 2, '#665347');
-    fill(142, 23, 2, 42, '#68594d');
-    fill(122, 67, 42, 2, accent);
-    polygon([[129, 70], [160, 70], [156, 88], [109, 88]], '#896454');
+// 뒷벽 오른쪽 붙박이: 창 · 네온 · 월계수
+function drawThemeFixture(s, { style, accent, trim }) {
+  const X = 58, Y = 4, fill = (x, y, w, h, c) => s.fill(x + X, y + Y, w, h, c), dot = (x, y, c) => fill(x, y, 1, 1, c);
+  const polygon = (p, c) => s.polygon(p.map(([x, y]) => [x + X, y + Y]), c);
+  if (style === 'concrete') { // 높은 가로 창 (철망 유리)
+    fill(114, 20, 50, 25, '#25292a'); fill(116, 22, 46, 20, '#55625f'); fill(116, 22, 46, 7, '#66736e');
+    for (const x of [130, 146]) fill(x, 22, 2, 20, '#2f3434');
+    for (let x = 119; x < 161; x += 5) fill(x, 22, 1, 20, '#4b5754');
+    fill(113, 43, 52, 2, '#6a6c65');
+  } else if (style === 'brick') {
+    polygon([[121, 70], [121, 30], [126, 22], [135, 17], [151, 17], [160, 22], [165, 30], [165, 70]], '#4a3934');
+    polygon([[124, 67], [124, 31], [130, 23], [137, 20], [149, 20], [156, 24], [162, 31], [162, 67]], '#b28465');
+    polygon([[127, 64], [127, 32], [132, 26], [138, 23], [148, 23], [155, 27], [159, 33], [159, 64]], '#b99b79');
+    fill(128, 45, 30, 2, '#665347'); fill(142, 23, 2, 42, '#68594d'); fill(122, 67, 42, 2, accent);
+    polygon([[129, 70], [160, 70], [156, 101], [104, 101]], '#896454');
   } else if (style === 'night') {
-    fill(120, 19, 44, 25, '#3b6266');
-    fill(123, 21, 38, 21, '#273e46');
-    fill(125, 24, 34, 14, '#527b7f');
-    fill(126, 25, 32, 12, '#293c43');
+    fill(120, 19, 44, 25, '#3b6266'); fill(123, 21, 38, 21, '#273e46'); fill(125, 24, 34, 14, '#527b7f'); fill(126, 25, 32, 12, '#293c43');
     const pulse = [33, 33, 29, 29, 35, 35, 27, 27, 31, 31];
     for (const [i, y] of pulse.entries()) {
       const x = 128 + i * 3;
       fill(x, y, 3, 1, accent);
-      if (i > 0) {
-        const previous = pulse[i - 1];
-        fill(x, Math.min(y, previous), 1, Math.abs(y - previous) + 1, accent);
-      }
+      if (i) fill(x, Math.min(y, pulse[i - 1]), 1, Math.abs(y - pulse[i - 1]) + 1, accent);
     }
     fill(127, 43, 30, 2, '#649091');
   } else if (style === 'champion') {
-    fill(120, 20, 44, 25, '#38382f');
-    fill(121, 20, 42, 1, trim);
-    fill(121, 21, 1, 22, trim);
-    for (const [x, y] of [[130, 28], [132, 32], [135, 35], [138, 37], [153, 28], [151, 32],
-      [148, 35], [145, 37]]) fill(x, y, 2, 2, accent);
+    fill(120, 20, 44, 25, '#38382f'); fill(121, 20, 42, 1, trim); fill(121, 21, 1, 22, trim);
+    for (const [x, y] of [[130, 28], [132, 32], [135, 35], [138, 37], [153, 28], [151, 32], [148, 35], [145, 37]]) fill(x, y, 2, 2, accent);
     polygon([[142, 25], [147, 30], [142, 35], [137, 30]], accent);
-    dot(142, 29, '#ece0a9');
-    fill(135, 40, 15, 1, trim);
+    dot(142, 29, '#ece0a9'); fill(135, 40, 15, 1, trim);
   }
-
-  // All mounting plates meet the existing chain anchor at (146, 52).
-  const width = style === 'roof' ? 19 : 15;
-  const left = 146 - Math.floor(width / 2);
-  fill(left, 47, width, 5, style === 'champion' ? '#5a4d34' : '#292d2d');
-  fill(left + 1, 47, width - 2, 1, trim);
-  fill(144, 50, 5, 3, '#1c2223');
-  dot(left + 2, 49, '#b4a890');
-  dot(left + width - 3, 49, '#b4a890');
 }
 
+const CONCRETE = { style: 'concrete', wall: '#3c3e3d', left: '#292d2e', trim: '#51534f', floor: '#424746', mat: '#33393a', accent: '#9e3241' };
 export function renderRoom(themeArt = DEFAULT_THEME) {
-  if (!themeArt.style || themeArt.style === 'concrete') return renderConcrete();
-  const room = surface(RW, RH);
+  const art = !themeArt.style || themeArt.style === 'concrete' ? CONCRETE : themeArt, room = surface(RW, RH);
   room.fill(0, 0, RW, RH, '#171a1c');
-  if (themeArt.style === 'roof') drawRooftop(room, themeArt);
-  else drawIndoorWalls(room, themeArt);
-  drawThemedFloor(room, themeArt);
-  drawThemePoster(room, themeArt);
-  drawThemeFixture(room, themeArt);
+  if (art.style === 'roof') drawRooftop(room, art); else drawWalls(room, art);
+  drawFloor(room, art);
+  drawWallPoster(room, art);
+  drawThemeFixture(room, art);
   return room.data;
 }
 
@@ -653,104 +492,170 @@ export function renderBag(art = DEFAULT_ART, swing = 0) {
   return { w, h, data, ax, ay };
 }
 
-// ── 가구 (LAYOUT.furniture[style] 에 바닥을 맞춰 놓음) — 상품 목록 · 가격은 서버 lib/room/items.js
+// ── 가구: 상자를 쌓아 만들고 방과 같은 각도로 투영한다 — 어느 방향으로 돌려도 벽 · 바닥선과 각도가 맞음. 상품 목록 · 가격은 서버 lib/room/items.js
+//   상자 = [x, y, z, 폭, 깊이, 높이, 색]. x 오른쪽 · y 앞(보는 쪽) · z 위, 가구 왼쪽 뒤 바닥이 0,0,0
+//   투영: 깊이 1 = 왼쪽 0.6 · 아래 0.4 (왼쪽 벽 밑선과 같은 3:2). 보이는 면 = 위(밝게) · 앞 · 오른쪽(어둡게)
 //   art.style: 'weights' 덤벨 랙 + 케틀벨 (body · accent) | 'sofa' 소파 (body) | 'bed' 침대 (wood · cover) | 'rower' 로잉머신 (body · accent)
-//   poke = 1 이면 누른 반응 (덤벨 들썩 · 소파 쿠션 꺼짐 · 이불 들썩), 2 = 캐릭터가 쓰는 중 (덤벨 하나를 들고 감)
-//   로잉머신은 poke = 좌석이 앞으로 미끄러진 점 수 (0 = 가장 뒤)
+//   poke = 1 누른 반응 (들썩), 2 = 캐릭터가 쓰는 중 (덤벨 하나를 들고 감 · 이불이 몸만큼 솟음). 로잉머신은 쓰는 중이면 -1 - (좌석이 앞으로 미끄러진 점 수)
 const DEFAULT_FURNITURE = { style: 'weights', body: '#2f3336', accent: '#9d3746' };
+const DX = 0.6, DY = 0.4, STEEL = '#8d918c', RACK = '#4a4f52';
 
-function drawWeights({ fill, dot }, art, poke) {
-  const body = art.body, light = shade(body, 34), steel = '#8d918c';
-  const bell = (x, y, plate) => { // 덤벨 하나 (가로 9)
-    fill(x, y, 3, 5, OUTLINE); fill(x + 6, y, 3, 5, OUTLINE);
-    fill(x, y + 1, 3, 3, plate); fill(x + 6, y + 1, 3, 3, plate);
-    dot(x, y + 1, shade(plate, 30)); dot(x + 6, y + 1, shade(plate, 30));
-    fill(x + 3, y + 2, 3, 1, steel);
-  };
-  // 랙: 위 · 아래 봉 + 다리
-  fill(1, 7, 2, 15, '#1d2022'); fill(25, 7, 2, 15, '#1d2022');
-  fill(0, 7, 28, 2, '#3a3e41'); fill(0, 7, 28, 1, '#5b6062');
-  fill(0, 14, 28, 2, '#3a3e41'); fill(0, 14, 28, 1, '#5b6062');
-  if (poke < 2) bell(3, 2 - poke, body);
-  bell(15, 2, art.accent);
-  bell(9, 9, shade(body, -8));
-  // 케틀벨 (바닥)
+function weightsBoxes({ body, accent }, poke) {
   const k = poke === 1 ? 1 : 0;
-  fill(32, 8 - k, 6, 1, OUTLINE); fill(31, 9 - k, 1, 3, OUTLINE); fill(38, 9 - k, 1, 3, OUTLINE);
-  fill(31, 12 - k, 8, 10, OUTLINE); fill(30, 13 - k, 10, 8, OUTLINE);
-  fill(31, 13 - k, 8, 8, body); fill(32, 14 - k, 2, 3, light); fill(37, 15 - k, 1, 5, shade(body, -12));
-  fill(33, 17 - k, 4, 2, art.accent);
+  const bell = (x, z, c) => [[x, 3, z, 3, 7, 5, c], [x + 3, 5, z + 2, 3, 3, 1, STEEL], [x + 6, 3, z, 3, 7, 5, c]];
+  return [
+    ...[0, 26].flatMap((x) => [[x, 0, 0, 2, 2, 14, RACK], [x, 11, 0, 2, 2, 14, RACK], [x, 2, 12, 2, 9, 2, RACK]]), [2, 1, 4, 24, 11, 2, RACK], [2, 1, 12, 24, 11, 2, RACK],
+    ...(poke < 2 ? bell(3, 14 + k, body) : []), ...bell(15, 14, accent), ...bell(9, 6, body),
+    [31, 2, k, 8, 9, 8, body], [33, 11, 2 + k, 4, 1, 3, accent], [32, 5, 8 + k, 1, 3, 3, body], [37, 5, 8 + k, 1, 3, 3, body], [32, 5, 11 + k, 6, 3, 1, STEEL],
+  ];
 }
-function drawSofa({ fill }, art, poke) {
-  const body = art.body, light = shade(body, 22), side = shade(body, -14), dark = shade(body, -26);
-  fill(4, 23, 2, 3, '#151617'); fill(44, 23, 2, 3, '#151617');
-  fill(3, 0, 44, 15, OUTLINE); fill(4, 1, 42, 13, body); fill(4, 1, 42, 1, light); fill(25, 2, 1, 11, dark);
-  fill(2, 13, 46, 11, OUTLINE);
-  fill(3, 14 + poke, 44, 3 - poke, light); fill(3, 17, 44, 6, side); fill(25, 14, 1, 3, dark);
-  fill(0, 7, 7, 17, OUTLINE); fill(1, 8, 5, 15, body); fill(1, 8, 5, 1, light);
-  fill(43, 7, 7, 17, OUTLINE); fill(44, 8, 5, 15, side); fill(44, 8, 5, 1, body);
+function sofaBoxes({ body }, poke) {
+  const base = hexOf(shade(body, -8)), cushion = hexOf(shade(body, 10)), sink = poke ? 1 : 0;
+  return [
+    ...[[1, 1], [42, 1], [1, 22], [42, 22]].map(([x, y]) => [x, y, 0, 3, 3, 2, '#2a2422']),
+    [0, 0, 2, 46, 8, 22, body], [0, 8, 2, 6, 18, 14, body], [40, 8, 2, 6, 18, 14, body],
+    [6, 8, 2, 34, 18, 7, base], [6, 8, 9, 17, 18, 4 - sink, cushion], [23, 8, 9, 17, 18, 4 - sink, cushion],
+  ];
 }
-function drawBed({ fill }, art, poke) {
-  const wood = art.wood, cover = art.cover;
-  fill(2, 21, 3, 3, shade(wood, -24)); fill(51, 21, 3, 3, shade(wood, -24));
-  fill(6, 17, 44, 5, OUTLINE); fill(7, 18, 42, 3, shade(wood, -16));
-  fill(6, 10, 44, 8, OUTLINE); fill(7, 11, 42, 6, '#c9c0b0'); fill(7, 16, 42, 1, '#a39a8c');
-  fill(8, 7, 11, 5, OUTLINE); fill(9, 8, 9, 3, '#ddd5c6'); fill(9, 10, 9, 1, '#b5ad9f');
-  fill(20, 9 - poke, 30, 10 + poke, OUTLINE); fill(21, 10 - poke, 28, 8 + poke, cover);
-  fill(21, 10 - poke, 28, 1, shade(cover, 22)); fill(21, 17, 28, 1, shade(cover, -22)); fill(25, 11 - poke, 2, 6 + poke, shade(cover, -12));
-  fill(0, 0, 7, 22, OUTLINE); fill(1, 1, 5, 20, wood); fill(1, 1, 5, 1, shade(wood, 26)); fill(5, 2, 1, 19, shade(wood, -16));
-  fill(49, 8, 7, 14, OUTLINE); fill(50, 9, 5, 12, wood); fill(50, 9, 5, 1, shade(wood, 26));
+function bedBoxes({ wood, cover }, poke) {
+  const lift = poke === 1 ? 1 : 0, sheet = '#c9c0b0';
+  return [
+    [0, 0, 0, 5, 30, 22, wood], [51, 0, 0, 5, 30, 14, wood], [5, 1, 2, 46, 28, 4, hexOf(shade(wood, -10))],
+    [5, 1, 6, 15, 28, 6, sheet], [7, 6, 12, 10, 18, 3, '#e3dccf'],
+    [20, 0, 6, 31, 30, 7 + lift, cover], [20, 0, 13 + lift, 4, 30, 1, hexOf(shade(cover, 26))],
+    ...(poke === 2 ? [[24, 9, 13, 18, 13, 4, cover], [42, 11, 13, 6, 9, 6, cover]] : []), // 이불 속 몸통 · 발
+  ];
 }
-// 로잉머신 (옆모습, 오른쪽이 앞 = 플라이휠): 긴 레일 · 좌석 · 발판 · 손잡이 걸이
-function drawRower({ fill, dot }, art, slide) {
-  const body = art.body, light = shade(body, 30), steel = '#8d918c';
-  fill(4, 12, 44, 2, OUTLINE); fill(5, 12, 42, 1, light);             // 레일
-  fill(2, 13, 4, 2, OUTLINE); fill(46, 13, 6, 2, OUTLINE);            // 뒤 · 앞 받침
-  fill(40, 1, 13, 13, OUTLINE); fill(41, 2, 11, 11, body);            // 플라이휠 통
-  fill(43, 4, 7, 7, shade(body, -10)); fill(45, 6, 3, 3, art.accent); // 바람 구멍 · 가운데
-  dot(42, 2, light); fill(41, 2, 11, 1, light);
-  fill(35, 7, 2, 5, OUTLINE); fill(36, 8, 3, 2, steel);               // 발판
-  fill(39, 5, 2, 1, steel);                                            // 손잡이 (걸려 있음)
-  const sx = 12 + slide;                                               // 좌석
-  fill(sx, 8, 10, 4, OUTLINE); fill(sx + 1, 9, 8, 2, art.accent); fill(sx + 1, 9, 8, 1, shade(art.accent, 24));
-}
-const FURNITURE = { weights: [40, 22, drawWeights], sofa: [50, 26, drawSofa], bed: [56, 24, drawBed], rower: [54, 15, drawRower] };
-
-// 침대에 누웠을 때 목부터 발까지 덮은 이불 (방 좌표 x · y 에 놓음) — 몸 모양 낮은 덩어리 (가슴 · 발끝이 살짝 솟음), 침대 옆으로 늘어짐
-export function renderBedCover(art = { wood: '#5d4438', cover: '#7f3a44' }) {
-  const w = 32, h = 20, { polygon, fill, data } = surface(w, h), cover = art.cover;
-  polygon([[0, 19], [0, 5], [2, 2], [9, 1], [17, 3], [24, 3], [28, 0], [31, 2], [31, 19]], OUTLINE);
-  polygon([[1, 19], [1, 6], [3, 3], [9, 2], [17, 4], [24, 4], [28, 1], [30, 3], [30, 19]], cover);
-  fill(4, 3, 6, 1, shade(cover, 22)); fill(25, 3, 4, 1, shade(cover, 22));
-  fill(1, 14, 30, 5, shade(cover, -22)); // 매트리스 아래로 늘어진 부분
-  fill(13, 5, 1, 9, shade(cover, -12));
-  const bed = LAYOUT.furniture.bed;
-  return { x: bed.x + 18, y: bed.floor - 26, w, h, data };
+function rowerBoxes({ body, accent }, poke) {
+  const slide = poke < 0 ? -poke - 1 : poke; // 쓰는 중엔 걸린 손잡이가 없음 (캐릭터가 쥠 — puppet.js)
+  return [
+    [2, 1, 0, 3, 12, 5, body], [2, 5, 5, 38, 4, 2, STEEL], [5 + slide, 3, 7, 10, 8, 3, accent],
+    [34, 1, 4, 3, 4, 5, RACK], [34, 9, 4, 3, 4, 5, RACK], ...(poke < 0 ? [] : [[37, 4, 10, 2, 6, 1, STEEL]]),
+    [44, 1, 0, 5, 12, 2, RACK], [40, 3, 2, 13, 8, 13, body], [44, 11, 6, 5, 1, 5, accent],
+  ];
 }
 
-// 방에 놓인 가구가 차지하는 칸 (누르는 칸 · 그리는 자리)
-// pos = { x, floor } 회원이 옮긴 자리 (없으면 LAYOUT 기본 자리)
-export function furnitureBox(style, pos) {
-  const [w, h] = FURNITURE[style] || FURNITURE.weights, { x, floor } = pos || LAYOUT.furniture[style] || LAYOUT.furniture.weights;
-  return { x, y: floor - h, w, h };
+// 가구마다 at 기본 자리 · size [폭, 깊이, 높이] · boxes
+//   act = 캐릭터가 쓰는 자리: p 몸이 닿는 점, body 몸이 차지하는 상자(이보다 앞 상자는 캐릭터를 가림), dirs = { 방향: 좌우를 뒤집나 } (캐릭터 그림이 옆모습뿐이라 없는 방향은 들썩만)
+const FURNITURE = {
+  weights: { at: { x: 152, floor: 184 }, size: [40, 14, 20], boxes: weightsBoxes, act: { dirs: { 0: false, 1: false, 2: false, 3: false } } },
+  sofa: { at: { x: 60, floor: 124 }, size: [46, 26, 24], boxes: sofaBoxes, act: { p: [23, 13, 12], body: [15, 8, 13, 16, 18, 30], dirs: { 0: true, 1: false, 3: true } } },
+  bed: { at: { x: 8, floor: 188 }, size: [56, 30, 22], boxes: bedBoxes, act: { p: [13, 16, 15], dirs: { 0: false, 2: true } } },
+  rower: { at: { x: 84, floor: 188 }, size: [54, 14, 15], boxes: rowerBoxes, act: { p: [0, 7, 0], body: [3, 4, 10, 36, 6, 30], dirs: { 0: false, 2: true } } },
+};
+export const FURNITURE_STYLES = Object.keys(FURNITURE);
+
+// 방향 dir 만큼 돌린 상자 (90도씩): 0 앞 · 1 오른쪽 · 2 뒤 · 3 왼쪽을 봄 (소파 기준)
+const turn = ([x, y, z, w, d, h, c], [W, D], dir) => [
+  [x, y, z, w, d, h, c], [y, W - x - w, z, d, w, h, c], [W - x - w, D - y - d, z, w, d, h, c], [D - y - d, x, z, d, w, h, c]][dir];
+const turnedSize = ([W, D, H], dir) => (dir % 2 ? [D, W, H] : [W, D, H]);
+// 그리는 순서: 뒤 · 아래 · 왼쪽에 있는 것부터 (보는 쪽이 오른쪽 앞 위). [x, y, z, 폭, 깊이, 높이] 상자들 → 번호 순서
+export function paintOrder(boxes) {
+  const behind = (a, b) => a[1] + a[4] <= b[1] || a[2] + a[5] <= b[2] || a[0] + a[3] <= b[0];
+  const left = new Set(boxes.keys()), out = [];
+  while (left.size) {
+    const free = [...left].find((i) => ![...left].some((j) => j !== i && behind(boxes[j], boxes[i]) && !behind(boxes[i], boxes[j]))) ?? [...left][0];
+    left.delete(free); out.push(free);
+  }
+  return out;
 }
-// 가구를 놓을 수 있는 자리로 맞춤 → { x, floor, ok }
-//   바닥 = 뒷벽 밑(92) ~ 앞 끝(136), 방 양옆 안, 왼쪽 벽 밑 비스듬한 선(x 5 → 115, x 36 → 89)보다 앞
-//   ok = false: 캐릭터 · 샌드백을 앞에서 가림 (그 앞 바닥이면서 누르는 칸과 겹침)
-const FLOOR_TOP = 92, FLOOR_BOTTOM = 136;
-const wallFloor = (x) => Math.round(115 - (x - 5) * 0.84);
+
+// layer: 'all' | 'back' 캐릭터 뒤 상자만 | 'front' 캐릭터를 가리는 상자만. 그림 둘레에 외곽선 1점
+export function renderFurniture(art = DEFAULT_FURNITURE, poke = 0, dir = 0, layer = 'all') {
+  const f = FURNITURE[art.style] || FURNITURE.weights, [W, D, H] = turnedSize(f.size, dir);
+  const w = W + Math.round(D * DX) + 2, h = H + Math.round(D * DY) + 2, img = surface(w, h), ids = surface(w, h);
+  let boxes = f.boxes(art, Number(poke) || 0);
+  if (layer !== 'all') {
+    const order = paintOrder([...boxes, f.act.body].map((b) => turn(b, f.size, dir))), cut = order.indexOf(boxes.length);
+    boxes = (layer === 'back' ? order.slice(0, cut) : order.slice(cut + 1)).map((i) => boxes[i]);
+  }
+  boxes = boxes.map((b) => turn(b, f.size, dir));
+  const at = (x, y, z) => [1 + Math.round(x + (D - y) * DX), h - 1 - Math.round((D - y) * DY) - z];
+  paintOrder(boxes).forEach((n) => {
+    const [x, y, z, bw, bd, bh, color] = boxes[n], X = x + bw, Y = y + bd, Z = z + bh;
+    const face = (points, light) => { img.polygon(points, shade(color, light)); ids.polygon(points, [n + 1, 0, 0]); };
+    face([at(x, y, Z), at(X, y, Z), at(X, Y, Z), at(x, Y, Z)], 20);  // 위
+    face([at(X, y, Z), at(X, Y, Z), at(X, Y, z), at(X, y, z)], -20); // 오른쪽
+    face([at(x, Y, Z), at(X, Y, Z), at(X, Y, z), at(x, Y, z)], 0);   // 앞
+  });
+  // 상자끼리 만나는 곳은 어두운 선, 바깥은 외곽선
+  const id = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : ids.data[(y * w + x) * 4]);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const me = id(x, y), near = [id(x + 1, y), id(x, y + 1), id(x - 1, y), id(x, y - 1)], o = (y * w + x) * 4;
+    if (!me && near.some(Boolean)) img.fill(x, y, 1, 1, OUTLINE);
+    else if (me && near.slice(0, 2).some((n) => n && n !== me)) img.fill(x, y, 1, 1, [0, 1, 2].map((i) => Math.max(0, img.data[o + i] - 30)));
+  }
+  return { w, h, data: img.data };
+}
+
+// ── 자리: 방에 놓는 것은 모두 { x 앞면 왼쪽 끝, floor 앞면 바닥 줄, dir 방향 0~3 }
+//   'bag' = 샌드백 + 그 왼쪽에 서는 캐릭터가 한 덩어리 (dir 없음) · 'cabinet' = 뒷벽에 걸려 x 만 옮김
+export const BAG_X = 72, BAG_TOP = 67;   // 덩어리 왼쪽 끝 → 샌드백 매단 점 x, 바닥 줄 → 매단 점 높이
+export const CABINET_TOP = 26;
+const DEFAULT_SPOT = { bag: { x: 116, floor: 152, dir: 0 }, cabinet: { x: 56, floor: 0, dir: 0 } };
+export const defaultSpot = (style) => ({ dir: 0, ...(DEFAULT_SPOT[style] || FURNITURE[style].at) });
+// 바닥에서 차지하는 폭 · 화면에서 바닥 깊이(줄 수)
+const floorSize = (style, dir) => {
+  if (style === 'bag') return [84, 8];
+  const [W, D] = turnedSize(FURNITURE[style].size, dir || 0);
+  return [W, Math.round(D * DY)];
+};
+// 그림이 차지하는 칸
+export function spotBox(style, pos) {
+  if (style === 'cabinet') return { x: pos.x, y: CABINET_TOP, w: CABINET_BOUNDS.w, h: CABINET_BOUNDS.h };
+  if (style === 'bag') return { x: pos.x, y: pos.floor - BAG_TOP, w: 84, h: BAG_TOP };
+  const [W, D, H] = turnedSize(FURNITURE[style].size, pos.dir), w = W + Math.round(D * DX) + 2, h = H + Math.round(D * DY) + 2;
+  return { x: pos.x - 1, y: pos.floor + 1 - h, w, h };
+}
+// 바닥 칸 (겹침 · 그리는 순서). u = 깊이 기울기를 편 가로 자리 — 바닥의 평행사변형이 u · y 에서는 네모가 된다
+export function footOf(style, pos) {
+  const [w, d] = floorSize(style, pos.dir);
+  return { u: pos.x + (pos.floor - G.W) * 1.5, y: pos.floor - d, w, h: d };
+}
+// 캐릭터가 쓰는 자리 → { x, y, flip } (쓸 수 없는 방향이면 null). 덤벨은 랙 옆 바닥 — 왼쪽이 벽이면 오른쪽
+export function actSpot(style, pos) {
+  const { size, act } = FURNITURE[style], dir = pos.dir || 0;
+  if (!(dir in act.dirs)) return null;
+  if (!act.p) { const b = spotBox(style, pos); return { x: b.x < 34 ? b.x + b.w + 10 : b.x - 10, y: pos.floor, flip: false }; }
+  const [x, y, z] = turn([...act.p, 0, 0, 0], size, dir), D = turnedSize(size, dir)[1];
+  return { x: Math.round(pos.x + x + (D - y) * DX), y: Math.round(pos.floor - (D - y) * DY) - z, flip: act.dirs[dir] };
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// 바닥 안으로 맞춘 자리 (4점 간격). 한계도 4의 배수로 — 저장한 자리를 다시 맞춰도 밀리지 않게
+const within = (v, lo, hi) => clamp(Math.round(v / 4) * 4, Math.ceil(lo / 4) * 4, Math.floor(hi / 4) * 4);
 export function fitSpot(style, pos) {
-  const { w, h } = furnitureBox(style);
-  const x = Math.round(Math.max(1, Math.min(RW - 1 - w, pos.x)));
-  const floor = Math.round(Math.max(FLOOR_TOP, wallFloor(x), Math.min(FLOOR_BOTTOM, pos.floor)));
-  const box = { x, y: floor - h, w, h }, hit = (r) => box.x < r.x + r.w && r.x < box.x + box.w && box.y < r.y + r.h && r.y < box.y + box.h;
-  const bag = LAYOUT.bag.hit;
-  return { x, floor, ok: !(floor > LAYOUT.char.y && hit(LAYOUT.char.hit)) && !(floor > bag.y + bag.h && hit(bag)) };
+  const dir = pos.dir || 0;
+  if (style === 'cabinet') return { x: within(pos.x, G.B + 3, G.R - 3 - CABINET_BOUNDS.w), floor: 0, dir: 0 };
+  const [w, d] = floorSize(style, dir), floor = within(pos.floor, G.W + d, G.F - 2);
+  const right = Math.min(rightAt(floor), rightAt(floor - d) - d * 1.5); // 앞 · 뒤 오른쪽 모서리 모두 바닥 안
+  return { x: within(pos.x, leftAt(floor) + 1, right - 2 - w), floor, dir };
 }
-
-export function renderFurniture(art = DEFAULT_FURNITURE, poke = 0) {
-  const [w, h, draw] = FURNITURE[art.style] || FURNITURE.weights;
-  const s = surface(w, h);
-  draw(s, art, Number(poke) || 0);
-  return { w, h, data: s.data };
+// others = [{ style, pos }] 와 바닥 칸이 겹치지 않는지 (벽에 걸린 장식장은 상관없음)
+export function isFree(style, pos, others) {
+  if (style === 'cabinet') return true;
+  const a = footOf(style, pos);
+  return others.every((o) => { if (o.style === 'cabinet') return true; const b = footOf(o.style, o.pos); return a.u >= b.u + b.w || b.u >= a.u + a.w || a.y >= b.y + b.h || b.y >= a.y + a.h; });
+}
+// pos 에서 가장 가까운 빈자리 (없으면 null)
+export function nearestSpot(style, pos, others) {
+  const here = fitSpot(style, pos);
+  if (isFree(style, here, others)) return here;
+  let best = null, min = Infinity;
+  for (let floor = G.W; floor <= G.F; floor += 4) for (let x = 4; x < G.R; x += 4) {
+    const p = fitSpot(style, { x, floor, dir: pos.dir }), far = Math.abs(p.x - here.x) + Math.abs(p.floor - here.floor) * 1.5;
+    if (far < min && isFree(style, p, others)) { best = p; min = far; }
+  }
+  return best;
+}
+// 방 전체 자리. bag · cabinet = 저장된 자리(없으면 null), list = [{ style, pos }] → 같은 순서의 자리들
+//   저장된 자리가 먼저, 아직 안 옮긴 가구는 기본 자리 — 막혀 있으면 가장 가까운 빈자리
+export function arrange({ bag, cabinet, list }) {
+  const fit = (style, pos) => fitSpot(style, pos || defaultSpot(style));
+  const bagAt = fit('bag', bag), out = [], placed = [{ style: 'bag', pos: bagAt }];
+  for (const saved of [true, false]) list.forEach((f, i) => {
+    if (!!f.pos !== saved) return;
+    out[i] = nearestSpot(f.style, f.pos || defaultSpot(f.style), placed) || fit(f.style, f.pos);
+    placed.push({ style: f.style, pos: out[i] });
+  });
+  return { bag: bagAt, cabinet: fit('cabinet', cabinet), list: out };
 }

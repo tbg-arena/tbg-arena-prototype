@@ -4,25 +4,33 @@
 //     서기 6칸으로 숨쉬기 / 샌드백을 누르면 방 주인의 필살기 콤보(없으면 원투) — 펀치마다 주먹이 가장 멀리 뻗는 칸에서 샌드백이 맞아 흔들린다
 //     캐릭터를 누르면 섀도우 — SHADOW 순서대로 시트 줄(걷기 스텝 · 잽 · 막기 · 대시)을 제자리에서 이어 탄다
 //     가구를 누르면 가구 동작: 덤벨 = 동작 그림(public/img/room/curl.png, tools/room-pose.js 로 만든 102×67 칸 띠)을 랙 옆에서
-//       소파 · 침대 = 시트 서기 칸을 변형 (트렁크 아래를 잘라 좌석에 앉힘 · 왼쪽으로 눕힘) — 동작 그림이 오면 그림으로 바꿈
+//       소파 · 로잉머신 = 시트를 부위별로 떼어 관절에 맞춘 자세 (puppet.js) / 침대 = 시트 서기 칸의 머리를 왼쪽으로 눕힘
 //     시트가 없으면(라이선스 때문에 git 에 없음 — 받은 사람만 넣음) 옛 도트 캐릭터(sprite.js)로 그린다 (경기 화면과 같은 규칙)
 //   동작 줄이기 설정이면 숨쉬기 · 흔들림 없이 정지 그림, 샌드백 · 캐릭터를 누르면 뻗은 잽 한 장만 잠깐
-import { RW, RH, LAYOUT, renderRoom, renderCabinet, renderTrophy, renderBag, renderFurniture, renderBedCover, furnitureBox, fitSpot, BAG_SWING } from './art.js';
+import { RW, RH, LAYOUT, floorPath, renderRoom, renderCabinet, renderTrophy, renderBag, renderFurniture, BAG_SWING,
+  FURNITURE_STYLES, CABINET_ORIGIN, CABINET_TOP, BAG_X, BAG_TOP, actSpot, paintOrder, spotBox, footOf, fitSpot, isFree, nearestSpot, arrange } from './art.js';
 import { drawSprite, lookOf, SIDE, SW, SH, OX, OY } from '../../arena/sprite.js';
 import { customize, kitFromLook } from '../../arena/hitman.js';
 import { mkCanvas } from '../../arena/util.js';
 import { MOVE_FX } from '../../arena/moves.js';
+import { SIT, ROW, ROW_STROKE, sitPose, rowPose } from './puppet.js';
 
-export { RW, RH, LAYOUT, furnitureBox, fitSpot };
+export { RW, RH, LAYOUT, FURNITURE_STYLES, CABINET_ORIGIN, BAG_X, spotBox, footOf, paintOrder, fitSpot, isFree, nearestSpot };
 
-// 서버 방 정보의 decor({ 종류: { id, name, art } | [ … ] })에서 방에 그릴 art 만. tryIds = 미리 바꿔 보는 { 종류: 상품 id }
-//   보통 종류는 바꿔 끼우고, 목록 종류(가구)는 안 놓인 것이면 더해서 보여 줌 · 가구 art 에는 자리 pos 를 붙임 (spots 가 저장된 자리보다 먼저)
-export const decorArtsOf = (decor, items, tryIds = {}, spots = {}) => Object.fromEntries(Object.entries(decor).map(([kind, d]) => {
-  const t = tryIds[kind] && items.find((it) => it.id === tryIds[kind]);
-  const at = (x) => { const pos = spots[x.id] || x.pos; return pos ? { ...x.art, pos } : x.art; }; // spots = 화면에서 옮기는 중인 자리 { 상품 id: pos }
-  if (Array.isArray(d)) return [kind, [...d.map(at), ...(t && !d.some((x) => x.id === t.id) ? [at(t)] : [])]];
-  return [kind, t?.art || d.art];
-}));
+// 서버 방 정보의 decor({ 종류: { id, name, art, pos } | [ … ] })에서 방에 그릴 것만
+//   tryIds = 미리 바꿔 보는 { 종류: 상품 id } (가구는 더해서 보여 줌) · spots = 화면에서 옮긴 자리 { 가구 id | 'bag' | 'cabinet': pos } (저장된 자리보다 먼저)
+//   → { theme, cabinet, bag: art, furniture: [{ ...art, id, name, pos }], spots: { bag, cabinet } } — 자리는 모두 정해진 값 (art.js arrange)
+export function decorArtsOf(decor, items, tryIds = {}, spots = {}) {
+  const tried = (kind) => tryIds[kind] && items.find((it) => it.id === tryIds[kind]);
+  const extra = tried('furniture'), all = [...decor.furniture, ...(extra && !decor.furniture.some((x) => x.id === extra.id) ? [extra] : [])];
+  const list = all.filter((x, i) => FURNITURE_STYLES.includes(x.art?.style) && all.findIndex((y) => y.art?.style === x.art.style) === i);
+  const at = arrange({ bag: spots.bag || decor.bag.pos, cabinet: spots.cabinet || decor.cabinet.pos, list: list.map((x) => ({ style: x.art.style, pos: spots[x.id] || x.pos })) });
+  return {
+    ...Object.fromEntries(['theme', 'cabinet', 'bag'].map((k) => [k, tried(k)?.art || decor[k].art])),
+    furniture: list.map((x, i) => ({ ...x.art, id: x.id, name: x.name, pos: at.list[i] })),
+    spots: { bag: at.bag, cabinet: at.cabinet },
+  };
+}
 
 const toCanvas = ({ w, h, data }) => {
   const c = mkCanvas(w, h);
@@ -48,8 +56,7 @@ export const bagCanvas = (art, swing = 0) => cached(`b|${swing}|${JSON.stringify
   c.ax = r.ax; c.ay = r.ay; c.left = leftEdge(c);
   return c;
 });
-export const furnitureCanvas = (art, poke = 0) => cached(`f|${poke}|${JSON.stringify(art)}`, () => toCanvas(renderFurniture(artOr(art), poke)));
-const coverCanvas = (art) => cached(`fc|${JSON.stringify(art)}`, () => { const r = renderBedCover(artOr(art)), c = toCanvas(r); c.x = r.x; c.y = r.y; return c; });
+export const furnitureCanvas = (art, poke = 0, dir = 0, layer = 'all') => cached(`f|${layer}|${dir}|${poke}|${JSON.stringify(art)}`, () => toCanvas(renderFurniture(artOr(art), poke, dir, layer)));
 // 목록 썸네일: 그림을 scale 배로 키운 data URL
 export function thumbURL(cv, scale = 2) {
   const out = mkCanvas(cv.width * scale, cv.height * scale), g = out.getContext('2d');
@@ -107,20 +114,14 @@ function sheetFor(look, img = HIT.img, bare = false) {
 
 // ── 가구 동작 (가구 style → 동작). furn = 동작 중 가구 그림 poke 값 (덤벨 하나 빠짐 · 쿠션 꺼짐)
 //   src 그림: 칸 수 · 칸당 ms · 되풀이 횟수, 발 기준점은 시트와 같은 방법으로 잰다
-//   sheet 'sit' · 'lie' · 'row': 시트 서기 칸(숨쉬기 6칸)을 칸당 ms 로 dur 동안 (row = 앉은 윗몸이 slide 만큼 좌석과 함께 움직임)
-// shortcut: 앉기 · 눕기는 서기 칸 변형이라 가드 자세 그대로 — data/prompts/마이룸-동작-프롬프트.md 그림이 오면 src 로 바꿈
+//   sheet 'sit'(숨쉬기 2칸) · 'row'(ROW_STROKE 한 바퀴) = puppet.js, 'lie' = 시트 서기 칸 머리 — 칸당 ms 로 dur 동안
+// shortcut: 눕기는 서기 칸 머리만 씀 — data/prompts/마이룸-동작-프롬프트.md 그림이 오면 src 로 바꿈
 const POSES = {
   weights: { src: '/img/room/curl.png', n: 4, ms: 160, reps: 3, furn: 2, bare: true },
-  sofa: { sheet: 'sit', ms: 600, dur: 4000, furn: 1 }, // 숙여 앉은 칸 하나를 ms 마다 1점씩 들썩 (숨쉬기)
-  bed: { sheet: 'lie', ms: 300, dur: 4500, furn: 0 },
-  rower: { sheet: 'row', ms: 140, dur: 4500, bare: true, slide: [8, 8, 6, 3, 0, 0, 2, 5] }, // 당겨 뒤로(8→0) · 천천히 앞으로 — 좌석 · 윗몸이 함께
+  sofa: { sheet: 'sit', ms: 900, dur: 6300, furn: 1 },
+  bed: { sheet: 'lie', ms: 300, dur: 4500, furn: 2 },
+  rower: { sheet: 'row', ms: 125, dur: 125 * ROW_STROKE.length * 4 }, // 네 번 당김
 };
-const SIT_CROP = 47; // 서기 칸에서 트렁크 밑단 다음 줄 — 이 위만 그려 다리가 좌석 앞으로 가려진 것처럼
-// 앉은 칸 [줄, 칸, 그릴 줄 수, 좌석 seat.y 에서 칸 위끝까지] — 다운 줄 5칸 = 앞으로 숙이고 글러브를 무릎에, 50줄이 엉덩이
-const SIT_LEGS = [7, 5, 61, 61];  // 소파: 숙인 칸 통째 (다리를 좌석 앞으로 내림)
-const ROW_CATCH = [7, 5, 53, 53]; // 로잉 앞으로 숙여 잡기: 윗몸만 (다리는 눕힌 앞다리를 몸 앞에)
-const UPRIGHT = [0, 0, SIT_CROP, SIT_CROP]; // 로잉 끝까지 당김: 서기 0칸 윗몸 (손이 가슴에) + 눕힌 앞다리
-const LEG = { x: 53, y: 44, w: 12, h: 17 }; // 서기 0칸 앞다리 (트렁크 밑단~신발) — 로잉 때 눕혀 발판까지 뻗음
 const LIE_HEAD = 26;  // 서기 칸에서 앞 글러브가 시작하는 줄 — 눕힐 땐 이 위(머리)만, 몸은 이불
 for (const p of Object.values(POSES)) {
   if (p.sheet) continue;
@@ -136,6 +137,16 @@ for (const p of Object.values(POSES)) {
     p.ax = n ? Math.round(sx / n) : HW / 2; p.ay = by + 1; p.img = img;
   };
   img.src = p.src;
+}
+
+// 관절 자세 그림 (장비 · 칸마다 한 번만 만듦). 재료: 맨손으로 꾸민 시트 + 덤벨 동작 그림
+const puppets = new Map(), pixels = (c) => ({ w: c.width, h: c.height, data: c.getContext('2d').getImageData(0, 0, c.width, c.height).data });
+function puppetFrame(look, kind, k) {
+  const sheet = sheetFor(look, HIT.img, true), curl = sheetFor(look, POSES.weights.img, true);
+  let set = puppets.get(sheet);
+  if (!set) { if (puppets.size >= 4) puppets.delete(puppets.keys().next().value); puppets.set(sheet, set = { sheet: pixels(sheet), curl: pixels(curl) }); }
+  const i = k % (kind === 'sit' ? 2 : ROW_STROKE.length);
+  return (set[kind + i] ||= toCanvas(kind === 'sit' ? sitPose(set.sheet, set.curl, i) : rowPose(set.sheet, set.curl, ROW_STROKE[i])));
 }
 
 // 샌드백 콤보: 필살기 [{ group, move }] (서버 lib/room/model.js comboOf, 없으면 원투) → 시트 줄 구간 [{ row, n, ms, at, end, hit }]
@@ -174,7 +185,11 @@ const SHADOW_SEQ = SHADOW.reduce((a, [row, ms]) => { a.push(segment(row, a.lengt
 const SHADOW_MS = SHADOW_SEQ.at(-1).end;
 const OLD_KIND = { jab1: 'jab', jab2: 'cross' }; // 옛 캐릭터는 잽 · 스트레이트만 있음
 
+// 방에 놓인 것들의 그리는 순서 (바닥 칸 기준, 뒤 · 왼쪽부터). items = [{ style, pos }] → 순서대로
+export const roomOrder = (items) => paintOrder(items.map(({ style, pos }) => { const f = footOf(style, pos); return [f.u, f.y, 0, f.w, f.h, 1]; })).map((i) => items[i]);
+
 // canvas 에 방을 띄운다. s = { who: { id, gender, look }, decor: decorArtsOf 결과, shelf: [트로피 | null × 6], combo?: 필살기 (없으면 원투) }
+//   decor 의 자리(pos · spots)대로 놓고 뒤에 있는 것부터 그린다 (roomOrder). edit = { sel: { style, pos } | null, bad } 이면 바닥에 격자 + 고른 것의 바닥 칸
 // 돌려주는 것: set(바뀐 것만) · punch() · shadow() · poke(가구 style) · destroy()
 export function mountRoom(canvas, s) {
   canvas.width = RW; canvas.height = RH;
@@ -230,68 +245,78 @@ export function mountRoom(canvas, s) {
   function draw(now = performance.now()) {
     g.clearRect(0, 0, RW, RH);
     g.drawImage(themeCanvas(s.decor.theme), 0, 0);
-    const cab = cabinetCanvas(s.decor.cabinet);
-    g.drawImage(cab, cab.x, cab.y);
+    if (s.edit) drawGrid();
+    const cab = cabinetCanvas(s.decor.cabinet), cx = s.decor.spots.cabinet.x, ox = cx - CABINET_ORIGIN.x, oy = CABINET_TOP - CABINET_ORIGIN.y;
+    g.drawImage(cab, cx, CABINET_TOP);
     s.shelf.forEach((t, i) => {
       const slot = LAYOUT.shelf[i];
       if (!t || !slot) return;
       const c = trophyCanvas(t);
-      g.drawImage(c, Math.round(slot.x + (slot.w - c.width) / 2), slot.y + slot.h - c.height); // 칸 아래 가운데에 세움
+      g.drawImage(c, Math.round(slot.x + ox + (slot.w - c.width) / 2), slot.y + oy + slot.h - c.height); // 칸 아래 가운데에 세움
     });
-    const furn = furnitureList(), back = furn.filter((a) => (a.pos || LAYOUT.furniture[a.style]).floor < LAYOUT.char.y);
-    back.forEach((a) => drawFurniture(a, now));
+    roomOrder([{ style: 'bag', pos: s.decor.spots.bag }, ...s.decor.furniture]).forEach((x) => (x.style === 'bag' ? drawBag(now) : drawFurniture(x, now)));
+  }
+  // 배치 모드: 바닥 격자 + 고른 것이 차지하는 바닥 (빨강 = 못 놓는 자리)
+  function drawGrid() {
+    g.save();
+    g.beginPath(); floorPath.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.clip();
+    g.fillStyle = 'rgba(250,239,230,.13)';
+    for (let y = 120; y < RH; y += 12) g.fillRect(0, y, RW, 1);
+    for (let y = 112; y < RH; y++) for (let u = 41; u < RW + 130; u += 20) g.fillRect(Math.round(u - (y - 112) * 1.5), y, 1, 1); // 깊이 방향 = 벽 밑선 각도
+    const { sel, bad } = s.edit;
+    if (sel && sel.style !== 'cabinet') { const f = footOf(sel.style, sel.pos); g.fillStyle = bad ? 'rgba(181,29,56,.75)' : 'rgba(250,239,230,.4)'; for (let y = f.y; y < f.y + f.h; y++) g.fillRect(Math.round(f.u - (y - 111) * 1.5), y, f.w, 1); }
+    g.restore();
+  }
+  // 샌드백(천장에서 내려온 체인) + 그 앞 캐릭터
+  function drawBag(now) {
+    const { x: bx, floor } = s.decor.spots.bag, ax = bx + BAG_X, top = floor - BAG_TOP;
+    g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(ax - 11, floor - 5, 22, 3); g.fillRect(ax - 8, floor - 6, 16, 5);
+    for (let y = 0; y < top; y++) { g.fillStyle = '#252929'; g.fillRect(ax - 1, y, 3, 1); g.fillStyle = y % 2 ? '#72766f' : '#a3a193'; g.fillRect(y % 3 ? ax : ax - 1, y, 1, 1); }
     const bag = bagCanvas(s.decor.bag, swingAt(now));
-    g.drawImage(bag, LAYOUT.bag.x - bag.ax, LAYOUT.bag.y - bag.ay);
-    if (posed(now)) { /* 가구 옆에 있음 */ } else if (HIT.img) {
+    g.drawImage(bag, ax - bag.ax, top - bag.ay);
+    if (posed(now)) return; // 가구 옆에 있음
+    if (HIT.img) {
       // 맞는 칸 글러브 끝이 샌드백 몸통에 3점 묻히는 자리 (멈춘 샌드백 기준)
-      const still0 = bagCanvas(s.decor.bag, 0), x = LAYOUT.bag.x - still0.ax + still0.left + 3 - HIT.reach;
-      const [row, i] = frameAt(now);
-      g.drawImage(sheetFor(look), i * HW, row * HH, HW, HH, x - HIT.ax, LAYOUT.char.y - HIT.ay, HW, HH);
+      const still0 = bagCanvas(s.decor.bag, 0), x = ax - still0.ax + still0.left + 3 - HIT.reach, [row, i] = frameAt(now);
+      g.drawImage(sheetFor(look), i * HW, row * HH, HW, HH, x - HIT.ax, floor - HIT.ay, HW, HH);
     } else {
       drawSprite(sg, look, SIDE.L, { hand: 0, ...oldPose(now) });
-      g.drawImage(sp, LAYOUT.char.x - OX, LAYOUT.char.y - OY);
+      g.drawImage(sp, ax - 39 - OX, floor - OY);
     }
-    furn.filter((a) => !back.includes(a)).forEach((a) => drawFurniture(a, now));
   }
-  // 놓인 가구 (자리를 아는 style 만, 같은 style 은 하나) — 바닥 줄이 뒤인 것부터 (앞 가구가 뒤 가구를 가림)
-  const furnitureList = () => [].concat(s.decor.furniture || []).filter((a, i, all) => LAYOUT.furniture[a?.style] && all.findIndex((b) => b.style === a.style) === i)
-    .sort((a, b) => (a.pos || LAYOUT.furniture[a.style]).floor - (b.pos || LAYOUT.furniture[b.style]).floor);
-  // 가구 하나 + 그 가구에서 하는 동작 (동작 중이면 샌드백 앞 캐릭터는 안 그림)
-  function drawFurniture({ pos, ...art }, now) {
-    // 동작 자리(seat · lie · foot · stand · zzz)는 기본 자리 기준 → 옮긴 만큼 같이 옮김
-    const D = LAYOUT.furniture[art.style], dx = pos ? pos.x - D.x : 0, dy = pos ? pos.floor - D.floor : 0;
-    const F = Object.fromEntries(Object.entries(D).map(([k, v]) => [k, typeof v === 'object' ? { x: v.x + dx, y: v.y + dy } : v]));
-    const { x, y } = furnitureBox(art.style, pos), mine = posed(now) && posing === POSES[art.style];
-    const bump = poking(now) && pokeStyle === art.style && !still() ? Math.floor((now - pokeAt) / 120) % 2 === 0 : 0;
-    const p = posing, k = mine && !still() ? Math.floor((now - poseAt) / p.ms) : 0, slide = mine && p.slide ? p.slide[k % p.slide.length] : 0;
-    g.drawImage(furnitureCanvas(art, mine ? (p.slide ? slide : p.furn) : bump), x, y);
-    if (!mine) return;
-    if (p.sheet) {
-      const sh = sheetFor(look, HIT.img, p.bare);
-      if (p.sheet === 'lie') { // 칸 (x, y) → 방 (lie.x + y, lie.y - x): 머리는 베개, 얼굴은 위
-        g.setTransform(0, -1, 1, 0, F.lie.x, F.lie.y);
-        g.drawImage(sh, (k % HN.idle) * HW, 0, HW, LIE_HEAD, 0, 0, HW, LIE_HEAD);
-        g.setTransform(1, 0, 0, 1, 0, 0);
-        const cv = coverCanvas(art);
-        g.drawImage(cv, cv.x + dx, cv.y + dy);
-        if (!still()) drawZzz(F.zzz, now - poseAt);
-      } else { // 앉기 = 숙인 칸 통째 (다리를 내림), 로잉 = 좌석이 앞이면 숙인 칸 · 뒤면 똑바로 선 칸 + 눕힌 앞다리
-        const catching = p.sheet === 'row' && slide >= 5;
-        // 로잉 다리: 앞다리를 눕혀 발판까지 — 칸 (x, y) → 방 (e + y, foot.y - x). 발끝은 발판에 고정, 좌석이 앞으로 온 만큼 허벅지를 잘라 냄
-        const leg = () => {
-          g.setTransform(0, -1, 1, 0, F.foot.x - LEG.h, F.foot.y);
-          g.drawImage(sh, LEG.x, LEG.y + slide, LEG.w, LEG.h - slide, 0, slide, LEG.w, LEG.h - slide);
-          g.setTransform(1, 0, 0, 1, 0, 0);
-        };
-        if (p.sheet === 'row' && !catching) leg(); // 당긴 쪽: 다리가 몸 밑에서 뻗어 나옴
-        const [row, i, crop, lift] = p.sheet === 'sit' ? SIT_LEGS : catching ? ROW_CATCH : UPRIGHT, bob = p.sheet === 'sit' ? k % 2 : 0;
-        g.drawImage(sh, i * HW, row * HH, HW, crop, F.seat.x + slide - HIT.ax, F.seat.y - lift + bob, HW, crop);
-        if (catching) leg(); // 민 쪽: 숙인 몸이 다리를 덮지 않게 다리를 앞에
-      }
-    } else {
-      const i = still() ? 2 : Math.floor((now - poseAt) / p.ms) % p.n;
-      g.drawImage(sheetFor(look, p.img, p.bare), i * HW, 0, HW, HH, F.stand.x - p.ax, F.stand.y - p.ay, HW, HH);
+  // 가구 하나 + 그 가구에서 하는 동작. 캐릭터보다 앞에 있는 부분(앞 팔걸이 …)은 캐릭터 위에 그린다
+  function drawFurniture({ pos, id, name, ...art }, now) {
+    const box = spotBox(art.style, pos), p = posing, at = posed(now) && p === POSES[art.style] ? actSpot(art.style, pos) : null;
+    if (!at) {
+      const bump = poking(now) && pokeStyle === art.style && !still() ? Math.floor((now - pokeAt) / 120) % 2 : 0;
+      g.drawImage(furnitureCanvas(art, bump, pos.dir), box.x, box.y);
+      return;
     }
+    const k = still() ? 0 : Math.floor((now - poseAt) / p.ms), use = p.sheet === 'row' ? -1 - ROW_STROKE[k % ROW_STROKE.length][0] : p.furn, drawLayer = (layer) => g.drawImage(furnitureCanvas(art, use, pos.dir, layer), box.x, box.y);
+    const layered = p.sheet === 'sit' || p.sheet === 'row'; // 앉는 가구만 캐릭터 앞 · 뒤로 나눠 그림
+    drawLayer(layered ? 'back' : 'all');
+    g.save(); g.translate(at.x, at.y);
+    if (at.flip) g.scale(-1, 1);
+    drawPose(p, k, now);
+    g.restore();
+    if (layered) drawLayer('front');
+    if (p.sheet === 'lie' && !still()) drawZzz({ x: at.x + 2, y: at.y - 14 }, now - poseAt);
+  }
+  // 몸이 닿는 점(좌석 · 베개 · 발)을 0,0 으로 두고 그린다
+  function drawPose(p, k, now) {
+    if (!p.sheet) {
+      const i = still() ? 2 : Math.floor((now - poseAt) / p.ms) % p.n;
+      g.drawImage(sheetFor(look, p.img, p.bare), i * HW, 0, HW, HH, -p.ax, -p.ay, HW, HH);
+      return;
+    }
+    if (p.sheet === 'lie') { // 서기 칸을 왼쪽으로 눕힘: 칸 (x, y) → (y - 20, 51 - x) — 머리는 베개, 얼굴은 위. 몸은 솟은 이불(가구 그림)
+      g.save(); g.transform(0, -1, 1, 0, -20, 51);
+      g.drawImage(sheetFor(look), (k % HN.idle) * HW, 0, HW, LIE_HEAD, 0, 0, HW, LIE_HEAD);
+      g.restore();
+      return;
+    }
+    const at = p.sheet === 'sit' ? SIT : ROW;
+    g.drawImage(puppetFrame(look, p.sheet, k), -at.ox, -at.oy);
   }
   // 자는 표시: 작은 z 두 개가 번갈아 떠오르며 사라짐 (사람 그림이 아니라 기호)
   function drawZzz({ x, y }, t) {
@@ -341,9 +366,9 @@ export function mountRoom(canvas, s) {
     // 가구 누름: 동작(그림 · 시트)이 준비돼 있으면 가구에서 그 동작, 아니면 가구만 들썩
     // shortcut: 캐릭터가 가구 옆으로 순간이동 — 걸어가는 칸(시트 걷기를 뒤집어 그리기)은 소파 · 침대 그림까지 오면
     poke(style) {
-      const now = performance.now(), p = POSES[style];
+      const now = performance.now(), f = s.decor.furniture.find((x) => x.style === style), p = f && actSpot(style, f.pos) && POSES[style]; // 맞는 자세가 없는 방향이면 들썩만
       if (busy(now)) return false;
-      if (p && (p.sheet ? HIT.img : p.img)) { posing = p; poseAt = now; } else { pokeAt = now; pokeStyle = style; }
+      if (p && (p.sheet ? HIT.img && POSES.weights.img : p.img)) { posing = p; poseAt = now; } else { pokeAt = now; pokeStyle = style; }
       clearTimeout(timer); loop();
       return true;
     },
@@ -352,7 +377,7 @@ export function mountRoom(canvas, s) {
 }
 
 // 꾸미기 상품 썸네일 (목록 칸): 배경 = 테마 특징이 보이는 뒷벽 부분, 장식장 · 샌드백 = 그림 그대로
-export const THEME_THUMB = { x: 86, y: 12, w: 84, h: 76 }; // 창 · 네온 · 스카이라인 · 문장이 보이는 뒷벽 오른쪽 (디자이너 제안)
+export const THEME_THUMB = { x: 150, y: 14, w: 84, h: 76 }; // 창 · 네온 · 스카이라인 · 문장이 보이는 뒷벽 오른쪽 (디자이너 제안)
 export function decorCanvas(kind, art) {
   if (kind === 'cabinet') return cabinetCanvas(art);
   if (kind === 'bag') return bagCanvas(art, 0);

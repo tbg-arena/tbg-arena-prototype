@@ -1,6 +1,6 @@
 // 코치: 회원의 대회 트로피 등록 · 수정 · 삭제 (회원 관리 카드의 '트로피' 버튼)
 // 등록한 트로피는 회원 마이룸 진열장에 놓인다. 등록하면 서버가 '생체 출전' 메달도 켠다
-import { esc, toast, openModal, closeModal } from '../../core/ui.js';
+import { ask, esc, toast, openModal, closeModal } from '../../core/ui.js';
 import { api, act } from '../../core/api.js';
 
 const PLACES = [[1, '우승'], [2, '준우승'], [3, '3위'], [0, '출전']];
@@ -51,7 +51,7 @@ function openTrophies(m, list, onChange) {
     el.querySelectorAll('[data-tedit]').forEach((b) => (b.onclick = () => editTrophy(m, list, list.find((t) => t.id === b.dataset.tedit), onChange)));
     el.querySelectorAll('[data-tdel]').forEach((b) => (b.onclick = () => act(async () => {
       const t = list.find((x) => x.id === b.dataset.tdel);
-      if (!confirm(`'${t.name}' 트로피를 지울까요?`)) return;
+      if (!await ask(`'${t.name}' 트로피를 지울까요?`, { ok: '삭제' })) return;
       const r = await api('DELETE', `/api/coach/members/${m.id}/trophies/${t.id}`);
       toast('트로피를 지웠어요.'); await onChange?.(); openTrophies(m, r.trophies, onChange);
     })));
