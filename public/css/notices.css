@@ -1,0 +1,30 @@
+/* ── 공지 (js/features/notices) — 위쪽 종 아이콘 · 공지 화면 · 들어올 때 팝업 */
+/* 위쪽 종 아이콘 + 안 읽은 수 */
+.top-icon { position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; background: none; color: var(--muted); }
+.top-icon:hover, .top-icon:focus-visible { color: var(--ink); }
+.top-icon svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
+.top-dot { position: absolute; top: 4px; right: 2px; min-width: 16px; height: 15px; padding: 0 3px; background: var(--red); color: var(--ink); font-size: 11px; font-weight: 700; display: grid; place-items: center; line-height: 1; }
+
+/* 공지 화면: 펼치는 카드 (고정은 빨간 왼쪽 선, 안 읽은 것은 제목을 진하게) */
+.notice-page #nList { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+.notice-page .card.notice { margin: 0; }
+.notice summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
+.notice summary > .grow { flex: 1; min-width: 0; } /* 화살표(›)가 늘 오른쪽 끝에 */
+.notice summary::-webkit-details-marker { display: none; }
+.notice .chev { color: var(--dim); font-size: 20px; line-height: 1; transition: transform .15s; }
+.notice[open] .chev { transform: rotate(90deg); }
+.notice.pinned { box-shadow: inset 3px 0 0 var(--red); }
+.notice.ended { opacity: .6; }
+.notice-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+.notice-title { display: block; font-size: 15px; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
+.notice:not(.unread) .notice-title { font-weight: 600; }
+.notice-body { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; font-size: 14px; }
+.notice-body a { color: var(--red-text); text-decoration: underline; }
+
+/* 들어올 때 팝업 */
+.notice-pop h3 { margin: 8px 0 4px; word-break: keep-all; overflow-wrap: anywhere; }
+.notice-pop-head { align-items: center; }
+.notice-tag { font-size: 11px; padding: 3px 7px; background: var(--red); color: var(--ink); letter-spacing: 1px; }
+.notice-x { width: 40px; height: 40px; margin: -8px -8px -8px 0; padding: 0; background: none; color: var(--muted); font-size: 18px; }
+.notice-x:hover { color: var(--ink); }
+.notice-pop .notice-body { max-height: 50dvh; overflow: auto; }

@@ -8,6 +8,7 @@ import { fighterCard, gainChips } from './components.js';
 import { skillGroups } from '../skills/components.js';
 import { finisherOf } from './finisher.js';
 import { openAttendModal } from '../attendance/member.js';
+import { openEntryNotices, resetEntryNotices } from '../notices/notices.js';
 
 memberTab({
   id: 'home', order: 10, label: '홈',
@@ -21,11 +22,10 @@ memberTab({
     if (att) att.onclick = (e) => { e.stopPropagation(); act(() => openAttendModal(route)); }; // 띠를 누른 것(기록 탭)으로 넘어가지 않게
     // 타일을 키보드로도 열 수 있게 (Enter · Space)
     document.querySelectorAll('.prep-tile[role=button]').forEach((t) => (t.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); } }));
-    // 로그인 직후 한 번만: 아직 출석 전이면 출석 창
-    if (state.attendPrompt) {
-      state.attendPrompt = false;
-      if (!me.member.attended) act(() => openAttendModal(route));
-    }
+    // 앱에 들어올 때 한 번: 팝업 공지(features/notices) → 로그인 직후이고 아직 출석 전이면 출석 창
+    const attend = state.attendPrompt && !me.member.attended;
+    if (state.attendPrompt) { state.attendPrompt = false; resetEntryNotices(); }
+    openEntryNotices(() => { if (attend) act(() => openAttendModal(route)); });
   },
 });
 
