@@ -1,6 +1,6 @@
 // 기술 관리 (코치): 배운 기술 등록 · 숙련 ±5 · 삭제 — 코치 회원 관리 탭 안에서 쓴다
 import { state } from '../../core/state.js';
-import { esc, toast, openModal, closeModal } from '../../core/ui.js';
+import { ask, esc, toast, openModal, closeModal } from '../../core/ui.js';
 import { api, act } from '../../core/api.js';
 
 export const addSkillButton = (m) => `<button class="btn navy grow" data-addskill="${m.id}" data-name="${esc(m.name)}">＋ 배운 기술 등록</button>`;
@@ -56,7 +56,7 @@ export function bindSkillAdmin(members, onChange) {
   document.querySelectorAll('[data-mup]').forEach((b) => (b.onclick = () => adjust(b.dataset.mup, 5)));
   document.querySelectorAll('[data-mdown]').forEach((b) => (b.onclick = () => adjust(b.dataset.mdown, -5)));
   document.querySelectorAll('[data-delskill]').forEach((b) => (b.onclick = () => act(async () => {
-    if (!confirm('이 기술을 삭제할까요?')) return;
+    if (!await ask('이 기술을 삭제할까요?', { ok: '삭제' })) return;
     await api('DELETE', `/api/coach/skills/${b.dataset.delskill}`); onChange();
   })));
 }

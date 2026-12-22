@@ -4,7 +4,7 @@ import { api, act } from '../../core/api.js';
 import { route } from '../../core/router.js';
 import { memberTab } from '../../core/tabs.js';
 import { statusBadge as st } from './status.js';
-import { tierMark } from '../fighter/components.js';
+import { tierMark, verdict } from '../fighter/components.js';
 
 memberTab({
   id: 'callout', order: 20, label: '콜아웃',
@@ -15,8 +15,31 @@ memberTab({
     return { members, callouts };
   },
   view: ({ me, members, callouts }) => calloutView(me, members, callouts),
-  bind: bindCalloutActions,
+  bind: () => { bindCalloutActions(); bindSearch(); },
 });
+
+// 콜아웃을 보낼 수 없는 이유 (보낼 수 있으면 null). 서버 callouts/routes.js 의 검사와 같은 조건 — 한마디까지 쓰고 나서 막히지 않게
+// me = /api/me 응답, callouts = 내 콜아웃 목록
+export function calloutBlock(me, o, callouts) {
+  const wait = callouts.find((c) => c.status === 'pending_coach' && (c.opponentId === o.id || c.challengerId === o.id));
+  if (wait) return wait.challengerId === o.id ? '도전 받음 · 승인 대기' : '보냄 · 승인 대기';
+  if (!me.skills.length) return '내 기술 없음';
+  return o.skillCount ? null : '상대 기술 없음';
+}
+
+let query = ''; // 상대 검색어 (다시 그려도 유지)
+function bindSearch() {
+  const input = document.getElementById('coq');
+  if (!input) return;
+  const apply = () => {
+    const q = query.trim();
+    let shown = 0;
+    document.querySelectorAll('[data-find]').forEach((el) => { const hit = el.dataset.find.includes(q); el.classList.toggle('hidden', !hit); if (hit) shown++; });
+    document.getElementById('coNone').classList.toggle('hidden', shown > 0);
+  };
+  input.oninput = () => { query = input.value; apply(); };
+  apply();
+}
 
 function calloutView(me, members, callouts) {
   const myId = me.member.id;
@@ -27,11 +50,9 @@ function calloutView(me, members, callouts) {
   // 실력이 비슷한 상대부터 (전투력 차이가 작은 순)
   const myPower = me.member.power;
   const others = members.filter((x) => x.id !== myId).sort((a, b) => Math.abs(a.power - myPower) - Math.abs(b.power - myPower));
-  const sentTo = new Set(outgoing.map((c) => c.opponentId));
   const diffTag = (o) => {
-    const d = o.power - myPower;
-    if (Math.abs(d) <= 40) return '<span class="badge solid">비슷</span>';
-    return d > 0 ? `<span class="badge">+${d} 강적</span>` : `<span class="badge">${d}</span>`;
+    const v = verdict(o, me.member);
+    return `<span class="badge ${v.cls === 'even' ? 'solid' : ''}">${v.label} ${v.diff > 0 ? '+' : ''}${v.diff}</span>`;
   };
   return `
     <div class="steps"><b>콜아웃</b><i>→</i>코치 승인<i>→</i>자동 경기</div>
@@ -51,15 +72,19 @@ function calloutView(me, members, callouts) {
       </div>`).join('')}
 
     <div class="section-title">상대 지목하기</div>
-    ${others.length ? others.map((o) => `
-      <div class="list-item">
+    ${me.skills.length ? '' : '<div class="card small" style="margin-bottom:8px">배운 기술이 있어야 콜아웃할 수 있어요. 코치에게 기술 등록을 받으세요.</div>'}
+    ${others.length ? `<label class="lsearch" style="margin-bottom:8px">${svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>')}
+      <input id="coq" type="search" placeholder="이름 검색" aria-label="상대 검색" autocomplete="off" value="${esc(query)}" /></label>
+      <div class="card empty hidden" id="coNone">그 이름의 회원이 없어요.</div>` : ''}
+    ${others.length ? others.map((o) => { const block = calloutBlock(me, o, callouts); return `
+      <div class="list-item" data-find="${esc(o.name)}">
         <div data-go="#/fighter/${o.id}" style="cursor:pointer">${avatar(o)}</div>
         <div class="grow" style="min-width:0;cursor:pointer" data-go="#/fighter/${o.id}"><div class="ellipsis" style="font-weight:800">${esc(o.name)}${tierMark(o)}</div>
           <div class="muted small">전투력 <b class="px" style="color:var(--ink)">${o.power}</b> · ${record(o)} · 기술 ${o.skillCount}</div>
           <div style="margin-top:4px">${diffTag(o)}</div></div>
-        ${sentTo.has(o.id) ? '<span class="badge solid">보냄</span>'
-          : `<button class="btn sm outline" data-callout="${o.id}" data-name="${esc(o.name)}" ${o.skillCount ? '' : 'disabled'}>콜아웃</button>`}
-      </div>`).join('') : '<div class="card empty">다른 회원이 아직 없어요.</div>'}
+        ${block ? `<span class="badge">${block.split(' · ')[0]}</span>`
+          : `<button class="btn sm outline" data-callout="${o.id}" data-name="${esc(o.name)}">콜아웃</button>`}
+      </div>`; }).join('') : '<div class="card empty">다른 회원이 아직 없어요.</div>'}
 
     ${past.length ? `<div class="section-title">지난 콜아웃</div>${past.map((c) => `
       <div class="list-item small"><div class="grow ellipsis">${esc(c.challenger)} → ${esc(c.opponent)}${c.coachNote ? ` <span class="muted">(${esc(c.coachNote)})</span>` : ''}</div>${st(c)}

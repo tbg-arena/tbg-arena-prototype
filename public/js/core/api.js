@@ -11,7 +11,7 @@ export async function api(method, url, body) {
     method,
     headers: { 'Content-Type': 'application/json', ...(state.token ? { Authorization: 'Bearer ' + state.token } : {}) },
     body: body ? JSON.stringify(body) : undefined,
-  });
+  }).catch(() => { throw new Error('연결이 안 돼요. 인터넷을 확인해 주세요.'); });
   const data = await res.json().catch(() => ({}));
   // 서버가 새로 배포됐으면 새 코드로 다시 불러오기 (중계 보는 중엔 나간 뒤에)
   const ver = res.headers.get('x-app-version');

@@ -14,7 +14,7 @@
 import { state } from './state.js';
 import { $app, esc, toast, vibrate, modalOpen, poll } from './ui.js';
 import { api } from './api.js';
-import { go, bindGo, logout, setRoleHome } from './router.js';
+import { go, bindGo, logout, setRoleHome, loadFail } from './router.js';
 
 const TABS = { member: [], coach: [] };
 const tabsOf = (role) => TABS[role].slice().sort((a, b) => a.order - b.order);
@@ -51,14 +51,14 @@ export async function renderMember(tab) {
     return { me, ...extra };
   };
   let data;
-  try { data = await load(); } catch (e) { return toast(e.message, true); }
+  try { data = await load(); } catch (e) { return state.tab === tab ? loadFail(e.message) : undefined; }
   if (state.tab !== tab) return;
   if (data.me.member.needsSetup) return go('#/setup'); // 처음 로그인: 배운 주차부터 고르기 (features/lessons/setup.js)
   draw(data);
 
   let lastSig = JSON.stringify(data);
   poll(async () => {
-    if (modalOpen() || state.tab !== tab) return;
+    if (modalOpen() || state.tab !== tab || document.activeElement?.type === 'search') return; // 검색 중엔 입력이 끊기지 않게
     try {
       const d = await load();
       if (state.tab !== tab) return;
@@ -95,13 +95,13 @@ export async function renderCoach(tab) {
     return { callouts, ...extra };
   };
   let data;
-  try { data = await load(); } catch (e) { return toast(e.message, true); }
+  try { data = await load(); } catch (e) { return state.tab === tab ? loadFail(e.message) : undefined; }
   if (state.tab !== tab) return;
   draw(data);
   if (def?.poll !== false) {
     let lastSig = JSON.stringify(data);
     poll(async () => {
-      if (modalOpen() || state.tab !== tab) return;
+      if (modalOpen() || state.tab !== tab || document.activeElement?.type === 'search') return; // 검색 중엔 입력이 끊기지 않게
       try {
         const d = await load();
         if (state.tab !== tab) return;

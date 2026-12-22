@@ -5,7 +5,7 @@
 // - 커리큘럼: 주차별 수업 내용 · 지도 포인트 · 배우는 기술 · 오르는 능력치 (추가 · 수정 · 순서 이동 · 삭제)
 // - 콤비: 콤비 추가 · 수정 · 삭제 (combos/coach.js)
 import { state } from '../../core/state.js';
-import { esc, svg, toast, openModal, closeModal } from '../../core/ui.js';
+import { ask, esc, svg, toast, openModal, closeModal } from '../../core/ui.js';
 import { api, act } from '../../core/api.js';
 import { coachTab, renderCoach } from '../../core/tabs.js';
 import { statsText } from './sheet.js';
@@ -84,7 +84,7 @@ function bindCurriculum() {
   document.querySelector('[data-wadd]').onclick = () => weekEditor(null);
   document.querySelectorAll('[data-wedit]').forEach((b) => (b.onclick = () => weekEditor(W().find((w) => w.id === b.dataset.wedit))));
   document.querySelectorAll('[data-wdel]').forEach((b) => (b.onclick = () => act(async () => {
-    if (!confirm(`'${b.dataset.title}' 주차를 지울까요?\n뒤 주차들이 한 칸씩 당겨져요. 이미 받은 회원의 기술 · 능력치는 그대로예요.`)) return;
+    if (!await ask(`'${b.dataset.title}' 주차를 지울까요?\n뒤 주차들이 한 칸씩 당겨져요. 이미 받은 회원의 기술 · 능력치는 그대로예요.`, { ok: '삭제' })) return;
     await api('DELETE', `/api/coach/curriculum/${b.dataset.wdel}`); toast('주차를 지웠어요.'); redraw();
   })));
 }
@@ -171,11 +171,11 @@ function lessonsView(list) {
           <span class="muted small">${W()[w - 1]?.skill ? `기술 · ${esc([W()[w - 1].skill, ...W()[w - 1].also].join(' · '))}` : '기술 없음'}</span></div>
         <div class="lchips">${groups[w].map((m) => {
           const cls = m.today ? 'done' : draft.off[m.id] ? 'off' : weekOf(m) !== m.next ? 'moved' : '';
-          return `<button class="lchip ${cls}" data-chip="${m.id}">${m.today ? '✓ ' : ''}${esc(m.name)}${m.laps ? ' ★' : ''}</button>`;
+          return `<button class="lchip ${cls}" data-chip="${m.id}">${m.today ? '✓ ' : ''}${esc(m.name)}${m.laps ? ' ★' : ''}${m.trained ? ' <small>운동 ✓</small>' : ''}</button>`;
         }).join('')}</div>
       </div>`).join('') : '<div class="card empty">오늘 출석한 회원이 없어요.<br/>출석 체크를 하거나 위에서 이름을 검색해 추가하세요.</div>'}
     ${workoutView()}
-    <div class="lcta">${cta}<div class="muted small center">출석한 회원은 다음 주차로 미리 채워져요 · ★ 31주 완주 (다음은 1주부터 복습)</div></div>`;
+    <div class="lcta">${draft.rows.length && pending.some((m) => m.trained) ? `<div class="att-msg center" style="margin-bottom:8px">${pending.filter((m) => m.trained).length}명은 오늘 운동이 이미 있어요. 넣으면 추가로 기록돼요.</div>` : ''}${cta}<div class="muted small center">출석한 회원은 다음 주차로 미리 채워져요 · ★ 31주 완주 (다음은 1주부터 복습)</div></div>`;
 }
 
 function bindLessons(list) {
@@ -206,7 +206,7 @@ function bindLessons(list) {
   const undo = document.getElementById('lundo');
   if (undo) undo.onclick = () => act(async () => {
     const ids = poolOf(list).filter((m) => m.today).map((m) => m.id);
-    if (!confirm(`오늘 넣은 ${ids.length}명의 주차를 되돌릴까요? 새로 생긴 기술은 지워지고 올린 숙련은 내려가요.\n운동 기록은 그대로예요 (컨디셔닝 탭에서 지울 수 있어요).`)) return;
+    if (!await ask(`오늘 넣은 ${ids.length}명의 주차를 되돌릴까요? 새로 생긴 기술은 지워지고 올린 숙련은 내려가요.\n운동 기록은 그대로예요 (컨디셔닝 탭에서 지울 수 있어요).`, { ok: '되돌리기' })) return;
     const r = await api('POST', '/api/coach/lessons/undo', { memberIds: ids });
     toast(`${r.undone}명 되돌렸어요.`); redraw();
   });

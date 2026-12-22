@@ -1,5 +1,5 @@
 // 코치 회원 관리 탭: 회원 등록·수정·삭제 + (체육관 위치 · 출석 상태 · 출석 기록, 기술 관리는 각 기능 파일에서)
-import { esc, svg, avatar, fmtPhone, record, toast, openModal, closeModal } from '../../core/ui.js';
+import { ask, esc, svg, avatar, fmtPhone, record, toast, openModal, closeModal } from '../../core/ui.js';
 import { api, act } from '../../core/api.js';
 import { coachTab, renderCoach } from '../../core/tabs.js';
 import { STAT_LABEL, tierMark } from '../fighter/components.js';
@@ -146,7 +146,7 @@ function bindMemberActions(members) {
     refreshMembers();
   })));
   document.querySelectorAll('[data-delmember]').forEach((b) => (b.onclick = () => act(async () => {
-    if (!confirm(`${b.dataset.name} 회원을 삭제할까요? 기술과 기록도 함께 사라집니다.`)) return;
+    if (!await ask(`${b.dataset.name} 회원을 삭제할까요? 기술과 기록도 함께 사라집니다.`, { ok: '삭제' })) return;
     await api('DELETE', `/api/coach/members/${b.dataset.delmember}`); toast('삭제되었습니다.'); refreshMembers();
   })));
 }

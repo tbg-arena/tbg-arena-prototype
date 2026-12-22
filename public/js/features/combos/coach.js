@@ -1,6 +1,6 @@
 // 코치 콤비 관리 ('배운 것' 탭의 '콤비'): 추가 · 수정 · 삭제
 // 콤비 글자를 저장하면 서버가 동작으로 나눠 보여준다. 회원에게 열리는지는 배운 기술로 자동 계산
-import { esc, toast, openModal, closeModal } from '../../core/ui.js';
+import { ask, esc, toast, openModal, closeModal } from '../../core/ui.js';
 import { api, act } from '../../core/api.js';
 
 const parts = (c) => c.parts.map((p) => `<span class="cmb-p ${p.kind}">${esc(p.label)}</span>`).join('');
@@ -43,7 +43,7 @@ export function bindComboAdmin(list, onChange) {
   }));
   document.querySelectorAll('[data-cdel]').forEach((b) => (b.onclick = () => act(async () => {
     const c = list.find((x) => x.id === b.dataset.cdel);
-    if (!confirm(`'${c.text}' 콤비를 지울까요?\n이미 장착한 회원의 필살기는 그대로예요.`)) return;
+    if (!await ask(`'${c.text}' 콤비를 지울까요?\n이미 장착한 회원의 필살기는 그대로예요.`, { ok: '삭제' })) return;
     await api('DELETE', `/api/coach/combos/${c.id}`); toast('지웠어요.'); onChange();
   })));
 }

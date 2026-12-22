@@ -4,7 +4,7 @@
 //   setLoginPage(renderLogin)           → 로그인 전 화면
 //   setRoleHome('member', renderMember) → 그 밖의 주소는 역할별 탭 화면 (core/tabs.js)
 import { state } from './state.js';
-import { stopTimers, closeModal } from './ui.js';
+import { $app, esc, stopTimers, closeModal, closeAsk } from './ui.js';
 import { api, setAuthLost } from './api.js';
 
 const pages = new Map();
@@ -15,10 +15,25 @@ export const addPage = (name, render, opts = {}) => { pages.set(name, { render, 
 export const setLoginPage = (render) => { loginPage = render; };
 export const setRoleHome = (role, render) => { homes.set(role, render); };
 
+// 화면을 못 불러왔을 때: 빈 화면 대신 이유 + 다시 시도
+export function loadFail(msg) {
+  if (!state.token) return; // 로그인이 풀려 로그인 화면으로 간 경우
+  $app.innerHTML = `<div class="load-fail"><b>화면을 불러오지 못했어요</b><div class="muted small">${esc(msg)}</div><button class="btn primary" id="retry">다시 시도</button></div>`;
+  document.getElementById('retry').onclick = () => route();
+}
+
+// 불러오는 동안 맨 위에 진행 막대 (body.loading). 그 사이 다른 화면으로 옮기면 마지막 이동이 끝날 때 끈다
+let navs = 0;
 export async function route() {
+  const n = ++navs;
+  document.body.classList.add('loading');
+  try { return await show(); } finally { if (n === navs) document.body.classList.remove('loading'); }
+}
+async function show() {
   if (!state.meta) state.meta = await api('GET', '/api/meta').catch(() => null);
   if (!state.token) return loginPage();
-  stopTimers(); closeModal();
+  stopTimers(); closeModal(); closeAsk();
+  if (!state.meta) return loadFail('연결이 안 돼요. 인터넷을 확인해 주세요.');
   state.seq = (state.seq || 0) + 1;
   document.body.classList.remove('fight-mode');
   const [, view, id] = location.hash.split('/');

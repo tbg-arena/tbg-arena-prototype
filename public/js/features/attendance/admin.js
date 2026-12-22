@@ -1,6 +1,6 @@
 // 코치 출석 관리 (회원·기술 탭 안): 체육관 위치 설정 (지도: gym-map.js) · 회원 출석 상태 · 출석 기록 달력 (보기만)
 // 출석은 회원이 체육관에서 직접 한다 (attendance/member.js). 코치는 출석을 넣거나 지우지 않음
-import { esc, toast, openModal, closeModal } from '../../core/ui.js';
+import { ask, esc, toast, openModal, closeModal } from '../../core/ui.js';
 import { api, act } from '../../core/api.js';
 import { openTodaySheet } from '../lessons/sheet.js';
 import { attendCalendar, bindAttendCalendar, weekCount } from './calendar.js';
@@ -45,7 +45,7 @@ function openHereModal(radius, onChange, note) {
       try {
         const pos = await locate();
         // 출석 반경이 좁아서, 저장하는 위치가 부정확하면 체육관 안에서도 출석이 안 될 수 있음
-        if (pos.accuracy > radius && !confirm(`위치 오차가 ±${meters(pos.accuracy)}로 커요. 이대로 저장하면 회원이 체육관 안에서도 출석이 안 될 수 있어요.\n그래도 저장할까요? (와이파이를 켜고 다시 하면 더 정확해져요)`)) return;
+        if (pos.accuracy > radius && !await ask(`위치 오차가 ±${meters(pos.accuracy)}로 커요. 이대로 저장하면 회원이 체육관 안에서도 출석이 안 될 수 있어요.\n그래도 저장할까요? (와이파이를 켜고 다시 하면 더 정확해져요)`)) return;
         const { gym } = await api('PUT', '/api/coach/gym', pos);
         closeModal(); toast(`체육관 위치를 저장했어요 (오차 ±${meters(pos.accuracy)}, 출석 반경 ${gym.radius}m)`); onChange?.();
       } catch (e) { msg.textContent = e.message; }

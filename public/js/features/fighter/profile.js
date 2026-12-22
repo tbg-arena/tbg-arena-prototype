@@ -6,9 +6,9 @@ import { $app, esc, toast, record } from '../../core/ui.js';
 import { api } from '../../core/api.js';
 import { addPage, go, bindGo } from '../../core/router.js';
 import { figureURL } from '../../arena/figure.js';
-import { STAT_LABEL, statBars, tierMark } from './components.js';
+import { STAT_LABEL, statBars, tierMark, verdict } from './components.js';
 import { skillGroups, cat, masteryBar } from '../skills/components.js';
-import { bindCalloutActions } from '../callouts/member.js';
+import { bindCalloutActions, calloutBlock } from '../callouts/member.js';
 
 addPage('fighter', renderFighter);
 
@@ -20,10 +20,11 @@ async function renderFighter(id) {
     if (!state.me) state.me = await api('GET', '/api/me').catch(() => null);
     if (state.me?.member?.id === id) { toast('나는 상대 분석을 볼 수 없어요.', true); return history.length > 1 ? history.back() : go('#/'); }
   }
-  let d, fights = [];
-  try { [d, fights] = await Promise.all([api('GET', `/api/members/${id}`), member ? api('GET', '/api/fights').catch(() => []) : []]); }
+  let d, fights = [], callouts = [];
+  try { [d, fights, callouts] = await Promise.all([api('GET', `/api/members/${id}`), ...['/api/fights', '/api/callouts'].map((u) => (member ? api('GET', u).catch(() => []) : []))]); }
   catch (e) { toast(e.message, true); return history.back(); }
   const o = d.member, me = member ? state.me?.member : null;
+  const block = me ? calloutBlock(state.me, o, callouts) : null;
   $app.innerHTML = `
     <div class="topbar"><span style="width:60px"></span><div class="muted small">상대 분석</div><span style="width:60px"></span></div>
     <div class="page no-tabs scout">
@@ -40,20 +41,13 @@ async function renderFighter(id) {
     </div>
     <div class="backbar scout-bar"><button class="btn" id="back">←</button>
       <button class="btn" data-go="#/room/${o.id}">방 구경</button>
-      ${me ? `<button class="btn primary grow" data-callout="${o.id}" data-name="${esc(o.name)}" ${d.skills.length ? '' : 'disabled'}>${d.skills.length ? `${esc(o.name)}에게 콜아웃` : '기술이 없어 콜아웃 불가'}</button>` : '<span class="grow"></span>'}</div>`;
+      ${me ? `<button class="btn primary grow" data-callout="${o.id}" data-name="${esc(o.name)}" ${block ? 'disabled' : ''}>${block || `${esc(o.name)}에게 콜아웃`}</button>` : '<span class="grow"></span>'}</div>`;
   document.getElementById('back').onclick = () => history.back();
   bindGo();
   if (me) bindCalloutActions();
 }
 
 // ── 표지: 사진 + 이름 · 전적 + 판정 도장(전투력 차) + 맞대결 전적
-// 판정: 상대 전투력 / 내 전투력 — 1.15배 넘으면 강적, 0.9배 미만이면 해볼 만함, 그 사이 호각
-function verdict(o, me) {
-  if (!me) return null;
-  const r = o.power / Math.max(1, me.power), diff = o.power - me.power;
-  const [label, cls] = r > 1.15 ? ['강적', 'danger'] : r < 0.9 ? ['해볼 만함', 'edge'] : ['호각', 'even'];
-  return { label, cls, diff };
-}
 // 내 경기 중 이 상대와의 경기 (중계 안 본 경기는 결과를 모르니 뺌)
 function headToHead(fights, oid, myId) {
   if (!myId) return null;
@@ -62,7 +56,7 @@ function headToHead(fights, oid, myId) {
   return { n: vs.length, w, l, dr: vs.length - w - l, last: vs[0] };
 }
 function cover(o, me, skills, h2h) {
-  const v = verdict(o, me);
+  const v = me ? verdict(o, me) : null;
   const badges = [o.streak >= 2 ? `<span class="badge red">${o.streak}연승 중</span>` : '', o.laps ? `<span class="badge red">31주 완주${o.laps > 1 ? ` ×${o.laps}` : ''}</span>` : '',
     ...(o.titles || []).map((t) => `<span class="badge solid">${esc(t)} 마스터</span>`)].join('');
   return `<div class="card scout-cover">

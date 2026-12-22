@@ -1,4 +1,4 @@
-// 회원 홈 탭: 내 선수 카드 · 출석 · 기본 전략 · 필살기 콤보 · 옷장·상점 가기 · 내 기술
+// 회원 홈 탭: 내 선수 카드 · 출석 · 필살기 · 기본 전략 · 마이룸 가기 · 내 기술
 import { state } from '../../core/state.js';
 import { esc, svg, toast, openModal, closeModal } from '../../core/ui.js';
 import { api, act } from '../../core/api.js';
@@ -6,7 +6,7 @@ import { route } from '../../core/router.js';
 import { memberTab } from '../../core/tabs.js';
 import { fighterCard, gainChips } from './components.js';
 import { skillGroups } from '../skills/components.js';
-import { finisherOf, finisherModal } from './finisher.js';
+import { finisherOf } from './finisher.js';
 import { openAttendModal } from '../attendance/member.js';
 
 memberTab({
@@ -17,8 +17,8 @@ memberTab({
   bind: ({ me }) => {
     const strat = document.getElementById('editStrategy');
     if (strat) strat.onclick = () => strategyModal(me.member.strategy, me.recommend);
-    const fin = document.getElementById('editFinisher');
-    if (fin) fin.onclick = () => finisherModal(me);
+    const att = document.getElementById('attendNow');
+    if (att) att.onclick = (e) => { e.stopPropagation(); act(() => openAttendModal(route)); }; // 띠를 누른 것(기록 탭)으로 넘어가지 않게
     // 타일을 키보드로도 열 수 있게 (Enter · Space)
     document.querySelectorAll('.prep-tile[role=button]').forEach((t) => (t.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); } }));
     // 로그인 직후 한 번만: 아직 출석 전이면 출석 창
@@ -39,16 +39,14 @@ function homeView(me, callouts) {
     ${fighterCard(m)}
     <div class="section-title">내 준비</div>
     <div class="prep">
-      ${prepTile({ go: '#/attend', code: 'GYM', title: '출석', sub: `누적 ${m.attendCount}회 · 체육관에서 출석하면 능력치가 올라요`,
+      ${prepTile({ go: '#/attend', code: 'GYM', title: '출석 기록', sub: `누적 ${m.attendCount}회 · 달력 보기`,
         chip: m.attended ? '<span class="badge solid">오늘 완료</span>' : '<span class="badge">미출석</span>' })}
-      ${prepTile({ id: 'editFinisher', code: 'FIN', title: '필살기',
-        sub: finisherOf(me) ? finisherOf(me).map((x) => esc(x.name)).join(' · ') : '배운 기술로 막판 한 방',
+      ${prepTile({ go: '#/combos', code: 'FIN', title: '필살기',
+        sub: finisherOf(me) ? finisherOf(me).map((x) => esc(x.name)).join(' · ') : m.comboOpen ? `추천 콤비 ${m.comboOpen}개 열림` : '배운 기술로 막판 한 방',
         chip: finisherOf(me) ? `<span class="badge solid">${finisherOf(me).length}타 장착</span>` : '<span class="badge gold">만들기</span>' })}
-      ${prepTile({ go: '#/combos', code: 'CMB', title: '내 콤비', sub: m.comboOpen ? '탭 한 번으로 필살기 장착' : '기술을 배우면 열려요',
-        chip: m.comboOpen ? `<span class="badge">열림 ${m.comboOpen}</span>` : '<span class="badge">잠김</span>' })}
       ${prepTile({ id: 'editStrategy', code: 'STR', title: '기본 전략', sub: `${esc(s.stance)} · ${esc(s.guard)} · ${esc(s.style)}`,
         chip: '<span class="badge">바꾸기</span>' })}
-      ${prepTile({ go: '#/room', code: 'ROOM', title: '마이룸', sub: '트로피 진열 · 샌드백 꾸미기 · 옷장 · 상점', wide: true,
+      ${prepTile({ go: '#/room', code: 'ROOM', title: '마이룸', sub: '방 꾸미기 · 옷장 · 상점',
         chip: `<span class="badge gold">COIN ${m.coins ?? 0}</span>` })}
     </div>
     <div class="section-title">내 기술 <span class="muted">${me.skills.length}</span></div>
@@ -57,15 +55,15 @@ function homeView(me, callouts) {
 }
 
 // 내 준비 타일: 약어 칸 + 상태 칩 (오른쪽 위) + 이름 + 한 줄 설명
-function prepTile({ go, id, code, title, sub, chip, wide }) {
+function prepTile({ go, id, code, title, sub, chip }) {
   const attr = go ? `data-go="${go}"` : `id="${id}" role="button" tabindex="0"`;
-  return `<div class="prep-tile${wide ? ' wide' : ''}" data-code="${code}" ${attr}>
+  return `<div class="prep-tile" data-code="${code}" ${attr}>
     <div class="row" style="justify-content:space-between"><span class="prep-code px">${code}</span>${chip}</div>
     <b>${title}</b><div class="muted small prep-sub">${sub}</div>
   </div>`;
 }
 
-// 맨 위 '오늘' 띠: 오늘 체육관에서 한 것 + 그걸로 오른 능력치 (m.growth = 서버 fighter/growth.js). 누르면 기록 탭
+// 맨 위 '오늘' 띠: 오늘 체육관에서 한 것 + 그걸로 오른 능력치 (m.growth = 서버 fighter/growth.js). 누르면 기록 탭, 출석 전이면 오른쪽에 출석 버튼
 // 오늘 한 게 없으면 이번 주 합계를 보여 줘서 '쌓이고 있다'는 게 보이게
 function todayStrip(m) {
   const g = m.growth;
@@ -78,7 +76,7 @@ function todayStrip(m) {
   ].filter(Boolean) : [];
   const todayGain = d ? gainChips(d.total) : '', weekGain = gainChips(g.week);
   return `<div class="card today-strip" data-go="#/conditioning" role="link" aria-label="오늘 기록 보기">
-    <div class="row"><span class="ts-tag px">TODAY</span><span class="grow small ellipsis">${parts.length ? parts.join(' · ') : '아직 출석 전 · 체육관에서 출석하면 능력치가 올라요'}</span><span class="muted">→</span></div>
+    <div class="row"><span class="ts-tag px">TODAY</span><span class="grow small ellipsis">${parts.length ? parts.join(' · ') : '아직 출석 전이에요'}</span>${m.attended ? '<span class="muted">→</span>' : '<button class="btn sm primary" id="attendNow">출석하기</button>'}</div>
     ${todayGain ? `<div class="ts-gains">${todayGain}</div>` : weekGain ? `<div class="ts-gains"><span class="muted small">이번 주</span>${weekGain}</div>` : ''}
   </div>`;
 }

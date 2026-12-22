@@ -15,7 +15,7 @@
 .fighter.right .avatar { background: var(--red); border-color: var(--red); }
 .fighter .meta { min-width: 0; flex: 1; }
 .fighter .fname { font-weight: 900; font-size: 15px; letter-spacing: -0.4px; }
-.fighter .pw { font-family: var(--pixel); font-size: 10px; color: var(--muted); }
+.fighter .pw { font-family: var(--pixel); font-size: 12px; color: var(--muted); }
 .hp { height: 12px; background: var(--well); border: 1px solid var(--blue); padding: 1px; margin-top: 8px; grid-column: 1 / -1; }
 .hp > i { display: block; height: 100%; background: var(--blue); transition: width .45s steps(8); -webkit-mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 6px); mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 6px); }
 .fighter-wrap.right .hp { border-color: var(--red); }
@@ -27,7 +27,7 @@
 .scoreboard #rnd { font-family: var(--pixel); font-weight: 700; color: var(--on-ink); background: var(--ink); padding: 2px 6px 1px; }
 .feed { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
 .ev { background: var(--surface); padding: 9px 12px; font-size: 14px; animation: up .25s ease; border-left: 3px solid var(--line2); flex-shrink: 0; }
-.ev .t { display: block; font-family: var(--pixel); font-size: 10px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.ev .t { display: block; font-family: var(--pixel); font-size: 12px; color: var(--dim); font-variant-numeric: tabular-nums; }
 .ev.l { border-left-color: var(--blue); }
 .ev.r { border-left-color: var(--red); }
 .ev.round { text-align: center; font-family: var(--pixel); font-weight: 700; background: transparent; color: var(--ink); border: 0; letter-spacing: 1px; }
@@ -47,14 +47,14 @@
 .ring { position: relative; }
 /* 도전장 인트로: 경기 시작 전 링 위에 잠깐 */
 .taunt { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0 20px; text-align: center; background: rgba(0,0,0,.72); animation: slam .5s cubic-bezier(.2,1.6,.4,1); }
-.taunt span { font-family: var(--pixel); font-size: 11px; font-weight: 700; color: var(--on-ink); background: var(--red); padding: 2px 6px 1px; }
+.taunt span { font-family: var(--pixel); font-size: 12px; font-weight: 700; color: var(--ink); background: var(--red); padding: 2px 6px 1px; }
 .taunt b { font-size: 16px; color: var(--ink); }
 .taunt p { margin: 0; font-size: 18px; font-weight: 900; color: var(--ink); text-shadow: 2px 2px 0 var(--red); max-width: 100%; overflow-wrap: anywhere; }
 .dark .feed { min-height: 20dvh; max-height: 30dvh; }
 @media (min-width: 560px) { .ring { margin: 0; border-left: 1px solid var(--line2); border-right: 1px solid var(--line2); } }
 
 /* 사운드 토글 */
-.sound-btn { font-family: var(--pixel); font-size: 11px; font-weight: 700; padding: 5px 8px 4px; border: 1px solid var(--line2); background: var(--well); color: var(--muted); min-width: 56px; }
+.sound-btn { font-family: var(--pixel); font-size: 12px; font-weight: 700; padding: 5px 8px 4px; border: 1px solid var(--line2); background: var(--well); color: var(--muted); min-width: 56px; }
 .sound-btn.on { background: var(--ink); border-color: var(--ink); color: var(--on-ink); box-shadow: 2px 2px 0 var(--red); }
 .sound-btn:not(.on) { animation: blink 1.4s steps(1) infinite; }
 
@@ -71,25 +71,25 @@
 .tr-top .muted { margin-top: 2px; }
 .tr-big { text-align: right; flex-shrink: 0; }
 .tr-big b { display: block; font-family: var(--pixel); font-size: 34px; line-height: 1; }
-.tr-big span { font-size: 11px; color: var(--muted); font-weight: 700; }
+.tr-big span { font-size: 12px; color: var(--muted); font-weight: 700; }
 .tr-block { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
 .tr-block + .tr-block { border-top: 1px solid var(--line); }
 .tr-block[data-go]:active { background: var(--surface2); }
 .tr-head { gap: 6px; }
 .tr-head b { font-size: 14px; }
 .tr-num { font-size: 16px; font-weight: 700; color: var(--ink); }
-.tr-num small { font-size: 11px; color: var(--muted); margin-left: 2px; font-family: "Pretendard", sans-serif; }
+.tr-num small { font-size: 12px; color: var(--muted); margin-left: 2px; font-family: "Pretendard", sans-serif; }
 /* 이번 주 7칸: 나온 날 = 흰 칸, 오늘 = 빨간 밑줄, 앞으로 = 흐리게 */
 .tr-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
 .tr-week i { display: block; height: 26px; background: var(--well); }
 .tr-week .today i { box-shadow: inset 0 -3px 0 var(--red); }
 .tr-week .future { opacity: .4; }
-.tr-week span { display: block; margin-top: 4px; font-size: 11px; font-weight: 700; color: var(--dim); }
+.tr-week span { display: block; margin-top: 4px; font-size: 12px; font-weight: 700; color: var(--dim); }
 .tr-week .today span { color: var(--ink); }
 .tr-skills { display: flex; flex-wrap: wrap; gap: 6px; }
 .tr-skill { display: inline-flex; align-items: baseline; gap: 6px; padding: 7px 10px; background: var(--well); font-size: 13px; font-weight: 800; }
-.tr-skill small { font-size: 11px; font-weight: 600; color: var(--muted); }
-.tr-skill em { font-style: normal; font-size: 9px; font-weight: 700; color: var(--on-neon); background: var(--yellow); padding: 1px 4px; }
+.tr-skill small { font-size: 12px; font-weight: 600; color: var(--muted); }
+.tr-skill em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--on-neon); background: var(--yellow); padding: 1px 4px; }
 
 /* ── 장식: 이번 주 훈련 */
 .tr-top { background-color: var(--surface); background-image: var(--halftone); background-size: 6px 6px; position: relative; }

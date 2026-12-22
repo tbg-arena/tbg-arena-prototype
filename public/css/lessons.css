@@ -7,7 +7,7 @@
 .lres { margin-top: 8px; padding: 4px 12px; }
 .lres button { width: 100%; background: none; padding: 12px 0; border-bottom: 1px solid var(--line); text-align: left; }
 .lres button:last-child { border-bottom: 0; }
-.lweek { font-family: var(--pixel); font-size: 11px; background: var(--ink); color: var(--on-ink); padding: 1px 6px; flex-shrink: 0; }
+.lweek { font-family: var(--pixel); font-size: 12px; background: var(--ink); color: var(--on-ink); padding: 1px 6px; flex-shrink: 0; }
 .lgroup .row { margin-bottom: 10px; }
 .lchips { display: flex; flex-wrap: wrap; gap: 6px; }
 .lchip { min-height: 40px; padding: 0 12px; font-size: 14px; font-weight: 700; background: var(--ink); color: var(--on-ink); border: 1px solid var(--ink); border-radius: var(--radius); }
@@ -30,12 +30,12 @@
 .lcur-k { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
 /* 주차 추가 · 수정 창의 능력치 칸 */
 .lstats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.lstats label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); text-align: center; }
+.lstats label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); text-align: center; }
 .lstats input { padding: 10px 4px; text-align: center; }
 /* 출석 직후 시트의 운동 선택 */
 .seg.ltrain button { padding: 8px 2px; min-height: 56px; }
 .seg.ltrain b { display: block; font-size: 14px; }
-.seg.ltrain span { display: block; font-size: 11px; font-weight: 500; opacity: .8; }
+.seg.ltrain span { display: block; font-size: 12px; font-weight: 500; opacity: .8; }
 
 /* ── 첫 진도 설정 3단계 (js/features/lessons/setup.js): 모든 요소를 화면 가운데 축에 맞춤 */
 .su-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 0 16px; }

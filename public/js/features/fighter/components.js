@@ -25,6 +25,14 @@ export function statBars(stats) {
 export const gainChips = (g = {}) => Object.entries(STAT_LABEL).filter(([k]) => (g[k] || 0) >= 0.1)
   .map(([k, [ic, lb]]) => `<span class="gain px" title="${lb}">${ic} +${g[k]}</span>`).join('');
 
+// 상대 평가 (콜아웃 목록 · 선수 분석 공용): 상대 전투력 / 내 전투력으로 판정
+export function verdict(o, me) {
+  // 1.15배 넘으면 강적, 0.9배 미만이면 해볼 만함, 그 사이 호각
+  const r = o.power / Math.max(1, me.power), diff = o.power - me.power;
+  const [label, cls] = r > 1.15 ? ['강적', 'danger'] : r < 0.9 ? ['해볼 만함', 'edge'] : ['호각', 'even'];
+  return { label, cls, diff };
+}
+
 export function fighterCard(m, opts = {}) {
   return `
     <div class="card profile">

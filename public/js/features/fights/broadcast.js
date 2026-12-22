@@ -20,14 +20,14 @@ async function renderFight(id) {
   document.body.classList.add('fight-mode');
   let f;
   try { f = await api('GET', `/api/fights/${id}`); } catch (e) { toast(e.message, true); return go('#/'); }
-  if (!state.me && state.role === 'member') state.me = await api('GET', '/api/me').catch(() => null);
+  if (state.role === 'member') state.me = await api('GET', '/api/me').catch(() => state.me); // 매번 새로: 남은 안 본 경기 (이 경기는 방금 본 것으로 처리됨)
   if (seq !== state.seq) return; // 그 사이 다른 화면으로 이동함
   const myId = state.me?.member?.id;
   // look: 장착한 장비 색 (상점)
   const A = { id: f.a, name: f.aName, power: f.powerA, gender: f.aGender, look: f.aLook, tier: f.aTier };
   const B = { id: f.b, name: f.bName, power: f.powerB, gender: f.bGender, look: f.bLook, tier: f.bTier };
   const [L, R] = f.b === myId ? [B, A] : [A, B];
-  let i = 0, speed = 1;
+  let i = 0, speed = [1, 3, 8].find((s) => s === Number(localStorage.getItem('tbg_speed'))) || 1; // 마지막에 고른 배속
   const nameOf = (id) => (id === f.a ? f.aName : f.bName);
 
   $app.innerHTML = `<div class="dark">
@@ -48,9 +48,10 @@ async function renderFight(id) {
       <div class="ring"><canvas id="ring"></canvas>${entrance([L, R])}${f.taunt ? `<div class="taunt hidden" id="taunt"><span>도전장</span><b>${esc(nameOf(f.taunt.by))}</b><p>“${esc(f.taunt.text)}”</p></div>` : ''}</div>
       <div class="feed" id="feed"></div>
       <div id="result"></div>
-      <div class="row" id="ctrl"><button class="btn grow" id="spd">▶ 1x</button><button class="btn primary grow" id="skip">결과 바로 보기 ⏭</button></div>
+      <div class="row" id="ctrl"><button class="btn grow" id="spd">▶ ${speed}x</button><button class="btn primary grow" id="skip">결과 바로 보기 ⏭</button></div>
     </div></div>`;
   const arena = state.arena = new Arena(document.getElementById('ring'), L, R);
+  arena.speed = speed;
   let prevHp = null;
 
   const leave = () => (history.length > 1 ? history.back() : go('#/'));
@@ -59,7 +60,7 @@ async function renderFight(id) {
   const sndLabel = () => { const on = SFX.enabled; $snd.classList.toggle('on', !!on); $snd.innerHTML = on ? '♪ ON' : '♪ OFF'; };
   sndLabel();
   $snd.onclick = () => { SFX.toggle(); sndLabel(); vibrate(15); };
-  document.getElementById('spd').onclick = (e) => { speed = speed === 1 ? 3 : speed === 3 ? 8 : 1; e.target.textContent = `▶ ${speed}x`; if (arena) arena.speed = speed; };
+  document.getElementById('spd').onclick = (e) => { speed = speed === 1 ? 3 : speed === 3 ? 8 : 1; localStorage.setItem('tbg_speed', speed); e.target.textContent = `▶ ${speed}x`; if (arena) arena.speed = speed; };
   document.getElementById('skip').onclick = () => { clearTimeout(state.playTimer); document.getElementById('entrance')?.remove(); document.getElementById('taunt')?.remove(); while (i < f.events.length) show(f.events[i++], true); if (arena) arena.silent = true; arena?.snap(f.events[f.events.length - 1], f.result); end(); };
 
   const $feed = document.getElementById('feed');
@@ -94,6 +95,8 @@ async function renderFight(id) {
     const text = !r.winnerId ? 'DRAW' : isPlayer ? (win ? 'YOU WIN' : 'YOU LOSE') : `${esc(wname)} WIN`;
     const d = isPlayer ? f.delta?.[myId] : null;
     const coin = isPlayer ? f.coins?.[myId] : null; // 이 경기에서 받은 코인 (상점)
+    const next = isPlayer ? state.me?.unseenFights?.find((x) => x.id !== f.id) : null;
+    const oppId = f.a === myId ? f.b : f.a;
     document.getElementById('result').innerHTML = `
       <div class="card result">
         <div class="big ${isPlayer && !win && r.winnerId ? 'lose' : 'win'}">${text}</div>
@@ -101,9 +104,13 @@ async function renderFight(id) {
         <div class="muted small">${r.round}R ${clock(r.time)}${r.cards ? ` · 채점 ${r.cards.map((c) => (f.a === L.id ? c : [c[1], c[0]]).join('-')).join(', ')}` : ''}</div>
         ${d != null ? `<div class="${d >= 0 ? 'delta-up' : 'delta-down'}" style="margin-top:8px;font-weight:800">RANK PTS ${d >= 0 ? '+' : ''}${d}${coin ? ` · COIN +${coin}` : ''}</div>` : ''}
         ${isPlayer ? '<button class="btn block" style="margin-top:14px" id="story">📸 결과 이미지 저장</button>' : ''}
-        <button class="btn primary block" style="margin-top:${isPlayer ? 8 : 14}px" id="back2">돌아가기</button>
+        ${isPlayer ? `<button class="btn block" style="margin-top:8px" id="again">${esc(nameOf(oppId))}에게 다시 도전</button>` : ''}
+        ${next ? `<button class="btn primary block" style="margin-top:8px" id="next">다음 경기 보기 · ${esc(next.name)}</button>` : ''}
+        <button class="btn ${next ? '' : 'primary'} block" style="margin-top:${isPlayer ? 8 : 14}px" id="back2">돌아가기</button>
       </div>`;
     document.getElementById('back2').onclick = leave;
+    if (isPlayer) document.getElementById('again').onclick = () => go(`#/fighter/${oppId}`); // 분석 화면에서 콜아웃
+    if (next) document.getElementById('next').onclick = () => location.replace(`#/fight/${next.id}`); // 돌아가기가 앞 경기로 가지 않게 기록을 바꿔 끼움
     if (isPlayer) document.getElementById('story').onclick = (e) => {
       e.target.disabled = true;
       const cards = r.cards ? ` · 채점 ${r.cards.map((c) => (f.a === L.id ? c : [c[1], c[0]]).join('-')).join(', ')}` : '';

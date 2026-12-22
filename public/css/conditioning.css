@@ -36,7 +36,7 @@
 .cd-pre-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; padding: 4px 10px 12px; border-top: 1px dashed var(--line); }
 .cd-pre-grid button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-height: 52px; padding: 8px 10px; background: var(--well); color: var(--ink); text-align: left; clip-path: var(--notch); }
 .cd-pre-grid button b { font-size: 14px; font-weight: 800; line-height: 1.25; }
-.cd-pre-grid button span { font-size: 11px; font-weight: 700; color: var(--muted); }
+.cd-pre-grid button span { font-size: 12px; font-weight: 700; color: var(--muted); }
 .cd-pre-grid button.on { background: var(--ink); color: var(--on-ink); box-shadow: inset 3px 0 0 var(--red); }
 .cd-pre-grid button.on span { color: #535b60; }
 .cd-lines { display: grid; gap: 8px; }
@@ -64,7 +64,7 @@
 /* 최고 기록 칩: 오른쪽 위 PR 표 */
 .cd-pr { position: relative; }
 .cd-pr > span { word-break: keep-all; }
-.cd-pr::after { content: "PR"; position: absolute; right: 8px; bottom: 14px; /* 숫자 줄 오른쪽 — 이름 줄은 이름만 */ font-family: var(--pixel); font-size: 9px; font-weight: 700; color: var(--on-neon); background: var(--yellow); padding: 1px 3px; }
+.cd-pr::after { content: "PR"; position: absolute; right: 8px; bottom: 14px; /* 숫자 줄 오른쪽 — 이름 줄은 이름만 */ font-family: var(--pixel); font-size: 12px; font-weight: 700; color: var(--on-neon); background: var(--yellow); padding: 1px 3px; }
 .cd-pr b { text-shadow: 2px 2px 0 rgba(0,0,0,.35); }
 /* 세트 표기: 작은 전광판 */
 .cd-set { background: var(--well); padding: 4px 7px 3px; clip-path: var(--notch); }

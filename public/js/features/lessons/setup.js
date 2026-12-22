@@ -4,7 +4,7 @@
 import { state } from '../../core/state.js';
 import { $app, esc, toast } from '../../core/ui.js';
 import { api, act } from '../../core/api.js';
-import { go, addPage } from '../../core/router.js';
+import { go, addPage, loadFail } from '../../core/router.js';
 import { STAT_LABEL } from '../fighter/components.js';
 import { figureURL } from '../../arena/figure.js';
 
@@ -17,7 +17,7 @@ async function renderSetup() {
   state.tab = 'setup';
   const seq = state.seq;
   let weeks, me;
-  try { [weeks, me] = await Promise.all([api('GET', '/api/curriculum'), api('GET', '/api/me')]); } catch (e) { return toast(e.message, true); }
+  try { [weeks, me] = await Promise.all([api('GET', '/api/curriculum'), api('GET', '/api/me')]); } catch (e) { return loadFail(e.message); }
   if (seq !== state.seq) return;
   if (!me.member.needsSetup) return go('#/home'); // 이미 설정함 (주소로 직접 들어온 경우)
 

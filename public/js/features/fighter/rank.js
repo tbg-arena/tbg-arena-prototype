@@ -23,7 +23,7 @@ function rankView(me, members) {
         ${avatar(o)}
         <div class="grow" style="min-width:0"><div class="ellipsis" style="font-weight:800">${esc(o.name)}${tierMark(o)} ${o.titles.length ? '<span class="badge solid">TITLE</span>' : ''}</div>
           <div class="muted small">${i < ranked ? `${record(o)} · ` : ''}전투력 ${o.power}</div></div>
-        ${i < ranked ? `<div class="center"><b class="pts">${o.points}</b><div class="muted px" style="font-size:9px">PTS</div></div>` : '<span class="badge">배치 전</span>'}
+        ${i < ranked ? `<div class="center"><b class="pts">${o.points}</b><div class="muted px" style="font-size:12px">PTS</div></div>` : '<span class="badge">배치 전</span>'}
       </div>`;
   return `<div class="section-title">TBG 랭킹</div>
     ${podium(members.slice(0, Math.min(3, ranked)), me.member.id)}

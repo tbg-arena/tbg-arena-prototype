@@ -47,10 +47,10 @@ function coachView(members, cd) {
   return `
     <div class="section-title">누가 했나요 <span class="muted">${n ? `${n}명` : '여러 명 골라도 돼요'}</span></div>
     <div class="cd-pick">
-      ${[...here, ...extra].map((m) => `<button class="${picked.has(m.id) ? 'on' : ''}" data-cdpick="${m.id}" aria-pressed="${picked.has(m.id)}">${esc(m.name)}</button>`).join('')}
+      ${[...here, ...extra].map((m) => `<button class="${picked.has(m.id) ? 'on' : ''}" data-cdpick="${m.id}" aria-pressed="${picked.has(m.id)}">${esc(m.name)}${m.lastDay === today ? ' <small>운동 ✓</small>' : ''}</button>`).join('')}
     </div>
     ${others.length ? `<select id="cd-member" aria-label="다른 회원 추가" style="margin-top:8px"><option value="">＋ 다른 회원 추가</option>
-      ${others.map((m) => `<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select>` : ''}
+      ${others.map((m) => `<option value="${m.id}">${esc(m.name)}${m.lastDay === today ? ' · 오늘 운동 있음' : ''}</option>`).join('')}</select>` : ''}
 
     <div class="section-title">운동 <input type="date" id="cd-day" value="${draft.day}" max="${today}" aria-label="운동한 날" /></div>
     <details class="cd-presets" ${draft.presetOpen ? 'open' : ''}>
