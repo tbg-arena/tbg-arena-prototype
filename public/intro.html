@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>TBG ARENA — 체육관에서 배운 기술로 싸우는 복싱 게임</title>
+  <meta name="description" content="수업에서 배운 기술이 내 선수의 기술이 되는 TBG 회원 전용 복싱 게임. 기술을 직접 눌러 보고 마이룸도 둘러보세요." />
+  <meta name="theme-color" content="#a3182f" />
+  <link rel="icon" href="/icon.png" type="image/png" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css" />
+  <link rel="stylesheet" href="/css/room.css" />
+  <link rel="stylesheet" href="/css/intro.css" />
+</head>
+<body>
+  <main>
+    <section class="open">
+      <nav class="menu" aria-label="소개 페이지">
+        <a class="brand" href="/intro.html"><img src="/logo.png" alt="TBG" height="26" /> ARENA</a>
+        <span class="links"><a href="#moves">기술</a><a href="#room">마이룸</a><a href="#start">시작하기</a></span>
+      </nav>
+      <h1>체육관에서 배운 기술로 싸우는 복싱 게임</h1>
+      <p class="context">수업에서 훅을 배우면 내 선수도 경기에서 훅을 칩니다. TBG 회원이면 휴대폰에서 바로 할 수 있어요.</p>
+      <div class="show">
+        <div class="window"><canvas id="fight" role="img" aria-label="도트로 그린 복서 두 명이 링에서 스파링하는 게임 화면"></canvas></div>
+        <button class="quiet" id="pause" type="button">화면 멈추기</button>
+      </div>
+      <a class="go" href="/">게임 열기</a>
+    </section>
+
+    <section class="moves" id="moves">
+      <h2>배운 기술을 눌러 보세요</h2>
+      <div class="window"><canvas id="try" role="img" aria-label="고른 기술을 보여 주는 링"></canvas></div>
+      <div class="pick">
+        <div class="choices" id="moveList" role="group" aria-label="기술"></div>
+        <p id="moveSay" aria-live="polite"></p>
+        <p class="note">게임에서는 코치가 등록한 기술만 쓸 수 있어요. 숙련도가 높을수록 경기에서 자주 나옵니다.</p>
+      </div>
+    </section>
+
+    <section class="day">
+      <div class="day-say">
+        <h2>오늘 체육관에서 한 만큼 강해져요</h2>
+        <p>앱 안에서 버튼을 눌러 키우는 능력치는 없습니다. 하나씩 켜 보세요.</p>
+        <div class="choices" id="dayList" role="group" aria-label="오늘 한 것"></div>
+      </div>
+      <div class="sheet-paper">
+        <dl id="stats"></dl>
+        <p id="daySay" aria-live="polite"></p>
+        <p class="note">예시 선수의 숫자예요. 오르는 양은 출석과 수업 내용에 따라 달라요.</p>
+      </div>
+    </section>
+
+    <section class="bout">
+      <h2>경기는 이렇게 열려요</h2>
+      <ol>
+        <li><b>도전장을 보내요</b><span>상대의 능력치와 주무기를 보고, 한마디를 적어 콜아웃합니다.</span></li>
+        <li><b>코치가 승인해요</b><span>승인하는 순간 경기가 치러집니다. 그 전에 가드와 스타일을 정해 두세요.</span></li>
+        <li><b>세 라운드를 지켜봐요</b><span>경기는 자동으로 진행돼요. KO가 안 나오면 심판 세 명이 채점합니다.</span></li>
+      </ol>
+    </section>
+
+    <section class="dress" id="dress">
+      <h2>링에 오를 모습도 골라요</h2>
+      <div class="figure"><img id="figure" alt="지금 고른 모습의 선수" width="71" height="176" /></div>
+      <div class="pick">
+        <div class="choices" id="whoList" role="group" aria-label="선수"></div>
+        <div class="choices" id="hairList" role="group" aria-label="머리"></div>
+        <div class="choices" id="gloveList" role="group" aria-label="글러브"></div>
+        <p>여기서 고른 모습이 위쪽 링과 아래 마이룸에 그대로 나와요.</p>
+        <p class="note">게임에서는 출석과 경기로 모은 코인으로 삽니다. 옷은 능력치를 바꾸지 않아요.</p>
+      </div>
+    </section>
+
+    <section class="myroom" id="room">
+      <h2>경기가 없는 날엔 마이룸</h2>
+      <p class="lead">샌드백, 소파, 침대, 덤벨, 로잉머신을 눌러 보세요.</p>
+      <div class="room-stage" id="stage"><canvas id="roomCv" class="room-cv" role="img" aria-label="내 선수가 사는 도트 방"></canvas></div>
+      <div class="choices" id="themeList" role="group" aria-label="방 배경"></div>
+      <p class="note">게임에서는 가구를 옮기고 돌릴 수 있어요. 진열장에는 실제 대회에서 받은 트로피만 놓입니다.</p>
+    </section>
+
+    <section class="ask">
+      <h2>자주 묻는 것</h2>
+      <dl>
+        <div><dt>집에서도 출석할 수 있나요?</dt><dd>아니요. 휴대폰 위치로 체육관에 있는지 확인해요.</dd></div>
+        <div><dt>기술은 어떻게 늘리나요?</dt><dd>수업에서 배우면 코치가 넣어 줍니다. 직접 추가할 수는 없어요.</dd></div>
+        <div><dt>체육관 회원이 아니어도 되나요?</dt><dd>아니요. 코치가 등록한 회원만 들어갈 수 있어요.</dd></div>
+      </dl>
+    </section>
+
+    <section class="start" id="start">
+      <h2>등록한 전화번호로 들어가세요</h2>
+      <p>설치 없이 휴대폰 브라우저에서 열려요. 처음이면 지금까지 배운 주차부터 고릅니다. 번호가 등록되지 않았다고 나오면 코치에게 말해 주세요.</p>
+      <a class="go" href="/">게임 열기</a>
+    </section>
+  </main>
+  <footer>TBG BOXING &amp; MMA · SINSA</footer>
+  <script type="module" src="/js/intro.js"></script>
+</body>
+</html>
