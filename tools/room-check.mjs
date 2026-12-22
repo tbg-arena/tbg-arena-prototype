@@ -1,6 +1,6 @@
 // 마이룸 자리 계산 점검: node tools/room-check.mjs (문제 있으면 오류로 끝남)
 import assert from 'node:assert/strict';
-import { FURNITURE_STYLES, G, RW, RH, arrange, defaultSpot, fitSpot, footOf, isFree, nearestSpot, renderFurniture, spotBox } from '../public/js/features/room/art.js';
+import { FURNITURE_STYLES, G, RW, RH, actSpot, arrange, defaultSpot, fitSpot, footOf, isFree, nearestSpot, renderFurniture, spotBox } from '../public/js/features/room/art.js';
 
 const all = ['bag', 'cabinet', ...FURNITURE_STYLES];
 for (const style of all) for (const dir of ['bag', 'cabinet'].includes(style) ? [0] : [0, 1, 2, 3]) {
@@ -15,6 +15,11 @@ for (const style of all) for (const dir of ['bag', 'cabinet'].includes(style) ? 
     const r = renderFurniture({ style, body: '#6b4a3c', accent: '#9d3746', wood: '#5d4438', cover: '#7f3a44' }, poke, dir);
     assert.equal(r.w, spotBox(style, { x: 0, floor: 0, dir }).w);
     assert.ok(r.data.some((v) => v), '빈 그림');
+  }
+  // 네 방향 모두 캐릭터가 쓰는 자리가 있음
+  if (FURNITURE_STYLES.includes(style)) {
+    const at = actSpot(style, { x: 60, floor: 160, dir });
+    assert.ok(at && Number.isInteger(at.x) && Number.isInteger(at.y), `${style} ${dir}: 동작 자리 없음`);
   }
 }
 // 기본 방 · 한곳에 몰린 저장 자리 모두 겹치지 않게 놓임

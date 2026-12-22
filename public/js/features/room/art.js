@@ -498,7 +498,8 @@ export function renderBag(art = DEFAULT_ART, swing = 0) {
 //   art.style: 'weights' 덤벨 랙 + 케틀벨 (body · accent) | 'sofa' 소파 (body) | 'bed' 침대 (wood · cover) | 'rower' 로잉머신 (body · accent)
 //   poke = 1 누른 반응 (들썩), 2 = 캐릭터가 쓰는 중 (덤벨 하나를 들고 감 · 이불이 몸만큼 솟음). 로잉머신은 쓰는 중이면 -1 - (좌석이 앞으로 미끄러진 점 수)
 const DEFAULT_FURNITURE = { style: 'weights', body: '#2f3336', accent: '#9d3746' };
-const DX = 0.6, DY = 0.4, STEEL = '#8d918c', RACK = '#4a4f52';
+export const DX = 0.6, DY = 0.4;
+const STEEL = '#8d918c', RACK = '#4a4f52';
 
 function weightsBoxes({ body, accent }, poke) {
   const k = poke === 1 ? 1 : 0;
@@ -536,12 +537,12 @@ function rowerBoxes({ body, accent }, poke) {
 }
 
 // 가구마다 at 기본 자리 · size [폭, 깊이, 높이] · boxes
-//   act = 캐릭터가 쓰는 자리: p 몸이 닿는 점, body 몸이 차지하는 상자(이보다 앞 상자는 캐릭터를 가림), dirs = { 방향: 좌우를 뒤집나 } (캐릭터 그림이 옆모습뿐이라 없는 방향은 들썩만)
+//   act = 캐릭터가 쓰는 자리: p 몸이 닿는 점, body 몸이 차지하는 상자(이보다 앞 상자는 캐릭터를 가림), flips = 좌우를 뒤집는 방향들, along = 몸이 가구 길이를 따라감 (세로로 놓으면 깊이 각도로 기울여 그림)
 const FURNITURE = {
-  weights: { at: { x: 152, floor: 184 }, size: [40, 14, 20], boxes: weightsBoxes, act: { dirs: { 0: false, 1: false, 2: false, 3: false } } },
-  sofa: { at: { x: 60, floor: 124 }, size: [46, 26, 24], boxes: sofaBoxes, act: { p: [23, 13, 12], body: [15, 8, 13, 16, 18, 30], dirs: { 0: true, 1: false, 3: true } } },
-  bed: { at: { x: 8, floor: 188 }, size: [56, 30, 22], boxes: bedBoxes, act: { p: [13, 16, 15], dirs: { 0: false, 2: true } } },
-  rower: { at: { x: 84, floor: 188 }, size: [54, 14, 15], boxes: rowerBoxes, act: { p: [0, 7, 0], body: [3, 4, 10, 36, 6, 30], dirs: { 0: false, 2: true } } },
+  weights: { at: { x: 156, floor: 184 }, size: [40, 14, 20], boxes: weightsBoxes, act: {} },
+  sofa: { at: { x: 60, floor: 124 }, size: [46, 26, 24], boxes: sofaBoxes, act: { p: [23, 13, 12], body: [15, 8, 13, 16, 18, 30], flips: [0, 3] } },
+  bed: { at: { x: 8, floor: 188 }, size: [56, 30, 22], boxes: bedBoxes, act: { p: [13, 16, 15], body: [7, 8, 15, 13, 14, 16], flips: [2, 3], along: true } },
+  rower: { at: { x: 72, floor: 188 }, size: [54, 14, 15], boxes: rowerBoxes, act: { p: [0, 7, 0], body: [3, 4, 10, 36, 6, 30], flips: [2, 3], along: true } },
 };
 export const FURNITURE_STYLES = Object.keys(FURNITURE);
 
@@ -612,13 +613,20 @@ export function footOf(style, pos) {
   const [w, d] = floorSize(style, pos.dir);
   return { u: pos.x + (pos.floor - G.W) * 1.5, y: pos.floor - d, w, h: d };
 }
-// 캐릭터가 쓰는 자리 → { x, y, flip } (쓸 수 없는 방향이면 null). 덤벨은 랙 옆 바닥 — 왼쪽이 벽이면 오른쪽
-export function actSpot(style, pos) {
+// 캐릭터가 쓰는 자리 → { x, y, flip, tilt } (tilt = 몸이 앞을 보며 향하는 깊이: -1 안쪽 · 1 앞쪽 · 0 가로). 덤벨은 랙 옆 바닥 — 왼쪽이 벽이거나 다른 가구(all = 방의 가구들)가 있으면 오른쪽
+export function actSpot(style, pos, all = []) {
   const { size, act } = FURNITURE[style], dir = pos.dir || 0;
-  if (!(dir in act.dirs)) return null;
-  if (!act.p) { const b = spotBox(style, pos); return { x: b.x < 34 ? b.x + b.w + 10 : b.x - 10, y: pos.floor, flip: false }; }
+  if (!act.p) {
+    const b = spotBox(style, pos), y = pos.floor, left = { x: b.x - 9, y, flip: false }, right = { x: b.x + b.w + 9, y, flip: true };
+    const ok = ({ x }) => x - 9 > leftAt(y) && x + 9 < rightAt(y) && all.every((f) => {
+      if (f.style === style) return true;
+      const o = footOf(f.style, f.pos), u = x - 9 + (y - G.W) * 1.5;
+      return u >= o.u + o.w || o.u >= u + 18 || y - 4 >= o.y + o.h || o.y >= y;
+    });
+    return !ok(left) && ok(right) ? right : left;
+  }
   const [x, y, z] = turn([...act.p, 0, 0, 0], size, dir), D = turnedSize(size, dir)[1];
-  return { x: Math.round(pos.x + x + (D - y) * DX), y: Math.round(pos.floor - (D - y) * DY) - z, flip: act.dirs[dir] };
+  return { x: Math.round(pos.x + x + (D - y) * DX), y: Math.round(pos.floor - (D - y) * DY) - z, flip: act.flips.includes(dir), tilt: act.along && dir % 2 ? dir - 2 : 0 };
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // 바닥 안으로 맞춘 자리 (4점 간격). 한계도 4의 배수로 — 저장한 자리를 다시 맞춰도 밀리지 않게

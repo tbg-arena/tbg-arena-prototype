@@ -38,7 +38,7 @@ export function placeHits(root, arts, { edit = null, slots = false } = {}) {
   const cab = root.querySelector('[data-cabinet]');
   cab.hidden = !edit; put(cab, { ...spotBox('cabinet', cabinet), z: 1 }, 'cabinet');
   put(root.querySelector('[data-bag]'), { x: bag.x + BAG_X - 13, y: bag.floor - 67, w: 26, h: 59, z: zOf('bag') }, 'bag');
-  put(root.querySelector('[data-char]'), { x: bag.x, y: bag.floor - 44, w: 42, h: 45, z: zOf('bag') }, 'bag');
+  put(root.querySelector('[data-char]'), { x: bag.x + 14, y: bag.floor - 44, w: 44, h: 45, z: zOf('bag') }, 'bag');
   root.querySelectorAll('[data-furniture]').forEach((b) => {
     const f = by.get(b.dataset.furniture);
     b.hidden = !f;
