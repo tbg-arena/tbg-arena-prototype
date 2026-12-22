@@ -31,7 +31,7 @@ COACH_PIN=9876 npm start  # 코치 PIN 지정 (기본값 1234 → 운영 시 꼭
 - 로컬에서는 데이터가 `data/db.json` 에 저장 (gitignore)
 - 같은 Wi‑Fi 휴대폰에서 `http://<PC IP>:3000` 접속 → 홈 화면에 추가하면 앱처럼 실행
 
-- 게임 소개 페이지: `/intro.html` (로그인 없이 공개). 게임의 링 · 방 · 캐릭터를 그대로 씀 — `public/intro.html` · `public/js/intro.js` · `public/css/intro.css`, 공개 API `/api/room-items` (상품 그림만, 회원 정보 없음)
+- 게임 소개 페이지: `/intro` (로그인 없이 공개). 게임의 링 · 방 · 캐릭터를 그대로 씀 — `public/intro.html` · `public/js/intro.js` · `public/css/intro.css`, 공개 API `/api/room-items` (상품 그림만, 회원 정보 없음)
 
 ## Vercel 배포
 
