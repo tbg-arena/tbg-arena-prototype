@@ -31,7 +31,7 @@ canvas, img { display: block; }
 .window canvas { width: 100%; aspect-ratio: 160 / 100; image-rendering: pixelated; }
 
 /* 첫 화면 */
-.open { background: var(--wall); min-height: 100svh; padding-block: clamp(18px, 2.4vw, 32px) clamp(36px, 5vw, 72px); display: grid; gap: clamp(20px, 2.2vw, 36px) var(--gap); grid-template: "menu menu" auto "title show" 1fr "context show" auto "go show" 1fr / minmax(0, 1fr) minmax(0, 1.45fr); }
+.open { background: var(--wall); min-height: 100svh; padding-block: clamp(18px, 2.4vw, 32px) clamp(36px, 5vw, 72px); display: grid; gap: clamp(20px, 2.2vw, 36px) var(--gap); grid-template: "menu menu" auto "title show" 1fr "context show" 1fr / minmax(0, 1fr) minmax(0, 1.45fr); }
 .menu { grid-area: menu; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .menu a { color: inherit; text-decoration: none; }
 .links { display: flex; gap: clamp(14px, 2.4vw, 32px); }
@@ -40,9 +40,8 @@ canvas, img { display: block; }
 .brand { display: inline-flex; align-items: center; gap: 10px; font: 700 18px/1 var(--pixel); min-height: 44px; }
 .brand img { height: 26px; width: auto; }
 .open h1 { grid-area: title; align-self: end; }
-.open .context { grid-area: context; max-width: 27em; font-size: 18px; }
+.open .context { grid-area: context; align-self: start; max-width: 27em; font-size: 18px; }
 .show { grid-area: show; align-self: center; display: grid; gap: 12px; }
-.open .go { grid-area: go; align-self: start; justify-self: start; }
 .quiet { justify-self: end; min-height: 44px; font-size: 15px; font-weight: 600; background: none; padding: 0 2px; text-decoration: underline; text-underline-offset: 5px; }
 
 /* 기술: 링이 주인공, 고르는 버튼은 바로 옆 */
@@ -103,11 +102,10 @@ footer::before, footer::after { content: ""; width: 18px; height: 3px; backgroun
   p, dd, li span, .s { text-wrap: balance; }
   h1 { font-size: 9.6vw; }
   #hairList button { padding: 0 12px; } /* 네 개가 한 줄에 */
-  .open { grid-template: "menu" auto "show" auto "title" auto "context" auto "go" auto / minmax(0, 1fr); gap: 16px; min-height: 0; padding-bottom: 48px; }
+  .open { grid-template: "menu" auto "show" auto "title" 1fr "context" 1.25fr / minmax(0, 1fr); gap: 16px; padding-bottom: 24px; } /* 첫 화면을 꽉 채우고(min-height 100svh) 글은 링 아래 남은 자리 가운데쯤 */
   .show { gap: 2px; }
   .open .window { margin: 0 calc(var(--pad) * -1); box-shadow: none; }
-  .open .go, .start .go { width: calc(100% - 4px); }
-  .open h1 { align-self: start; }
+  .start .go { width: calc(100% - 4px); }
   .links { gap: 16px; }
   .day, .ask { grid-template-columns: minmax(0, 1fr); }
   .moves { grid-template: "h" auto "w" auto "p" auto / minmax(0, 1fr); }
