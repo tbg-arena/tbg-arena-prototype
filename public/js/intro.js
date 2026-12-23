@@ -124,8 +124,8 @@ if (roomItems) {
   const decor = { theme: of('theme')[0], cabinet: of('cabinet')[0], bag: of('bag')[0], furniture: of('furniture') };
   // 배치: 침대는 왼쪽 벽을 따라, 소파는 진열장 밑, 덤벨은 창 밑에 붙이고 가운데 매트는 샌드백 자리로 (dir 3 = 머리가 안쪽)
   const SPOTS = {
-    cabinet: { x: 68, floor: 0, dir: 0 }, bag: { x: 76, floor: 172, dir: 0 },
-    'furniture-bed': { x: 8, floor: 136, dir: 3 }, 'furniture-sofa': { x: 76, floor: 124, dir: 0 },
+    cabinet: { x: 56, floor: 0, dir: 0 }, bag: { x: 60, floor: 172, dir: 0 },
+    'furniture-bed': { x: 8, floor: 136, dir: 3 }, 'furniture-sofa': { x: 68, floor: 124, dir: 0 },
     'furniture-weights': { x: 180, floor: 124, dir: 0 }, 'furniture-rower': { x: 28, floor: 188, dir: 0 },
   };
   const SHELF = [null, 'gold', null, 'silver', null, 'bronze'].map((tier) => tier && { kind: 'cup', tier, real: true });
