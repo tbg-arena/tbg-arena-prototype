@@ -226,17 +226,21 @@ function drawWalls(s, art) {
   leftLine(s, 106, 6, shade(left, -14)); leftLine(s, 106, 1, shade(left, 16));
 }
 
-function drawRooftop(s, { wall, left, trim }) {
+// far = 장식장 반대편으로 옮겨 그리는 붓 (해 · 물탱크 · 안테나 · 새)
+function drawRooftop(s, far, { wall, left, trim }) {
   const { fill, polygon, dot } = s, W = G.R - G.B;
   ['#69596e', '#7f6171', '#996c79', '#b57d80', '#c98c82', '#dfa38b', '#e6ad90', '#e4b196', '#d5a795', '#bb9389', '#a38483']
     .forEach((color, i) => fill(G.B, G.T + i * 7, W, 7, color));
-  polygon([[146, 28], [156, 28], [162, 34], [162, 43], [156, 49], [146, 49], [140, 43], [140, 34]], '#f4c298');
+  far.polygon([[160, 36], [174, 36], [182, 44], [182, 58], [174, 66], [160, 66], [152, 58], [152, 44]], '#f4c298'); far.polygon([[161, 39], [173, 39], [179, 45], [179, 57], [173, 63], [161, 63], [155, 57], [155, 45]], '#fad7ae'); // 떠오르는 해
   fill(124, 51, 34, 2, '#d5a398'); fill(160, 27, 34, 2, '#b68a90'); fill(134, 35, 24, 1, '#cf9b93'); fill(54, 33, 40, 2, '#a5727c');
   for (const [x, y, w] of [[43, 66, 14], [58, 58, 9], [68, 70, 12], [82, 61, 10], [94, 68, 12], [108, 57, 9], [118, 64, 13],
-    [133, 55, 9], [143, 66, 12], [157, 60, 9], [167, 68, 10], [179, 58, 10], [222, 60, 11]]) {
+    [133, 55, 9], [143, 66, 12], [157, 70, 9], [167, 68, 10], [179, 58, 10], [190, 66, 12], [203, 54, 10], [214, 63, 9], [222, 60, 11]]) {
     fill(x, y, w, 86 - y, '#615c68');
     dot(x + 2, y + 6, '#b19b8a'); dot(x + w - 3, y + 9, '#98847a'); dot(x + 4, y + 13, '#98847a');
   }
+  for (const x of [139, 144]) far.fill(x, 48, 1, 20, '#4d4957'); far.fill(138, 41, 8, 7, '#4d4957'); far.polygon([[137, 41], [142, 37], [147, 41]], '#4d4957'); // 물탱크 · 안테나 · 새
+  far.fill(208, 40, 1, 28, '#4d4957'); far.fill(206, 44, 5, 1, '#4d4957'); far.dot(208, 39, '#b51d38');
+  for (const [x, y] of [[196, 34], [203, 30], [148, 31]]) { far.dot(x, y, '#5a4f63'); far.dot(x + 1, y + 1, '#5a4f63'); far.dot(x + 2, y, '#5a4f63'); }
   leftLine(s, G.T + 6, G.W - G.T - 6, left);
   for (let y = 28; y <= 84; y += 8) leftLine(s, y, 1, '#5a555d');       // 철망
   for (const x of [8, 15, 22, 29, 36]) fill(x, Math.round(16 + (G.B - x) * 2 / 3), 1, 72, '#686269');
@@ -245,14 +249,12 @@ function drawRooftop(s, { wall, left, trim }) {
   fill(G.B, 84, W, 28, wall); fill(G.B, 84, W, 2, trim);                 // 난간
   fill(G.B, 105, W, 1, '#817776'); fill(G.B, 108, W, 4, '#514d52');
   for (let x = 52; x < G.R; x += 30) fill(x, 87, 1, 18, '#58555b');
-  fill(188, 42, 31, 69, '#514d54'); fill(190, 40, 28, 66, '#77706e');    // 출입구
   // 철골 지붕틀: 뒤 가로보 · 양끝 기둥 · 왼쪽 난간 위 보 — 장식장 받침(renderStand)과 샌드백 체인이 걸리는 곳
   fill(G.B, G.T, W, 7, '#2f3236'); fill(G.B, G.T, W, 1, '#7d7f80'); fill(G.B, G.T + 5, W, 1, '#1d2023');
   for (let x = G.B + 8; x < G.R; x += 16) dot(x, G.T + 3, '#8b8d8c');
   leftLine(s, G.T, 6, '#26292c'); leftLine(s, G.T, 1, '#63666a');
   fill(G.R - 5, G.T, 5, G.W - G.T, '#2f3236'); fill(G.R - 5, G.T, 1, G.W - G.T, '#63666a');
   fill(0, 0, RW, 5, '#2f3236'); fill(0, 0, RW, 1, '#7d7f80'); fill(0, 4, RW, 1, '#1d2023'); // 샌드백이 걸리는 앞 가로보
-  fill(190, 40, 28, 2, trim); fill(190, 43, 1, 62, '#918781'); fill(214, 42, 4, 64, '#635e61'); fill(210, 74, 2, 5, '#d8c9a4');
 }
 
 const mixColor = (a, b) => { const p = rgb(a), q = rgb(b); return p.map((v, i) => Math.round(v * 0.72 + q[i] * 0.28) - 8); }; // 매트 테두리: 매트에 포인트 색을 조금
@@ -268,6 +270,7 @@ function drawFloor({ fill, polygon, dot }, art) {
   for (const [i, x, y] of [[0, 46, 120], [1, 30, 141], [2, 14, 158], [3, 44, 187], [4, 70, 117], [5, 160, 118], [6, 24, 176], [7, 205, 120], [8, 120, 188]]) {
     fill(x, y, style === 'brick' ? 7 : 4, 1, shade(floor, i % 2 ? -10 : 14)); dot(x + 5, y + 2, shade(floor, 9)); // 긁힌 자국
   }
+  if (style === 'champion') for (let n = 0; n < 260; n++) { const y = 114 + (n * n * 7 + n * 29) % 79, x = 6 + (n * n * 31 + n * 97) % 227; if (x > leftAt(y) + 1 && x < rightAt(y) - 2) fill(x, y, n % 3 ? 1 : 2, 1, ['#a8a591', '#76745f', '#b89a5a', '#a07a6c'][n % 4]); } // 테라조
   if (style === 'roof') { fill(20, 170, 22, 1, '#78898d'); fill(14, 171, 26, 2, '#6e8388'); fill(20, 173, 13, 1, '#8e9b99'); } // 물웅덩이
   // 운동 매트
   const slab = (l, t, r, b, color) => polygon([[l, t], [r, t], [r - (b - t) * 1.5, b], [l - (b - t) * 1.5, b]], color); // 위 변 l~r, 줄 t~b
@@ -295,46 +298,109 @@ function drawWallPoster({ polygon, fill }, { style, accent }) {
   quad(3, 24, 14, 25, ink); quad(3, 27, 10, 28, ink);
 }
 
-// 뒷벽 오른쪽 붙박이: 창 · 네온 · 월계수
-function drawThemeFixture(s, { style, accent, trim }) {
-  const X = 58, Y = 4, fill = (x, y, w, h, c) => s.fill(x + X, y + Y, w, h, c), dot = (x, y, c) => fill(x, y, 1, 1, c);
-  const polygon = (p, c) => s.polygon(p.map(([x, y]) => [x + X, y + Y]), c);
-  if (style === 'concrete') { // 높은 가로 창 (철망 유리)
-    fill(114, 20, 50, 25, '#25292a'); fill(116, 22, 46, 20, '#55625f'); fill(116, 22, 46, 7, '#66736e');
-    for (const x of [130, 146]) fill(x, 22, 2, 20, '#2f3434');
-    for (let x = 119; x < 161; x += 5) fill(x, 22, 1, 20, '#4b5754');
-    fill(113, 43, 52, 2, '#6a6c65');
-  } else if (style === 'brick') {
-    polygon([[121, 70], [121, 30], [126, 22], [135, 17], [151, 17], [160, 22], [165, 30], [165, 70]], '#4a3934');
-    polygon([[124, 67], [124, 31], [130, 23], [137, 20], [149, 20], [156, 24], [162, 31], [162, 67]], '#b28465');
-    polygon([[127, 64], [127, 32], [132, 26], [138, 23], [148, 23], [155, 27], [159, 33], [159, 64]], '#b99b79');
-    fill(128, 45, 30, 2, '#665347'); fill(142, 23, 2, 42, '#68594d'); fill(122, 67, 42, 2, accent);
-    polygon([[129, 70], [160, 70], [156, 101], [104, 101]], '#896454');
-  } else if (style === 'night') {
-    fill(120, 19, 44, 25, '#3b6266'); fill(123, 21, 38, 21, '#273e46'); fill(125, 24, 34, 14, '#527b7f'); fill(126, 25, 32, 12, '#293c43');
-    const pulse = [33, 33, 29, 29, 35, 35, 27, 27, 31, 31];
-    for (const [i, y] of pulse.entries()) {
-      const x = 128 + i * 3;
-      fill(x, y, 3, 1, accent);
-      if (i) fill(x, Math.min(y, pulse[i - 1]), 1, Math.abs(y - pulse[i - 1]) + 1, accent);
+// 벽에 찍은 글씨 (3×5 도트, k 배)
+const GLYPH = { T: '111010010010010', B: '110101110101110', G: '111100101101111', 2: '111001111100111', 4: '101101111001001', H: '101101111101101' };
+const stencil = (fill, text, x, y, k, color) => [...text].forEach((ch, n) => [...GLYPH[ch]].forEach((on, i) => { if (on === '1') fill(x + n * 4 * k + (i % 3) * k, y + (i / 3 | 0) * k, k, k, color); }));
+
+// 뒷벽 붙박이: 테마마다 그 장소다운 물건. 가구 뒤에 깔리므로 벽과 바닥 무늬로만
+//   s = 장식장 반대편 벽에 그림 (오른쪽 벽 x 136~231 좌표로 적고, 장식장이 오른쪽이면 통째로 왼쪽으로 옮겨짐) · all = 벽 전체 폭에 걸치는 것
+const FIXTURES = {
+  // 날것의 체육관: 노출 배관 · 라운드 종 · 스텐실 · 분필로 센 라운드
+  concrete({ fill, dot, polygon }, all, { wall }) {
+    for (const [y, h, c] of [[17, 4, '#5d6362'], [17, 1, '#7c8380'], [20, 1, '#33383a']]) all.fill(G.B + 2, y, 188, h, c);
+    for (const x of [72, 134, 200]) { all.fill(x, 15, 5, 8, '#474d4e'); all.fill(x, 15, 5, 1, '#7c8380'); }
+    fill(225, 17, 4, 90, '#5d6362'); fill(225, 17, 1, 90, '#7c8380'); fill(228, 21, 1, 86, '#33383a'); // 내려오는 배관 + 밸브
+    fill(223, 64, 8, 5, '#474d4e'); fill(221, 57, 12, 3, '#9e3241'); fill(226, 60, 2, 4, '#7d2835');
+    fill(172, 27, 48, 24, '#25292a'); fill(174, 29, 44, 19, '#55625f'); fill(174, 29, 44, 7, '#66736e'); // 철망 유리창
+    for (const x of [188, 203]) fill(x, 29, 2, 19, '#2f3434');
+    for (let x = 178; x < 218; x += 5) fill(x, 29, 1, 19, '#4b5754');
+    fill(171, 50, 50, 2, '#6a6c65');
+    polygon([[147, 28], [155, 28], [159, 32], [159, 40], [155, 44], [147, 44], [143, 40], [143, 32]], '#23282a'); // 라운드 종
+    polygon([[148, 30], [154, 30], [157, 33], [157, 39], [154, 42], [148, 42], [145, 39], [145, 33]], '#a33a49');
+    fill(148, 32, 4, 1, '#c9606c'); fill(150, 35, 3, 3, '#d8c9a4'); fill(150, 44, 3, 3, '#474d4e');
+    stencil(fill, 'TBG', 140, 58, 3, shade(wall, 20));
+    for (const n of [0, 1, 2]) { for (const i of n < 2 ? [0, 1, 2, 3] : [0, 1]) fill(142 + n * 13 + i * 2, 80, 1, 6, '#8e918a'); if (n < 2) for (let i = 0; i < 9; i++) dot(141 + n * 13 + i, 85 - Math.floor(i / 2), '#8e918a'); }
+  },
+  // 옛 체육관: 깃발 줄 · 흑백 사진 · 못에 건 글러브 · 아치 창 · 라디에이터
+  brick({ fill, dot, polygon }, all, { accent }) {
+    const X = 58, Y = 4, at = (p) => p.map(([x, y]) => [x + X, y + Y]);
+    polygon(at([[104, 101], [129, 70], [160, 70], [156, 101]]), '#896454');
+    polygon(at([[121, 70], [121, 30], [126, 22], [135, 17], [151, 17], [160, 22], [165, 30], [165, 70]]), '#4a3934');
+    polygon(at([[124, 67], [124, 31], [130, 23], [137, 20], [149, 20], [156, 24], [162, 31], [162, 67]]), '#b28465');
+    polygon(at([[127, 64], [127, 32], [132, 26], [138, 23], [148, 23], [155, 27], [159, 33], [159, 64]]), '#b99b79');
+    fill(186, 49, 30, 2, '#665347'); fill(200, 27, 2, 42, '#68594d'); fill(180, 71, 42, 2, accent);
+    fill(179, 84, 44, 23, '#3a2b28'); // 라디에이터
+    for (let x = 181; x < 220; x += 5) { fill(x, 82, 4, 23, '#a08e7c'); fill(x, 82, 1, 23, '#c4b19b'); fill(x + 3, 84, 1, 21, '#74645a'); }
+    fill(179, 87, 43, 2, '#85756a'); fill(179, 100, 43, 2, '#85756a');
+    const photo = (x, y, w, h) => { // 가드 올린 선수의 흑백 사진
+      fill(x + 1, y + 1, w, h, '#432e2a'); fill(x, y, w, h, '#2e2422'); fill(x + 1, y + 1, w - 2, h - 2, '#d9c9ab'); fill(x + 2, y + 2, w - 4, h - 4, '#8d8274');
+      const c = x + (w >> 1); fill(c - 1, y + 4, 3, 3, '#37302d'); fill(c - 3, y + 7, 7, h - 10, '#4b423d'); fill(c - 4, y + 7, 2, 3, '#cdbfa6'); fill(c + 2, y + 8, 2, 3, '#cdbfa6');
+    };
+    photo(138, 32, 17, 22); photo(159, 30, 13, 16); photo(159, 50, 13, 16);
+    dot(146, 60, '#d9c9ab'); fill(143, 61, 1, 5, '#d9c9ab'); fill(149, 61, 1, 5, '#d9c9ab'); // 못에 건 글러브
+    for (const x of [139, 147]) { fill(x + 1, 66, 6, 3, '#d9c9ab'); fill(x, 69, 8, 8, '#8f2f33'); fill(x + 1, 77, 6, 2, '#6e2328'); fill(x + 1, 70, 2, 4, '#b5534f'); }
+    const flags = ['#d9c9ab', '#8f2f33', '#4f6472', '#c08a4e'];
+    for (let x = 44, n = 0; x < 228; x += 11, n++) { const y = 15 + Math.round(Math.sin(((x - 44) % 62) / 62 * Math.PI) * 4); all.fill(x, y, 11, 1, '#3f2f2b'); all.polygon([[x + 1, y + 1], [x + 10, y + 1], [x + 6, y + 9], [x + 5, y + 9]], flags[n % 4]); }
+  },
+  // 밤샘 체육관: 야경 창 · 글러브 네온 · 24H · 천장과 모서리의 조명 띠
+  night({ fill, dot, polygon }, all, { accent }) {
+    const pink = '#d98aa0';
+    fill(168, 24, 58, 52, '#1c282d'); fill(170, 26, 54, 48, '#1d2a42'); fill(170, 50, 54, 24, '#243350');
+    polygon([[206, 30], [212, 30], [215, 33], [215, 39], [212, 42], [206, 42], [209, 39], [209, 33]], '#e6e2c4'); // 초승달
+    for (const [x, y] of [[176, 31], [184, 37], [197, 33], [202, 45], [219, 47], [179, 44]]) dot(x, y, '#9fb0c9');
+    for (const [x, y, w] of [[170, 58, 8], [178, 50, 9], [187, 61, 7], [194, 47, 8], [202, 57, 9], [211, 52, 7], [218, 62, 6]]) {
+      fill(x, y, w, 74 - y, '#121b2b');
+      for (let j = y + 3; j < 72; j += 4) for (let i = x + 1; i < x + w - 1; i += 3) if ((i * 7 + j * 5) % 11 < 5) dot(i, j, (i + j) % 3 ? '#e0c078' : '#8fc7bd');
     }
-    fill(127, 43, 30, 2, '#649091');
-  } else if (style === 'champion') {
-    fill(120, 20, 44, 25, '#38382f'); fill(121, 20, 42, 1, trim); fill(121, 21, 1, 22, trim);
-    for (const [x, y] of [[130, 28], [132, 32], [135, 35], [138, 37], [153, 28], [151, 32], [148, 35], [145, 37]]) fill(x, y, 2, 2, accent);
-    polygon([[142, 25], [147, 30], [142, 35], [137, 30]], accent);
-    dot(142, 29, '#ece0a9'); fill(135, 40, 15, 1, trim);
-  }
-}
+    fill(196, 26, 2, 48, '#1c282d'); fill(170, 49, 54, 1, '#1c282d'); fill(166, 76, 62, 2, '#607b7e');
+    // 네온은 번짐 없이: 밝은 관 + 벽에 비친 한 톤 밝은 면
+    fill(136, 28, 27, 47, '#3f5960');
+    const tube = (list, c) => list.forEach(([x, y, w, h]) => fill(x, y, w, h, c));
+    tube([[142, 32, 11, 1], [140, 33, 2, 1], [139, 34, 1, 11], [153, 33, 2, 1], [155, 34, 1, 5], [156, 38, 3, 1], [159, 39, 1, 5], [156, 44, 3, 1], [155, 45, 1, 3], [140, 45, 2, 1], [142, 46, 1, 2], [142, 48, 14, 1], [142, 50, 1, 4], [155, 50, 1, 4], [142, 54, 14, 1]], pink);
+    stencil(fill, '24H', 139, 60, 2, accent);
+    all.fill(G.B, 14, G.R - G.B - 2, 1, accent); leftLine(all, 14, 1, shade(accent, -60)); all.fill(G.B, 15, 1, 91, shade(accent, -60));
+  },
+  // 옥상: 전구 줄 · 실외기 (하늘 · 해 · 난간은 drawRooftop)
+  roof({ fill, polygon }, all) {
+    for (let x = G.B + 2; x < 228; x++) { const k = ((x - 43) % 46) / 46, y = 18 + Math.round(Math.sin(k * Math.PI) * 7); all.dot(x, y, '#2f2c33'); if ((x - 43) % 46 % 9 === 4) { all.fill(x - 1, y + 1, 2, 1, '#2f2c33'); all.fill(x - 1, y + 2, 2, 3, '#ffe3a3'); all.dot(x - 1, y + 2, '#fff6dc'); } }
+    fill(193, 80, 31, 28, '#3b393f'); fill(194, 81, 29, 25, '#b9b4aa'); fill(194, 81, 29, 1, '#d6d1c6'); fill(219, 82, 4, 24, '#98938b'); // 실외기
+    polygon([[202, 84], [212, 84], [217, 89], [217, 98], [212, 103], [202, 103], [197, 98], [197, 89]], '#5b5a5e');
+    for (const [x, y, w, h] of [[206, 85, 2, 17], [198, 92, 18, 2]]) fill(x, y, w, h, '#8c8883'); fill(205, 91, 4, 4, '#3b393f');
+    fill(196, 106, 4, 3, '#3b393f'); fill(216, 106, 4, 3, '#3b393f');
+  },
+  // 챔피언 라커룸: 벽에 건 벨트 · 가운이 걸린 라커 · 천장 조명
+  champion({ fill, dot, polygon }, all, { accent, trim }) {
+    for (const x of [70, 116, 162, 208]) { all.polygon([[x, 14], [x + 9, 14], [x + 15, 40], [x - 6, 40]], '#747364'); all.fill(x - 1, 14, 11, 2, '#f0e3b4'); }
+    fill(146, 20, 32, 5, '#2c2a26'); fill(198, 20, 24, 5, '#2c2a26'); // 벨트 가죽
+    polygon([[172, 16], [200, 16], [204, 20], [204, 27], [200, 31], [172, 31], [168, 27], [168, 20]], '#8f7431');
+    polygon([[173, 17], [199, 17], [203, 21], [203, 26], [199, 30], [173, 30], [169, 26], [169, 21]], accent);
+    polygon([[181, 18], [191, 18], [195, 22], [195, 25], [191, 29], [181, 29], [177, 25], [177, 22]], '#8f2f33'); fill(184, 21, 4, 5, '#f0e3b4'); fill(182, 23, 8, 1, '#f0e3b4');
+    for (const x of [154, 213]) { fill(x, 18, 9, 9, '#8f7431'); fill(x + 1, 19, 7, 7, accent); fill(x + 3, 21, 3, 3, '#8f2f33'); }
+    fill(138, 38, 92, 69, '#2f2c24'); // 라커 네 칸
+    for (let n = 0; n < 4; n++) {
+      const x = 140 + n * 22;
+      fill(x, 40, 21, 65, '#6e5a3c'); fill(x, 40, 21, 1, trim); fill(x + 2, 50, 17, 49, '#3a3226'); fill(x + 2, 99, 17, 4, '#5a4930'); // 열린 칸 · 서랍
+      fill(x + 7, 43, 7, 4, accent); fill(x + 9 + (n % 2), 44, 2, 2, '#3a3226'); fill(x + 2, 58, 17, 1, '#6e5a3c'); fill(x + 9, 100, 3, 1, trim);
+    }
+    fill(147, 59, 7, 1, trim); polygon([[146, 60], [155, 60], [158, 66], [157, 94], [144, 94], [143, 66]], '#8f2f33'); fill(150, 60, 1, 34, '#5f1f25'); fill(144, 92, 13, 2, accent); fill(145, 75, 11, 2, accent); // 가운
+    fill(166, 92, 6, 7, '#d8d2c0'); fill(174, 92, 6, 7, '#d8d2c0'); fill(166, 97, 6, 2, '#8f2f33'); fill(174, 97, 6, 2, '#8f2f33'); // 복싱화
+    fill(188, 53, 13, 5, '#e6dfcc'); fill(188, 55, 13, 1, '#b9b19c'); fill(192, 59, 1, 6, '#d8d2c0'); fill(198, 59, 1, 6, '#d8d2c0'); // 수건 · 글러브
+    for (const x of [189, 196]) { fill(x, 65, 6, 8, '#b98b2f'); fill(x + 1, 66, 1, 4, '#e2bd62'); }
+    fill(210, 60, 12, 30, '#d8d2c0'); fill(210, 60, 12, 1, '#f3eedf'); fill(210, 78, 12, 3, '#8f2f33'); dot(209, 60, trim); dot(222, 60, trim); // 걸어 둔 수건
+  },
+};
 
 const CONCRETE = { style: 'concrete', wall: '#3c3e3d', left: '#292d2e', trim: '#51534f', floor: '#424746', mat: '#33393a', accent: '#9e3241' };
-export function renderRoom(themeArt = DEFAULT_THEME) {
+// cabinetX = 장식장 왼쪽 끝. 벽 장식은 그 반대편에 그려서 가리지 않음
+export const cabinetOnRight = (cabinetX) => cabinetX > 96;
+export function renderRoom(themeArt = DEFAULT_THEME, onRight = false) {
   const art = !themeArt.style || themeArt.style === 'concrete' ? CONCRETE : themeArt, room = surface(RW, RH);
   room.fill(0, 0, RW, RH, '#171a1c');
-  if (art.style === 'roof') drawRooftop(room, art); else drawWalls(room, art);
+  const dx = onRight ? -92 : 0, far = { fill: (x, y, w, h, c) => room.fill(x + dx, y, w, h, c), dot: (x, y, c) => room.dot(x + dx, y, c), polygon: (p, c) => room.polygon(p.map(([x, y]) => [x + dx, y]), c) };
+  if (art.style === 'roof') drawRooftop(room, far, art); else drawWalls(room, art);
   drawFloor(room, art);
   drawWallPoster(room, art);
-  drawThemeFixture(room, art);
+  FIXTURES[art.style](far, room, art);
   return room.data;
 }
 
@@ -612,7 +678,7 @@ export function renderFurniture(art = DEFAULT_FURNITURE, poke = 0, dir = 0, laye
 //   art: { shape: NEON_SHAPES 하나, color: 관 색, color2?: 두 번째 색 (모양의 'o' 칸) }
 //   lit: 1 켜짐 · 0~1 사이 = 깜빡이며 흐려짐 · 0 꺼짐 (회색 유리관만)
 //   그리는 법: 가운데 1점 선(흰빛 심) → 그 둘레 1점(관 색) → 바깥 3점 번짐(반투명, 벽 위에 겹침)
-export const NEON_BOX = { w: 48, h: 24 };
+export const NEON_BOX = { w: 48, h: 20 }; // 겹침 · 누르는 칸 (그림의 번짐은 칸 밖으로 조금 나가도 됨)
 // 모양 = 가운데 선 격자 ('#' 관 색 · 'o' 두 번째 색). scale 2 = 두 배로 키운 선 (선 굵기는 그대로 1점)
 const NEON_FONT = {
   K: ['#...#', '#..#.', '#.#..', '##...', '#.#..', '#..#.', '#...#'],
@@ -730,7 +796,8 @@ export function renderNeon(art = DEFAULT_NEON, lit = 1) {
 export const BAG_X = 72, BAG_TOP = 67;   // 덩어리 왼쪽 끝 → 샌드백 매단 점 x, 바닥 줄 → 매단 점 높이
 export const CABINET_TOP = 26;
 // neon = 뒷벽에 거는 네온사인: x 왼쪽 끝 · floor 자리에 벽에서의 위쪽 끝 줄 (바닥이 아니라 벽 높이 — 상하좌우로 옮김)
-const DEFAULT_SPOT = { bag: { x: 116, floor: 152, dir: 0 }, cabinet: { x: 56, floor: 0, dir: 0 }, neon: { x: 132, floor: 56, dir: 0 } };
+//   기본 자리는 장식장 바로 아래 (arrange — 장식장 반대편 벽은 테마 붙박이 장식으로 차 있어서 가리지 않게)
+const DEFAULT_SPOT = { bag: { x: 116, floor: 152, dir: 0 }, cabinet: { x: 56, floor: 0, dir: 0 }, neon: { x: 68, floor: 88, dir: 0 } };
 const onWall = (style) => style === 'cabinet' || style === 'neon'; // 벽에 걸린 것끼리만 겹침을 따짐 (바닥 가구와는 상관없음)
 export const defaultSpot = (style) => ({ dir: 0, ...(DEFAULT_SPOT[style] || FURNITURE[style].at) });
 // 바닥에서 차지하는 폭 · 화면에서 바닥 깊이(줄 수)
@@ -772,8 +839,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const within = (v, lo, hi) => clamp(Math.round(v / 4) * 4, Math.ceil(lo / 4) * 4, Math.floor(hi / 4) * 4);
 export function fitSpot(style, pos) {
   const dir = pos.dir || 0;
-  if (style === 'cabinet') return { x: within(pos.x, G.B + 3, G.R - 3 - CABINET_BOUNDS.w), floor: 0, dir: 0 };
-  if (style === 'neon') return { x: within(pos.x, G.B + 2, G.R - 2 - NEON_BOX.w), floor: within(pos.floor, G.T + 6, G.W - 8 - NEON_BOX.h), dir: 0 }; // 몰딩 아래 · 걸레받이 위
+  if (style === 'cabinet') return { x: cabinetOnRight(pos.x) ? within(pos.x, 140, G.R - 3 - CABINET_BOUNDS.w) : within(pos.x, G.B + 3, 60), floor: 0, dir: 0 }; // 왼쪽 벽 · 오른쪽 벽 두 자리 — 가운데면 벽 장식을 가림
+  if (style === 'neon') return { x: within(pos.x, G.B + 2, G.R - 2 - NEON_BOX.w), floor: within(pos.floor, G.T + 6, G.W - 4 - NEON_BOX.h), dir: 0 }; // 몰딩 아래 ~ 걸레받이에 살짝 걸칠 때까지
   const [w, d] = floorSize(style, dir), floor = within(pos.floor, G.W + d, G.F - 2);
   const right = Math.min(rightAt(floor), rightAt(floor - d) - d * 1.5); // 앞 · 뒤 오른쪽 모서리 모두 바닥 안
   return { x: within(pos.x, leftAt(floor) + 1, right - 2 - w), floor, dir };
@@ -809,9 +876,10 @@ export function arrange({ bag, cabinet, list, neons = [] }) {
     placed.push({ style: f.style, pos: out[i] });
   });
   const cabAt = fit('cabinet', cabinet), wall = [{ style: 'cabinet', pos: cabAt }], neonOut = [];
+  const underCabinet = { x: cabAt.x + Math.round((CABINET_BOUNDS.w - NEON_BOX.w) / 2), floor: G.W - 4 - NEON_BOX.h, dir: 0 }; // 네온 기본 자리: 장식장 바로 아래
   for (const saved of [true, false]) neons.forEach((p, i) => {
     if (!!p !== saved) return;
-    neonOut[i] = nearestSpot('neon', p || defaultSpot('neon'), wall) || fit('neon', p);
+    neonOut[i] = nearestSpot('neon', p || underCabinet, wall) || fit('neon', p || underCabinet);
     wall.push({ style: 'neon', pos: neonOut[i] });
   });
   return { bag: bagAt, cabinet: cabAt, list: out, neons: neonOut };

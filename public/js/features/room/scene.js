@@ -8,7 +8,7 @@
 //       / 침대 = 시트 서기 칸의 머리를 왼쪽으로 눕힘
 //     시트가 없으면(라이선스 때문에 git 에 없음 — 받은 사람만 넣음) 옛 도트 캐릭터(sprite.js)로 그린다 (경기 화면과 같은 규칙)
 //   동작 줄이기 설정이면 숨쉬기 · 흔들림 없이 정지 그림, 샌드백 · 캐릭터를 누르면 뻗은 잽 한 장만 잠깐
-import { RW, RH, LAYOUT, floorPath, renderRoom, renderCabinet, renderStand, renderTrophy, renderBag, renderFurniture, renderNeon, NEON_BOX, BAG_SWING,
+import { RW, RH, LAYOUT, floorPath, renderRoom, renderCabinet, renderStand, cabinetOnRight, renderTrophy, renderBag, renderFurniture, renderNeon, NEON_BOX, BAG_SWING,
   FURNITURE_STYLES, CABINET_ORIGIN, CABINET_TOP, BAG_X, BAG_TOP, actSpot, paintOrder, spotBox, footOf, fitSpot, isFree, nearestSpot, arrange } from './art.js';
 import { drawSprite, lookOf, SIDE, SW, SH, OX, OY } from '../../arena/sprite.js';
 import { customize, kitFromLook } from '../../arena/hitman.js';
@@ -46,7 +46,7 @@ const cache = new Map();
 const cached = (key, make) => { if (!cache.has(key)) cache.set(key, make()); return cache.get(key); };
 const artOr = (art) => (art && Object.keys(art).length ? art : undefined); // 빈 설정이면 그림 함수의 기본값
 // 배경 테마 (벽 · 바닥 · 매트 · 포스터) · 장식장 (틀 + 빈 칸, 방 좌표 x · y 에 놓음)
-export const themeCanvas = (art) => cached(`th|${JSON.stringify(art)}`, () => toCanvas({ w: RW, h: RH, data: renderRoom(artOr(art)) }));
+export const themeCanvas = (art, onRight = false) => cached(`th|${onRight}|${JSON.stringify(art)}`, () => toCanvas({ w: RW, h: RH, data: renderRoom(artOr(art), onRight) }));
 const standCanvas = () => cached('stand', () => { const r = renderStand(), c = toCanvas(r); c.ox = r.ox; c.top = r.top; return c; });
 export const cabinetCanvas = (art) => cached(`cb|${JSON.stringify(art)}`, () => { const r = renderCabinet(artOr(art)), c = toCanvas(r); c.x = r.x; c.y = r.y; return c; });
 // 그림에서 맨 왼쪽 칠한 열 (샌드백 몸통 왼쪽 끝 — 체인은 몸통보다 좁다)
@@ -277,7 +277,7 @@ export function mountRoom(canvas, s) {
   function draw(now = performance.now()) { paint(now); present(); }
   function paint(now) {
     g.clearRect(0, 0, RW, RH);
-    g.drawImage(themeCanvas(s.decor.theme), 0, 0);
+    g.drawImage(themeCanvas(s.decor.theme, cabinetOnRight(s.decor.spots.cabinet.x)), 0, 0);
     if (s.edit) drawGrid();
     const cab = cabinetCanvas(s.decor.cabinet), cx = s.decor.spots.cabinet.x, ox = cx - CABINET_ORIGIN.x, oy = CABINET_TOP - CABINET_ORIGIN.y;
     (s.decor.neon || []).forEach((n, i) => drawNeon(n, i, now)); // 벽에 건 네온 (장식장과는 안 겹침)
@@ -439,7 +439,7 @@ export function mountRoom(canvas, s) {
 }
 
 // 꾸미기 상품 썸네일 (목록 칸): 배경 = 테마 특징이 보이는 뒷벽 부분, 장식장 · 샌드백 = 그림 그대로
-export const THEME_THUMB = { x: 150, y: 14, w: 84, h: 76 }; // 창 · 네온 · 스카이라인 · 문장이 보이는 뒷벽 오른쪽 (디자이너 제안)
+export const THEME_THUMB = { x: 137, y: 13, w: 84, h: 76 }; // 네온 · 사진 · 해 · 라커가 보이는 뒷벽 오른쪽
 export function decorCanvas(kind, art) {
   if (kind === 'cabinet') return cabinetCanvas(art);
   if (kind === 'neon') return neonCanvas(art, 1);
