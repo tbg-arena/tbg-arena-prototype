@@ -405,7 +405,7 @@ export function mountRoom(canvas, s) {
 }
 
 // 꾸미기 상품 썸네일 (목록 칸): 배경 = 테마 특징이 보이는 뒷벽 부분, 장식장 · 샌드백 = 그림 그대로
-export const THEME_THUMB = { x: 150, y: 14, w: 84, h: 76 }; // 창 · 네온 · 스카이라인 · 문장이 보이는 뒷벽 오른쪽 (디자이너 제안)
+export const THEME_THUMB = { x: 137, y: 13, w: 84, h: 76 }; // 네온 · 사진 · 해 · 라커가 보이는 뒷벽 오른쪽
 export function decorCanvas(kind, art) {
   if (kind === 'cabinet') return cabinetCanvas(art);
   if (kind === 'bag') return bagCanvas(art, 0);
