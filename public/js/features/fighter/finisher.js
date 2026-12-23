@@ -21,7 +21,7 @@ export function finisherModal(me) {
   const nameOf = (id) => esc(picks.find((s) => s.id === id)?.name || '');
   openModal(`
     <h3>필살기 콤보</h3>
-    <div class="muted small" style="margin-bottom:10px">경기 막판(3라운드 후반이나 상대가 지쳤을 때) 한 번 터져요. 첫 펀치가 맞으면 끝까지 들어가고, 나보다 센 상대일수록 더 세게 들어가요. 🛡️ 방어 기술을 넣으면 피하면서 다음 펀치가 더 세져요.</div>
+    <div class="muted small" style="margin-bottom:10px">경기 막판(3라운드 후반이나 둘 중 한 명이 지쳤을 때) 한 번 터져요. 첫 펀치가 맞으면 끝까지 들어가고, 나보다 센 상대일수록 더 세게 들어가요. 🛡️ 방어 기술을 넣으면 피하면서 다음 펀치가 더 세져요.</div>
     <div class="stack">
       <div><label class="field">기술을 순서대로 누르세요 (${L.min}개 이상 · 방어·스텝만으로도 돼요)</label>
         <div class="card" id="c-draft" style="min-height:22px;margin:0 0 12px"></div>
