@@ -16,6 +16,7 @@ export const MOVE_FX = {
   uppercut: { seq: [['upper', 0.42]], trail: 'up', hit: 'hitUp', label: 'UPPERCUT!', dy: 3 },
   shortupper: { seq: [['shortupper', 0.3]], trail: 'up', hit: 'hitUp', label: 'SHORT UPPER', dy: 4 },
   bodystraight: { seq: [['body', 0.34]], trail: 'low', hit: 'hitBody', label: 'BODY!', dy: 12 },
+  bodyjab: { seq: [['bodyjab', 0.26]], trail: 'low', hit: 'hitBody', label: 'BODY JAB', dy: 12 },
   bodyhook: { seq: [['bodyhook', 0.38]], trail: 'low', hit: 'hitBody', label: 'BODY HOOK!', dy: 11 },
   liver: { seq: [['bodyhook', 0.4]], trail: 'low', hit: 'hitBody', label: 'LIVER!', dy: 13 },
   bodyupper: { seq: [['bodyupper', 0.36]], trail: 'up', hit: 'hitBody', label: 'BODY UPPER!', dy: 10 },
@@ -32,7 +33,7 @@ export function guessMove(cat, name) {
   if (cat === 'jab') return /원투|1-2/.test(n) ? 'onetwo' : /더블|트리플/.test(n) ? 'double' : /스트레이트|크로스/.test(n) ? 'straight' : /핀|블라인드/.test(n) ? 'pin' : 'jab';
   if (cat === 'hook') return /오버핸드/.test(n) ? 'overhand' : /숏|쇼트/.test(n) ? 'shorthook' : /체크/.test(n) ? 'checkhook' : 'hook';
   if (cat === 'uppercut') return /숏|쇼트/.test(n) ? 'shortupper' : 'uppercut';
-  if (cat === 'body') return /리버/.test(n) ? 'liver' : /어퍼/.test(n) ? 'bodyupper' : /훅/.test(n) ? 'bodyhook' : 'bodystraight';
+  if (cat === 'body') return /리버/.test(n) ? 'liver' : /어퍼/.test(n) ? 'bodyupper' : /훅/.test(n) ? 'bodyhook' : /잽/.test(n) ? 'bodyjab' : 'bodystraight';
   return null;
 }
 export const boxingMove = (a) => MOVE_FX[a.move] || MOVE_FX[guessMove(a.cat, a.name)] || null;
