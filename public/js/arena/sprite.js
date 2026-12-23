@@ -185,7 +185,7 @@ export function drawSprite(g, look, st, pose) {
       uy += Math.round(s * 4); ux = s * 2;
       fG = [7 + s * 7, -12 - s * 7, 7 + s * 3, -12]; bG = [6, -25]; break;
     }
-    case 'body': uy += Math.round(k * 5); ux = k * 3; hdx = Math.round(k); fG = [8 + k * 13, -19]; bG = [6, -25]; bL = [-6 - k * 2, 0]; fL = [4 + k * 2, 0]; break;
+    case 'body': case 'bodyjab': uy += Math.round(k * 5); ux = k * 3; hdx = Math.round(k); fG = [8 + k * 13, -19]; bG = [6, -25]; bL = [-6 - k * 2, 0]; fL = [4 + k * 2, 0]; break;
     // ── 복싱: 디펜스
     case 'slip': ux = -3 * k; hdx = -Math.round(2 * k); hdy = Math.round(k); fG = [7, -24]; bG = [5, -24]; break;
     case 'duck': uy += Math.round(7 * k); ux = -k; fG = [7, -23]; bG = [5, -23]; break;

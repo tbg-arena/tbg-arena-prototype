@@ -50,12 +50,14 @@ function scalpTemplate(d, W) {
   const ax = Math.max(...eyes.map((p) => p[0])), ay = Math.min(...eyes.map((p) => p[1])), isEye = new Set(eyes.map(([x, y]) => x + ',' + y));
   return hair.filter(([x, y]) => !isEye.has(x + ',' + y)).map(([x, y]) => [x - ax, y - ay]);
 }
-// 고개를 젖히거나 푹 숙인 칸 '줄,칸' (시트 줄 순서는 arena.js HROW: 6 = 맞기, 7 = 다운)
+// 고개를 젖히거나 푹 숙인 칸 '줄,칸' (시트 줄 순서는 arena.js HROW: 6 = 바디 맞기, 7 = 다운, 14 = 스웨이, 15 = 더킹, 18 = 얼굴 맞기, 19 = 어퍼 맞기)
 // 머리 모양 규칙은 똑바로 선 옆모습(왼쪽 = 뒤통수, 위 = 정수리) 기준이라, 이 칸들에선 원본 머리 모양에 색만 입힌다
-const BENT = new Set(['6,1', '6,2', '7,0', '7,1', '7,2', '7,3', '7,4', '7,5']); // 다운 0 · 5 는 고개가 턱 높이까지 내려와 단발 뒷머리가 턱을 덮음
+const BENT = new Set(['6,1', '6,2', '7,0', '7,1', '7,2', '7,3', '7,4', '7,5', // 다운 0 · 5 는 고개가 턱 높이까지 내려와 단발 뒷머리가 턱을 덮음
+  '14,0', '14,1', '14,2', '15,0', '15,1', '18,0', '19,0']);
+const LOW = new Set([6, 7, 15]); // 머리가 어깨 높이로 내려오는 줄 (바디 맞기 · 다운 · 더킹)
 
 function frame(d, W, ox, oy, kit, row, cell, tpl) {
-  const bent = BENT.has(row + ',' + cell), low = row >= 6; // low = 맞기 · 다운 줄: 머리가 어깨 높이로 내려옴
+  const bent = BENT.has(row + ',' + cell), low = LOW.has(row), back = row === 14 || row === 18, lying = row === 14 && cell < 3; // back = 몸을 뒤로 젖힌 줄, lying = 거의 누운 칸
   const idx = (x, y) => ((oy + y) * W + ox + x) * 4;
   const col = (x, y) => { if (x < 0 || y < 0 || x >= CW || y >= CH) return null; const i = idx(x, y); return d[i + 3] ? K(d[i], d[i + 1], d[i + 2]) : null; };
   const put = (x, y, rgb) => { if (x < 0 || y < 0 || x >= CW || y >= CH) return; const i = idx(x, y); if (!rgb) { d[i + 3] = 0; return; } d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = 255; };
@@ -152,10 +154,17 @@ function frame(d, W, ox, oy, kit, row, cell, tpl) {
     // 맞기 · 다운 줄은 고개가 턱 아래 높이까지 내려와서, 턱 밑까지 올리면 얼굴 아래쪽이 옷 색(마스크처럼)이 됨 → 어깨 높이까지만 (얼굴 쪽은 faceX 가 막음, 가슴부터면 오프숄더처럼 보임)
     const y0 = tee ? (low ? tTop - 10 : Math.min(chin, tTop - 7)) : tTop - 7, y1 = kit.topKind === 'bra' ? tTop - 5 : tTop - 1;
     const done = [];
+    // 몸을 뒤로 젖힌 칸 (14 = 스웨이, 18 = 얼굴 맞기): 몸통이 트렁크 바로 위가 아니라 뒤쪽(왼쪽)으로 비스듬히 있음
+    // 거의 누운 스웨이(0~2칸)는 머리 오른쪽부터 트렁크까지, 나머지는 턱 밑부터 뒤로 넓게
+    if (back && hair.length) {
+      const hx = Math.max(...hair.map((q) => q[0])), bra = kit.topKind === 'bra';
+      const [xa, xb, ya, yb] = lying ? [hx + 3, bra ? hx + 8 : tx1 - 1, 0, tTop + 6] : [tx0 - 8, tx1 - 1, hy1 + 5, bra ? hy1 + 8 : tTop - 1];
+      for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) if (paint(x, y)) done.push([x, y]);
+    }
     // 윗가슴 줄(반팔 티만)은 앞쪽으로 넓게: 펀치 때 몸이 앞(오른쪽)으로 기울어 윗가슴 · 어깨가 트렁크 폭보다 앞으로 나감
-    for (let y = y0; y <= y1; y++) { const upper = tee && y < tTop - 7; for (let x = upper ? tx0 - 1 : tx0 + 1; x <= (upper ? Math.min(tx1 + 6, y <= hy1 + 3 ? hcx - 1 : hcx + 2) : tx1 - 1); x++) if (paint(x, y)) done.push([x, y]); }
+    if (!back) for (let y = y0; y <= y1; y++) { const upper = tee && y < tTop - 7; for (let x = upper ? tx0 - 1 : tx0 + 1; x <= (upper ? Math.min(tx1 + 6, y <= hy1 + 3 ? hcx - 1 : hcx + 2) : tx1 - 1); x++) if (paint(x, y)) done.push([x, y]); }
     // 소매: 어깨(몸통 맨 위 4줄)에서 이어진 피부를 3칸까지만 — 어깨에 붙은 위팔만 소매, 몸 앞을 지나는 아래팔 · 주먹 쪽은 맨살
-    if (tee) {
+    if (tee && !back) {
       const seen = new Set(done.map(([x, y]) => x + ',' + y));
       let front = done.filter(([, y]) => y <= y0 + 3);
       for (let step = 0; step < 3; step++) {
@@ -171,7 +180,7 @@ function frame(d, W, ox, oy, kit, row, cell, tpl) {
     }
     // 목깃: 몸통 맨 윗줄을 목깃 색 (맞기 · 다운은 고개가 목을 가려서 안 함)
     const on = new Set(done.map(([x, y]) => x + ',' + y));
-    if (kit.collar && !low && done.length) { const C = hex(kit.collar), top = Math.min(...done.map((p) => p[1])); for (const [x, y] of done) if (y === top) put(x, y, C); }
+    if (kit.collar && !low && !back && done.length) { const C = hex(kit.collar), top = Math.min(...done.map((p) => p[1])); for (const [x, y] of done) if (y === top) put(x, y, C); }
     // 가슴 프린트: 가슴 높이 몸통 가운데에서 1칸 앞(오른쪽)에 2×2 — 캐릭터가 작아 로고 글자 대신 프린트 색 점
     // (몸통 앞 끝에 두면 흰 프린트가 바깥 배경과 붙어 옷에 구멍 난 것처럼 보임)
     const py = tTop - 6, row = done.filter(([, y]) => y === py);
