@@ -122,11 +122,12 @@ function sheetFor(look, img = HIT.img, bare = false) {
 // ── 가구 동작 (가구 style → 동작). furn = 동작 중 가구 그림 poke 값 (덤벨 하나 빠짐 · 쿠션 꺼짐)
 //   sheet 'curl'(CURL_REP 한 번) · 'sit'(숨쉬기 2칸) · 'row'(ROW_STROKE 한 바퀴) = puppet.js, 'lie' = 시트 서기 칸 머리 — 칸당 ms 로 dur 동안
 // shortcut: 눕기는 서기 칸 머리만 씀 — data/prompts/마이룸-동작-프롬프트.md 그림이 오면 src 로 바꿈
+// 길이는 모두 3~4초
 const POSES = {
   weights: { sheet: 'curl', ms: 90, dur: 90 * CURL_REP.length * 3, furn: 2 }, // 세 번 들기
-  sofa: { sheet: 'sit', ms: 900, dur: 6300, furn: 1 },
-  bed: { sheet: 'lie', ms: 300, dur: 4500, furn: 2 },
-  rower: { sheet: 'row', ms: 125, dur: 125 * ROW_STROKE.length * 4 }, // 네 번 당김
+  sofa: { sheet: 'sit', ms: 900, dur: 3600, furn: 1 },
+  bed: { sheet: 'lie', ms: 300, dur: 3600, furn: 2 },
+  rower: { sheet: 'row', ms: 110, dur: 110 * ROW_STROKE.length * 3 }, // 세 번 당김
 };
 const LIE_HEAD = 26;  // 서기 칸에서 앞 글러브가 시작하는 줄 — 눕힐 땐 이 위(머리)만, 몸은 이불
 // 팔 없이 선 몸 한 장 (시트 + 덤벨 그림으로 한 번만 만듦, puppet.js bodyBase)
@@ -229,7 +230,7 @@ export function mountRoom(canvas, s) {
   const poking = (now) => pokeAt >= 0 && now - pokeAt < POKE_MS;
   let posing = null, poseAt = -1, pokeStyle = ''; // 지금 하는 가구 동작 (POSES 하나) · 들썩이는 가구
   const posed = (now) => posing && now - poseAt < posing.dur;
-  const busy = (now) => punching(now) || shadowing(now) || posed(now);
+  const busy = (now) => punching(now) || shadowing(now); // 가구 동작은 막지 않음: 다른 것을 누르면 바로 넘어감
   const punching = (now) => punchAt >= 0 && now - punchAt < hits.dur;
   const shadowing = (now) => shadowAt >= 0 && now - shadowAt < SHADOW_MS;
   const shadowSeg = (now) => SHADOW_SEQ.find((g) => now - shadowAt < g.end);
@@ -375,7 +376,7 @@ export function mountRoom(canvas, s) {
     punch(onHit) {
       const now = performance.now();
       if (busy(now)) return false;
-      punchAt = now;
+      posing = null; punchAt = now;
       hits = still() ? { seq: [], dur: 620 } : comboTimeline(s.combo);
       const times = still() ? [0] : hits.seq.filter((g) => g.hit).map((g) => (HIT.img ? g.contactAt : (g.at + g.end) / 2));
       times.forEach((ms, i) => setTimeout(() => { if (dead) return; hitAt = performance.now(); onHit?.(i, times.length); }, ms));
@@ -386,7 +387,7 @@ export function mountRoom(canvas, s) {
     shadow() {
       const now = performance.now();
       if (busy(now)) return false;
-      shadowAt = now;
+      posing = null; shadowAt = now;
       clearTimeout(timer); loop();
       return true;
     },
@@ -394,8 +395,8 @@ export function mountRoom(canvas, s) {
     // shortcut: 캐릭터가 가구 옆으로 순간이동 — 걸어가는 칸(시트 걷기를 뒤집어 그리기)은 소파 · 침대 그림까지 오면
     poke(style) {
       const now = performance.now(), p = s.decor.furniture.some((x) => x.style === style) && POSES[style];
-      if (busy(now)) return false;
-      if (p && bodyImg) { posing = p; poseAt = now; } else { pokeAt = now; pokeStyle = style; }
+      if (busy(now) || (p && p === posing && posed(now))) return false; // 하던 동작을 또 누르면 처음부터 다시 하지 않음
+      if (p && bodyImg) { posing = p; poseAt = now; } else { posing = null; pokeAt = now; pokeStyle = style; }
       clearTimeout(timer); loop();
       return true;
     },
