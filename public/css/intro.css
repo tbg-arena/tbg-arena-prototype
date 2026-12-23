@@ -103,7 +103,7 @@ footer::before, footer::after { content: ""; width: 18px; height: 3px; backgroun
   /* 문장(.s)마다 새 줄에서 시작하고, 두 줄이 되면 길이를 고르게. 갈라지면 어색한 말은 HTML 에서 &nbsp; 로 묶음 */
   .s { display: block; }
   p, dd, li span, .s { text-wrap: balance; }
-  h1 { font-size: 9.6vw; }
+  h1 { font-size: 9.4vw; }
   #hairList button { padding: 0 12px; } /* 네 개가 한 줄에 */
   #moveList { display: grid; grid-template-columns: repeat(3, 1fr); }
   .open { grid-template: "menu" auto "show" auto "title" 1fr "context" 1.25fr / minmax(0, 1fr); gap: 16px; padding-bottom: 24px; } /* 첫 화면을 꽉 채우고(min-height 100svh) 글은 링 아래 남은 자리 가운데쯤 */
