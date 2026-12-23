@@ -122,10 +122,17 @@ $('figure').src = figureURL(fighter());
 if (roomItems) {
   const of = (kind) => roomItems.filter((it) => it.kind === kind);
   const decor = { theme: of('theme')[0], cabinet: of('cabinet')[0], bag: of('bag')[0], furniture: of('furniture') };
-  const arts = () => decorArtsOf(decor, roomItems);
+  // 배치: 침대는 왼쪽 벽을 따라, 소파는 진열장 밑, 덤벨은 창 밑에 붙이고 가운데 매트는 샌드백 자리로 (dir 3 = 머리가 안쪽)
+  const SPOTS = {
+    cabinet: { x: 68, floor: 0, dir: 0 }, bag: { x: 76, floor: 172, dir: 0 },
+    'furniture-bed': { x: 8, floor: 136, dir: 3 }, 'furniture-sofa': { x: 76, floor: 124, dir: 0 },
+    'furniture-weights': { x: 180, floor: 124, dir: 0 }, 'furniture-rower': { x: 28, floor: 188, dir: 0 },
+  };
+  const SHELF = [null, 'gold', null, 'silver', null, 'bronze'].map((tier) => tier && { kind: 'cup', tier, real: true });
+  const arts = () => decorArtsOf(decor, roomItems, {}, SPOTS);
   const stage = $('stage');
   stage.insertAdjacentHTML('beforeend', roomHits());
-  whenSeen(stage, () => { room ||= mountRoom($('roomCv'), { who: fighter(), decor: arts(), shelf: Array(6).fill(null), combo: null }); });
+  whenSeen(stage, () => { room ||= mountRoom($('roomCv'), { who: fighter(), decor: arts(), shelf: SHELF, combo: null }); });
   placeHits(stage, arts());
   bindHits(stage, { arts, tap: (kind, b) => (kind === 'bag' ? room?.punch() : kind === 'char' ? room?.shadow() : room?.poke(b.dataset.furniture)) });
   choices($('themeList'), of('theme').map((it) => [it.id, it.name]), (v) => v === decor.theme.id, (v) => { decor.theme = of('theme').find((it) => it.id === v); room?.set({ decor: arts() }); });

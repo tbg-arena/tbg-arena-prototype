@@ -102,16 +102,17 @@ const FRONT = {
   F: { cx: 27, head: [0, 40], eye: 36, eyes: [-2, -1, 1, 2], chin: 48, body: [50, 87], leg: [7, 118, 16, 24], boot: [0, 142, 25, 21] },
 };
 export function sitFrontPose(front, female, kit, breath = 0) {
-  const out = blank(SIT_FRONT.w, SIT_FRONT.h), m = FRONT[female ? 'F' : 'M'], K = 0.34, { ox, oy } = SIT_FRONT, top = oy - 13 + breath, dark = (c) => c.map((n) => Math.round(n * 0.72));
+  const out = blank(SIT_FRONT.w, SIT_FRONT.h), m = FRONT[female ? 'F' : 'M'], K = 0.34, HK = 0.28, { ox, oy } = SIT_FRONT, top = oy - 13 + breath, dark = (c) => c.map((n) => Math.round(n * 0.72));
   const tone = ([r, g, b]) => (r > 150 && g > 60 && r - b > 70 && (g < r * 0.6 || b >= 90 && g < r * 0.85) ? rgb(r + g > 370 ? SKIN : SKIN_MID) : [r, g, b]); // 피부를 방 캐릭터와 같은 색으로 (금발은 파랑이 적어서 빠짐)
   const src = (x, y) => { const i = (y * front.w + x) * 4; return x >= 0 && y >= 0 && x < front.w && y < front.h && front.data[i + 3] > 127 ? tone([front.data[i], front.data[i + 1], front.data[i + 2]]) : null; };
+  // HK = 머리만 더 줄임 (몸과 같은 비율이면 어깨가 좁게 앉은 자세라 머리가 커 보임)
   // 줄이기: 칸 하나 = 그 자리에서 가장 많은 색 (평균 내면 흐려짐). 반 넘게 비었으면 빈칸
-  const pick = (x0, y0) => {
+  const pick = (x0, y0, k = K) => {
     const seen = new Map(); let empty = 0, n = 0;
-    for (let y = Math.round(y0); y < y0 + 1 / K; y++) for (let x = Math.round(x0); x < x0 + 1 / K; x++) { n++; const c = src(x, y); if (!c) { empty++; continue; } const key = c.map((v) => v >> 4).join(), e = seen.get(key) || [0, c]; e[0]++; seen.set(key, e); }
+    for (let y = Math.round(y0); y < y0 + 1 / k; y++) for (let x = Math.round(x0); x < x0 + 1 / k; x++) { n++; const c = src(x, y); if (!c) { empty++; continue; } const key = c.map((v) => v >> 4).join(), e = seen.get(key) || [0, c]; e[0]++; seen.set(key, e); }
     return empty * 2 > n ? null : [...seen.values()].sort((a, b) => b[0] - a[0])[0][1];
   };
-  const shrink = ([x, y, w, h], dx, dy) => { for (let j = 0; j < h * K; j++) for (let i = 0; i < w * K; i++) { const c = pick(x + i / K, y + j / K); if (c) put(out, dx + i, dy + j, c); } };
+  const shrink = ([x, y, w, h], dx, dy, k = K) => { for (let j = 0; j < Math.round(h * k); j++) for (let i = 0; i < w * k; i++) { const c = pick(x + i / k, y + j / k, k); if (c) put(out, dx + i, dy + j, c); } };
   const skin = rgb(SKIN), mid = rgb(SKIN_MID), trunks = rgb(kit.trunks);
   // 다리: 화면 오른쪽(먼 쪽 아님, 나란히) 먼저. 허벅지 = 엉덩이에서 왼쪽 아래로, 앞 1/3 은 맨살
   for (const hx of [1, -6]) {
@@ -131,15 +132,15 @@ export function sitFrontPose(front, female, kit, breath = 0) {
   if (kit.top && kit.print) for (let i = -2; i < 2; i++) for (let j = 0; j < 2; j++) put(out, ox + i, top + 3 + j, rgb(kit.print)); // 가슴 프린트
   // 목 · 턱 · 머리
   for (let i = -2; i < 2; i++) for (let j = 0; j < 2; j++) put(out, ox + i, top - 3 + j, mid);
-  const headTop = top - 2 - Math.round(m.chin * K);
-  shrink([0, m.head[0], front.w, m.head[1] - m.head[0]], ox - Math.round(m.cx * K), headTop);
-  for (let y = Math.round(m.head[1] * K); y < Math.round(m.chin * K); y++) { const w = y < Math.round(m.chin * K) - 1 ? 3 : 2; for (let i = -w; i < w; i++) put(out, ox + i, headTop + y, i === w - 1 ? mid : skin); }
+  const headTop = top - 2 - Math.round(m.chin * HK);
+  shrink([0, m.head[0], front.w, m.head[1] - m.head[0]], ox - Math.round(m.cx * HK), headTop, HK);
+  for (let y = Math.round(m.head[1] * HK); y < Math.round(m.chin * HK); y++) { const w = y < Math.round(m.chin * HK) - 1 ? 3 : 2; for (let i = -w; i < w; i++) put(out, ox + i, headTop + y, i === w - 1 ? mid : skin); }
   if (kit.hair === 'long') { // 어깨 아래로 내려온 긴 머리: 머리카락 색만 골라 이어 그림
     const hair = src(m.cx, m.head[1] - 20);
-    for (let j = Math.round(m.head[1] * K); j < 26; j++) for (let i = 0; i < front.w * K; i++) { const c = pick(i / K, j / K); if (hair && c && c.every((v, n) => Math.abs(v - hair[n]) < 24)) put(out, ox - Math.round(m.cx * K) + i, headTop + j, c); }
+    for (let j = Math.round(m.head[1] * HK); j < 26; j++) for (let i = 0; i < front.w * HK; i++) { const c = pick(i / HK, j / HK, HK); if (hair && c && c.every((v, n) => Math.abs(v - hair[n]) < 24)) put(out, ox - Math.round(m.cx * HK) + i, headTop + j, c); }
   }
   // 눈: 줄이면 한쪽이 사라지기도 해서 다시 찍되, 원본 눈매 그대로 — 가로로 긴 일자 눈 (점으로 찍으면 동그란 눈이 되어 표정이 달라짐)
-  const eyeY = headTop + Math.round(m.eye * K);
+  const eyeY = headTop + Math.round(m.eye * HK);
   for (let i = -3; i < 3; i++) put(out, ox + i, eyeY, m.eyes.includes(i) ? rgb('#181526') : skin);
   // 팔: 어깨에서 내려 손을 허벅지 위에
   const sleeve = kit.top && kit.topKind === 'tee' ? rgb(kit.top) : null, sy = top + 1;
