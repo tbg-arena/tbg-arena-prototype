@@ -98,6 +98,11 @@ footer { margin-top: -1px; background: var(--wall); padding: 0 var(--pad) 36px; 
 footer::before, footer::after { content: ""; width: 18px; height: 3px; background: currentColor; }
 
 @media (max-width: 820px) {
+  /* 문장(.s)마다 새 줄에서 시작하고, 두 줄이 되면 길이를 고르게. 갈라지면 어색한 말은 HTML 에서 &nbsp; 로 묶음 */
+  .s { display: block; }
+  p, dd, li span, .s { text-wrap: balance; }
+  h1 { font-size: 9.6vw; }
+  #hairList button { padding: 0 12px; } /* 네 개가 한 줄에 */
   .open { grid-template: "menu" auto "show" auto "title" auto "context" auto "go" auto / minmax(0, 1fr); gap: 16px; min-height: 0; padding-bottom: 48px; }
   .show { gap: 2px; }
   .open .window { margin: 0 calc(var(--pad) * -1); box-shadow: none; }

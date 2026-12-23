@@ -45,6 +45,9 @@ const stop = (a) => { a.running = false; clearTimeout(a.demoTimer); };
 const run = (a, auto) => { if (a.running) return; a.running = true; a.last = performance.now(); requestAnimationFrame((t) => a.loop(t)); if (auto) a.demoTick(); };
 const whenSeen = (el, seen, gone) => new IntersectionObserver((es) => (es.at(-1).isIntersecting ? seen() : gone?.()), { rootMargin: '120px' }).observe(el);
 
+// 문장마다 .s 로 감싸 넣음 (휴대폰에서 문장이 새 줄에서 시작하게, css .s)
+const say = (el, text) => el.replaceChildren(...text.split(/(?<=\.) /).flatMap((s) => { const e = document.createElement('span'); e.className = 's'; e.textContent = s; return [e, ' ']; }));
+
 // ── 첫 화면: 자동 스파링. 동작 줄이기 설정이면 멈춘 채로 시작
 {
   const ring = new Arena($('fight'), fighter(), rival(), { demo: true });
@@ -63,13 +66,13 @@ const MOVES = [
   ['hook', '훅', 'hook', '팔을 굽혀 옆에서. KO로 이어지기 쉬워요.'],
   ['uppercut', '어퍼컷', 'uppercut', '아래에서 위로. 가장 세지만 빗나가기 쉬워요.'],
   ['liver', '리버샷', 'body', '몸통을 쳐서 상대의 체력을 깎아요.'],
-  ['slip', '슬립', 'defense', '상대 펀치를 흘려보내요. 디펜스 숙련이 높을수록 덜 맞아요.'],
+  ['slip', '슬립', 'defense', '상대 펀치를 흘려보내요. 디펜스 숙련이 높을수록 덜\u00a0맞아요.'],
 ];
 let tryRing = null, tried = 'jab';
 function hit(move) {
   tried = move;
-  const [, , cat, say] = MOVES.find((m) => m[0] === move);
-  $('moveSay').textContent = say;
+  const [, , cat, text] = MOVES.find((m) => m[0] === move);
+  say($('moveSay'), text);
   if (!tryRing) return;
   const [a, b] = tryRing.fighters, act = cat === 'defense' ? { att: b.id, cat: 'jab', name: '', move: 'jab', dodge: move } : { att: a.id, cat, name: '', move };
   tryRing.play({ type: cat === 'defense' ? 'miss' : 'strike', act, pos: 'stand', top: null });
@@ -80,7 +83,7 @@ function mountTry() {
   tryRing.demo = true; // 소리 없이
 }
 choices($('moveList'), MOVES, (v) => v === tried, hit);
-$('moveSay').textContent = MOVES[0][3];
+say($('moveSay'), MOVES[0][3]);
 mountTry();
 whenSeen($('try'), () => run(tryRing), () => stop(tryRing));
 
@@ -95,8 +98,8 @@ const did = new Set(['attend']);
 function paintDay() {
   const up = Object.fromEntries(STATS.map(([k]) => [k, DAY.reduce((s, [id, , g]) => s + (did.has(id) ? g[k] || 0 : 0), 0)]));
   $('stats').innerHTML = STATS.map(([k, label, v]) => `<div><dt>${label}</dt><dd>${Math.floor(v + up[k])}</dd><dd class="up">${up[k] ? `+${up[k]}` : ''}</dd></div>`).join('');
-  const say = DAY.filter(([id]) => did.has(id)).map((d) => d[3]);
-  $('daySay').textContent = say.length ? say.join(' ') : '아무것도 안 한 날엔 그대로예요.';
+  const lines = DAY.filter(([id]) => did.has(id)).map((d) => d[3]);
+  say($('daySay'), lines.join(' ') || '아무것도 안 한 날엔 그대로예요.');
 }
 choices($('dayList'), DAY, (v) => did.has(v), (v) => { if (!did.delete(v)) did.add(v); paintDay(); });
 paintDay();
