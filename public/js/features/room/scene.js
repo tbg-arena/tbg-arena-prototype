@@ -1,5 +1,6 @@
 // 마이룸 방 그림: 배경 테마(art.js renderRoom) 위에 장식장(renderCabinet) · 진열장 트로피 · 샌드백 · 경기 캐릭터를 정수 좌표로 겹쳐 그리고 움직인다
-//   꾸미기 = { theme, cabinet, bag: 상품 art, furniture: [놓인 가구 art] } (서버 lib/room/items.js) — 어떤 조합이든 LAYOUT 좌표는 같다
+//   꾸미기 = { theme, cabinet, bag: 상품 art, furniture: [놓인 가구 art], neon: [벽에 건 네온사인 art] } (서버 lib/room/items.js) — 어떤 조합이든 LAYOUT 좌표는 같다
+//   네온사인은 은은하게 켜져 있다가 가끔 지직 깜빡이고, 누르면 깜빡 (동작 줄이기면 늘 켜짐)
 //   캐릭터 = 경기 화면과 같은 히트맨 시트(public/img/hitman/sheet.png)를 회원 장비대로 꾸민 것 (hitman.js customize · kitFromLook)
 //     서기 6칸으로 숨쉬기 / 샌드백을 누르면 방 주인의 필살기 콤보(없으면 원투) — 펀치마다 주먹이 가장 멀리 뻗는 칸에서 샌드백이 맞아 흔들린다
 //     캐릭터를 누르면 섀도우 — SHADOW 순서대로 시트 줄(걷기 스텝 · 잽 · 막기 · 대시)을 제자리에서 이어 탄다
@@ -7,7 +8,7 @@
 //       / 침대 = 시트 서기 칸의 머리를 왼쪽으로 눕힘
 //     시트가 없으면(라이선스 때문에 git 에 없음 — 받은 사람만 넣음) 옛 도트 캐릭터(sprite.js)로 그린다 (경기 화면과 같은 규칙)
 //   동작 줄이기 설정이면 숨쉬기 · 흔들림 없이 정지 그림, 샌드백 · 캐릭터를 누르면 뻗은 잽 한 장만 잠깐
-import { RW, RH, LAYOUT, floorPath, renderRoom, renderCabinet, renderStand, renderTrophy, renderBag, renderFurniture, BAG_SWING,
+import { RW, RH, LAYOUT, floorPath, renderRoom, renderCabinet, renderStand, renderTrophy, renderBag, renderFurniture, renderNeon, NEON_BOX, BAG_SWING,
   FURNITURE_STYLES, CABINET_ORIGIN, CABINET_TOP, BAG_X, BAG_TOP, actSpot, paintOrder, spotBox, footOf, fitSpot, isFree, nearestSpot, arrange } from './art.js';
 import { drawSprite, lookOf, SIDE, SW, SH, OX, OY } from '../../arena/sprite.js';
 import { customize, kitFromLook } from '../../arena/hitman.js';
@@ -20,15 +21,18 @@ export { RW, RH, LAYOUT, FURNITURE_STYLES, CABINET_ORIGIN, BAG_X, spotBox, footO
 
 // 서버 방 정보의 decor({ 종류: { id, name, art, pos } | [ … ] })에서 방에 그릴 것만
 //   tryIds = 미리 바꿔 보는 { 종류: 상품 id } (가구는 더해서 보여 줌) · spots = 화면에서 옮긴 자리 { 가구 id | 'bag' | 'cabinet': pos } (저장된 자리보다 먼저)
-//   → { theme, cabinet, bag: art, furniture: [{ ...art, id, name, pos }], spots: { bag, cabinet } } — 자리는 모두 정해진 값 (art.js arrange)
+//   → { theme, cabinet, bag: art, furniture · neon: [{ ...art, id, name, pos }], spots: { bag, cabinet } } — 자리는 모두 정해진 값 (art.js arrange)
 export function decorArtsOf(decor, items, tryIds = {}, spots = {}) {
   const tried = (kind) => tryIds[kind] && items.find((it) => it.id === tryIds[kind]);
-  const extra = tried('furniture'), all = [...decor.furniture, ...(extra && !decor.furniture.some((x) => x.id === extra.id) ? [extra] : [])];
+  const withTry = (kind) => { const extra = tried(kind), have = decor[kind] || []; return [...have, ...(extra && !have.some((x) => x.id === extra.id) ? [extra] : [])]; }; // 바꿔 보는 것은 더해서
+  const all = withTry('furniture'), neons = withTry('neon');
   const list = all.filter((x, i) => FURNITURE_STYLES.includes(x.art?.style) && all.findIndex((y) => y.art?.style === x.art.style) === i);
-  const at = arrange({ bag: spots.bag || decor.bag.pos, cabinet: spots.cabinet || decor.cabinet.pos, list: list.map((x) => ({ style: x.art.style, pos: spots[x.id] || x.pos })) });
+  const at = arrange({ bag: spots.bag || decor.bag.pos, cabinet: spots.cabinet || decor.cabinet.pos, list: list.map((x) => ({ style: x.art.style, pos: spots[x.id] || x.pos })),
+    neons: neons.map((x) => spots[x.id] || x.pos || null) });
   return {
     ...Object.fromEntries(['theme', 'cabinet', 'bag'].map((k) => [k, tried(k)?.art || decor[k].art])),
     furniture: list.map((x, i) => ({ ...x.art, id: x.id, name: x.name, pos: at.list[i] })),
+    neon: neons.map((x, i) => ({ ...x.art, id: x.id, name: x.name, pos: at.neons[i] })),
     spots: { bag: at.bag, cabinet: at.cabinet },
   };
 }
@@ -58,6 +62,9 @@ export const bagCanvas = (art, swing = 0) => cached(`b|${swing}|${JSON.stringify
   c.ax = r.ax; c.ay = r.ay; c.left = leftEdge(c);
   return c;
 });
+// 네온사인 (lit: 1 켜짐 · NEON_DIM 깜빡이는 중 · 0 꺼짐)
+const NEON_DIM = 0.35;
+export const neonCanvas = (art, lit = 1) => cached(`n|${lit}|${JSON.stringify(art)}`, () => toCanvas(renderNeon(artOr(art), lit)));
 export const furnitureCanvas = (art, poke = 0, dir = 0, layer = 'all') => cached(`f|${layer}|${dir}|${poke}|${JSON.stringify(art)}`, () => toCanvas(renderFurniture(artOr(art), poke, dir, layer)));
 // 목록 썸네일: 그림을 scale 배로 키운 data URL
 export function thumbURL(cv, scale = 2) {
@@ -273,6 +280,7 @@ export function mountRoom(canvas, s) {
     g.drawImage(themeCanvas(s.decor.theme), 0, 0);
     if (s.edit) drawGrid();
     const cab = cabinetCanvas(s.decor.cabinet), cx = s.decor.spots.cabinet.x, ox = cx - CABINET_ORIGIN.x, oy = CABINET_TOP - CABINET_ORIGIN.y;
+    (s.decor.neon || []).forEach((n, i) => drawNeon(n, i, now)); // 벽에 건 네온 (장식장과는 안 겹침)
     if (s.decor.theme?.style === 'roof') { const st = standCanvas(); g.drawImage(st, cx - st.ox, st.top); } // 옥상은 걸 벽이 없음
     g.drawImage(cab, cx, CABINET_TOP);
     s.shelf.forEach((t, i) => {
@@ -283,6 +291,25 @@ export function mountRoom(canvas, s) {
     });
     roomOrder([{ style: 'bag', pos: s.decor.spots.bag }, ...s.decor.furniture]).forEach((x) => (x.style === 'bag' ? drawBag(now) : drawFurniture(x, now)));
   }
+  // 네온 깜빡임: 네온마다 몇 초에 한 번 지직(꺼짐 · 켜짐 · 흐림), 누른 네온은 바로 깜빡. 칸(NEON_BOX) 가운데에 그림
+  const FLICKER = [0, 1, NEON_DIM, 1, 0, NEON_DIM, 1], FLICK_MS = 70, flickAt = new Map();
+  function neonLit(n, i, now) {
+    if (still()) return 1;
+    const tap = flickAt.get(n.id), step = (t) => FLICKER[Math.floor(t / FLICK_MS)] ?? 1;
+    if (tap >= 0 && now - tap < FLICKER.length * FLICK_MS) return step(now - tap);
+    const t = neonT(i, now);
+    return t < FLICKER.length * FLICK_MS ? step(t) : 1;
+  }
+  const neonPeriod = (i) => 5200 + i * 1900, neonT = (i, now) => (now - t0 + i * 2300) % neonPeriod(i); // 네온마다 다른 때에
+  // 깜빡이는 중이거나 곧 깜빡임 → 그림을 자주 (깜빡임 칸을 놓치지 않게)
+  const neonBusy = (now) => !still() && (s.decor.neon || []).some((n, i) => {
+    const len = FLICKER.length * FLICK_MS, tap = flickAt.get(n.id), t = neonT(i, now);
+    return (tap >= 0 && now - tap < len + 70) || t < len + 70 || t > neonPeriod(i) - 130;
+  });
+  function drawNeon(n, i, now) {
+    const c = neonCanvas(n, neonLit(n, i, now));
+    g.drawImage(c, n.pos.x + Math.floor((NEON_BOX.w - c.width) / 2), n.pos.floor + Math.floor((NEON_BOX.h - c.height) / 2));
+  }
   // 배치 모드: 바닥 격자 + 고른 것이 차지하는 바닥 (빨강 = 못 놓는 자리)
   function drawGrid() {
     g.save();
@@ -291,7 +318,7 @@ export function mountRoom(canvas, s) {
     for (let y = 120; y < RH; y += 12) g.fillRect(0, y, RW, 1);
     for (let y = 112; y < RH; y++) for (let u = 41; u < RW + 130; u += 20) g.fillRect(Math.round(u - (y - 112) * 1.5), y, 1, 1); // 깊이 방향 = 벽 밑선 각도
     const { sel, bad } = s.edit;
-    if (sel && sel.style !== 'cabinet') { const f = footOf(sel.style, sel.pos); g.fillStyle = bad ? 'rgba(181,29,56,.75)' : 'rgba(250,239,230,.4)'; for (let y = f.y; y < f.y + f.h; y++) g.fillRect(Math.round(f.u - (y - 111) * 1.5), y, f.w, 1); }
+    if (sel && sel.style !== 'cabinet' && sel.style !== 'neon') { const f = footOf(sel.style, sel.pos); g.fillStyle = bad ? 'rgba(181,29,56,.75)' : 'rgba(250,239,230,.4)'; for (let y = f.y; y < f.y + f.h; y++) g.fillRect(Math.round(f.u - (y - 111) * 1.5), y, f.w, 1); }
     g.restore();
   }
   // 샌드백(천장에서 내려온 체인) + 그 앞 캐릭터
@@ -359,7 +386,7 @@ export function mountRoom(canvas, s) {
     if (dead || !canvas.isConnected) return;
     draw();
     const now = performance.now();
-    timer = setTimeout(loop, (punchAt >= 0 && now - punchAt < hits.dur + 600) || shadowing(now) || poking(now) || posed(now) ? 35 : 125);
+    timer = setTimeout(loop, (punchAt >= 0 && now - punchAt < hits.dur + 600) || shadowing(now) || poking(now) || posed(now) || neonBusy(now) ? 35 : 125);
   }
   draw();
   timer = setTimeout(loop, 125);
@@ -400,6 +427,13 @@ export function mountRoom(canvas, s) {
       clearTimeout(timer); loop();
       return true;
     },
+    // 네온 누름: 그 네온만 지직 깜빡 (id = 네온 상품 id)
+    flick(id) {
+      if (still() || !(s.decor.neon || []).some((n) => n.id === id)) return false;
+      flickAt.set(id, performance.now());
+      clearTimeout(timer); loop();
+      return true;
+    },
     destroy() { dead = true; clearTimeout(timer); },
   };
 }
@@ -408,6 +442,7 @@ export function mountRoom(canvas, s) {
 export const THEME_THUMB = { x: 150, y: 14, w: 84, h: 76 }; // 창 · 네온 · 스카이라인 · 문장이 보이는 뒷벽 오른쪽 (디자이너 제안)
 export function decorCanvas(kind, art) {
   if (kind === 'cabinet') return cabinetCanvas(art);
+  if (kind === 'neon') return neonCanvas(art, 1);
   if (kind === 'bag') return bagCanvas(art, 0);
   if (kind === 'furniture') return furnitureCanvas(art);
   return cached(`tt|${JSON.stringify(art)}`, () => {

@@ -608,11 +608,130 @@ export function renderFurniture(art = DEFAULT_FURNITURE, poke = 0, dir = 0, laye
   return { w, h, data: img.data };
 }
 
+// ── 네온사인: 뒷벽에 거는 꾸미기 (여러 개 — 자리는 NEON_BOX 칸, 그림은 칸 가운데)
+//   art: { shape: NEON_SHAPES 하나, color: 관 색, color2?: 두 번째 색 (모양의 'o' 칸) }
+//   lit: 1 켜짐 · 0~1 사이 = 깜빡이며 흐려짐 · 0 꺼짐 (회색 유리관만)
+//   그리는 법: 가운데 1점 선(흰빛 심) → 그 둘레 1점(관 색) → 바깥 3점 번짐(반투명, 벽 위에 겹침)
+export const NEON_BOX = { w: 48, h: 24 };
+// 모양 = 가운데 선 격자 ('#' 관 색 · 'o' 두 번째 색). scale 2 = 두 배로 키운 선 (선 굵기는 그대로 1점)
+const NEON_FONT = {
+  K: ['#...#', '#..#.', '#.#..', '##...', '#.#..', '#..#.', '#...#'],
+  O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+  F: ['#####', '#....', '#....', '####.', '#....', '#....', '#....'],
+  I: ['###', '.#.', '.#.', '.#.', '.#.', '.#.', '###'],
+  G: ['.###.', '#...#', '#....', '#..##', '#...#', '#...#', '.###.'],
+  H: ['#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
+  T: ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
+  B: ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.'],
+};
+const neonText = (word, gap) => NEON_FONT.K.map((_, y) => [...word].map((ch) => NEON_FONT[ch][y]).join('.'.repeat(gap)));
+const NEON = {
+  ko: { scale: 2, rows: neonText('KO', 2) },
+  fight: { scale: 1, rows: neonText('FIGHT', 3) },
+  tbg: { scale: 2, rows: neonText('TBG', 2) },
+  glove: { scale: 1, rows: [
+    '....########....',
+    '..##........##..',
+    '.#............#.',
+    '#..............#',
+    '#..............#',
+    '#..............#',
+    '##.............#',
+    '#.#............#',
+    '#..#...........#',
+    '.#..#.........#.',
+    '..#..#........#.',
+    '...#..########..',
+    '....#.......#...',
+    '....#########...',
+    '....#.o.o.o.#...',
+    '....#########...',
+  ] },
+  bolt: { scale: 1, rows: [
+    '......#####.',
+    '.....#....#.',
+    '....#....#..',
+    '...#....#...',
+    '..#....#####',
+    '.#.........#',
+    '#####.....#.',
+    '....#....#..',
+    '...#....#...',
+    '...#...#....',
+    '..#...#.....',
+    '..#..#......',
+    '..#.#.......',
+    '..##........',
+  ] },
+  heart: { scale: 2, rows: [
+    '.##...##.',
+    '#..#.#..#',
+    '#...#...#',
+    '#.......#',
+    '.#.....#.',
+    '..#...#..',
+    '...#.#...',
+    '....#....',
+  ] },
+  crown: { scale: 1, rows: [
+    '....o.........o.........o....',
+    '...#.#.......#.#.......#.#...',
+    '...#..#.....#...#.....#..#...',
+    '...#...#...#.....#...#...#...',
+    '...#....#.#.......#.#....#...',
+    '...#.....#.........#.....#...',
+    '...#.....................#...',
+    '...#.....................#...',
+    '...###########o###########...',
+    '...#.....................#...',
+    '...#######################...',
+  ] },
+};
+export const NEON_SHAPES = Object.keys(NEON);
+const DEFAULT_NEON = { shape: 'ko', color: '#ff3b5c' };
+// 가운데 선 칸들 [[x, y, 색 번호 0|1]] — scale 2 는 칸을 두 배 자리에 찍고, 이웃한 칸 사이(가로 · 세로 · 대각)를 한 점으로 이음
+function neonCore({ rows, scale }) {
+  const cells = [];
+  rows.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') cells.push([x, y, c === 'o' ? 1 : 0]); }));
+  if (scale === 1) return cells;
+  const at = new Map(cells.map(([x, y, c]) => [`${x},${y}`, c])), out = new Map();
+  for (const [x, y, c] of cells) {
+    out.set(`${x * 2},${y * 2}`, c);
+    for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) if (at.has(`${x + dx},${y + dy}`)) out.set(`${x * 2 + dx},${y * 2 + dy}`, c);
+  }
+  return [...out].map(([k, c]) => [...k.split(',').map(Number), c]);
+}
+const mixRgb = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+export function renderNeon(art = DEFAULT_NEON, lit = 1) {
+  const glyph = NEON[art.shape] || NEON.ko, core = neonCore(glyph), PAD = 4;
+  const cw = Math.max(...core.map(([x]) => x)) + 1, ch = Math.max(...core.map(([, y]) => y)) + 1, w = cw + PAD * 2, h = ch + PAD * 2;
+  const data = new Uint8ClampedArray(w * h * 4);
+  const tone = [rgb(art.color || DEFAULT_NEON.color), rgb(art.color2 || art.color || DEFAULT_NEON.color)];
+  // 칸마다 가장 가까운 심까지 거리(체스판 거리)와 그 심의 색 번호
+  const dist = new Int8Array(w * h).fill(99), col = new Uint8Array(w * h);
+  for (const [x, y, c] of core) for (let dy = -PAD; dy <= PAD; dy++) for (let dx = -PAD; dx <= PAD; dx++) {
+    const i = (y + PAD + dy) * w + x + PAD + dx, d = Math.max(Math.abs(dx), Math.abs(dy));
+    if (d < dist[i]) { dist[i] = d; col[i] = c; }
+  }
+  const glass = [74, 79, 83], k = Math.max(0, Math.min(1, lit));
+  for (let i = 0; i < w * h; i++) {
+    const d = dist[i], c = tone[col[i]];
+    let px = null, a = 0;
+    if (d === 0) { px = mixRgb(mixRgb(glass, c, 0.35), mixRgb(c, [255, 255, 255], 0.72), k); a = 255; }      // 흰빛 심
+    else if (d === 1) { px = mixRgb(mixRgb(glass, c, 0.15).map((v) => v - 22), c, k); a = 255; }             // 관
+    else if (d <= PAD) { px = c; a = Math.round([0, 0, 0.42, 0.2, 0.08][d] * 255 * k); }                      // 번짐
+    if (px && a) data.set([...px, a], i * 4);
+  }
+  return { w, h, data };
+}
+
 // ── 자리: 방에 놓는 것은 모두 { x 앞면 왼쪽 끝, floor 앞면 바닥 줄, dir 방향 0~3 }
 //   'bag' = 샌드백 + 그 왼쪽에 서는 캐릭터가 한 덩어리 (dir 없음) · 'cabinet' = 뒷벽에 걸려 x 만 옮김
 export const BAG_X = 72, BAG_TOP = 67;   // 덩어리 왼쪽 끝 → 샌드백 매단 점 x, 바닥 줄 → 매단 점 높이
 export const CABINET_TOP = 26;
-const DEFAULT_SPOT = { bag: { x: 116, floor: 152, dir: 0 }, cabinet: { x: 56, floor: 0, dir: 0 } };
+// neon = 뒷벽에 거는 네온사인: x 왼쪽 끝 · floor 자리에 벽에서의 위쪽 끝 줄 (바닥이 아니라 벽 높이 — 상하좌우로 옮김)
+const DEFAULT_SPOT = { bag: { x: 116, floor: 152, dir: 0 }, cabinet: { x: 56, floor: 0, dir: 0 }, neon: { x: 132, floor: 56, dir: 0 } };
+const onWall = (style) => style === 'cabinet' || style === 'neon'; // 벽에 걸린 것끼리만 겹침을 따짐 (바닥 가구와는 상관없음)
 export const defaultSpot = (style) => ({ dir: 0, ...(DEFAULT_SPOT[style] || FURNITURE[style].at) });
 // 바닥에서 차지하는 폭 · 화면에서 바닥 깊이(줄 수)
 const floorSize = (style, dir) => {
@@ -623,6 +742,7 @@ const floorSize = (style, dir) => {
 // 그림이 차지하는 칸
 export function spotBox(style, pos) {
   if (style === 'cabinet') return { x: pos.x, y: CABINET_TOP, w: CABINET_BOUNDS.w, h: CABINET_BOUNDS.h };
+  if (style === 'neon') return { x: pos.x, y: pos.floor, w: NEON_BOX.w, h: NEON_BOX.h };
   if (style === 'bag') return { x: pos.x, y: pos.floor - BAG_TOP, w: 84, h: BAG_TOP };
   const [W, D, H] = turnedSize(FURNITURE[style].size, pos.dir), w = W + Math.round(D * DX) + 2, h = H + Math.round(D * DY) + 2;
   return { x: pos.x - 1, y: pos.floor + 1 - h, w, h };
@@ -653,30 +773,34 @@ const within = (v, lo, hi) => clamp(Math.round(v / 4) * 4, Math.ceil(lo / 4) * 4
 export function fitSpot(style, pos) {
   const dir = pos.dir || 0;
   if (style === 'cabinet') return { x: within(pos.x, G.B + 3, G.R - 3 - CABINET_BOUNDS.w), floor: 0, dir: 0 };
+  if (style === 'neon') return { x: within(pos.x, G.B + 2, G.R - 2 - NEON_BOX.w), floor: within(pos.floor, G.T + 6, G.W - 8 - NEON_BOX.h), dir: 0 }; // 몰딩 아래 · 걸레받이 위
   const [w, d] = floorSize(style, dir), floor = within(pos.floor, G.W + d, G.F - 2);
   const right = Math.min(rightAt(floor), rightAt(floor - d) - d * 1.5); // 앞 · 뒤 오른쪽 모서리 모두 바닥 안
   return { x: within(pos.x, leftAt(floor) + 1, right - 2 - w), floor, dir };
 }
-// others = [{ style, pos }] 와 바닥 칸이 겹치지 않는지 (벽에 걸린 장식장은 상관없음)
+// others = [{ style, pos }] 와 겹치지 않는지 — 바닥 가구는 바닥 칸끼리, 벽에 걸린 것(장식장 · 네온)은 벽 칸끼리 (2점 띄움)
 export function isFree(style, pos, others) {
-  if (style === 'cabinet') return true;
+  if (onWall(style)) {
+    const a = spotBox(style, pos);
+    return others.every((o) => { if (!onWall(o.style)) return true; const b = spotBox(o.style, o.pos); return a.x >= b.x + b.w + 2 || b.x >= a.x + a.w + 2 || a.y >= b.y + b.h + 2 || b.y >= a.y + a.h + 2; });
+  }
   const a = footOf(style, pos);
-  return others.every((o) => { if (o.style === 'cabinet') return true; const b = footOf(o.style, o.pos); return a.u >= b.u + b.w || b.u >= a.u + a.w || a.y >= b.y + b.h || b.y >= a.y + a.h; });
+  return others.every((o) => { if (onWall(o.style)) return true; const b = footOf(o.style, o.pos); return a.u >= b.u + b.w || b.u >= a.u + a.w || a.y >= b.y + b.h || b.y >= a.y + a.h; });
 }
 // pos 에서 가장 가까운 빈자리 (없으면 null)
 export function nearestSpot(style, pos, others) {
   const here = fitSpot(style, pos);
   if (isFree(style, here, others)) return here;
   let best = null, min = Infinity;
-  for (let floor = G.W; floor <= G.F; floor += 4) for (let x = 4; x < G.R; x += 4) {
+  for (let floor = style === 'neon' ? G.T : G.W; floor <= (style === 'neon' ? G.W : G.F); floor += 4) for (let x = 4; x < G.R; x += 4) { // 네온은 벽 높이를 훑음
     const p = fitSpot(style, { x, floor, dir: pos.dir }), far = Math.abs(p.x - here.x) + Math.abs(p.floor - here.floor) * 1.5;
     if (far < min && isFree(style, p, others)) { best = p; min = far; }
   }
   return best;
 }
-// 방 전체 자리. bag · cabinet = 저장된 자리(없으면 null), list = [{ style, pos }] → 같은 순서의 자리들
-//   저장된 자리가 먼저, 아직 안 옮긴 가구는 기본 자리 — 막혀 있으면 가장 가까운 빈자리
-export function arrange({ bag, cabinet, list }) {
+// 방 전체 자리. bag · cabinet = 저장된 자리(없으면 null), list = [{ style, pos }] 바닥 가구 · neons = [pos | null] 네온 → 같은 순서의 자리들
+//   저장된 자리가 먼저, 아직 안 옮긴 가구는 기본 자리 — 막혀 있으면 가장 가까운 빈자리 (네온은 장식장 · 다른 네온을 피해 벽에서)
+export function arrange({ bag, cabinet, list, neons = [] }) {
   const fit = (style, pos) => fitSpot(style, pos || defaultSpot(style));
   const bagAt = fit('bag', bag), out = [], placed = [{ style: 'bag', pos: bagAt }];
   for (const saved of [true, false]) list.forEach((f, i) => {
@@ -684,5 +808,11 @@ export function arrange({ bag, cabinet, list }) {
     out[i] = nearestSpot(f.style, f.pos || defaultSpot(f.style), placed) || fit(f.style, f.pos);
     placed.push({ style: f.style, pos: out[i] });
   });
-  return { bag: bagAt, cabinet: fit('cabinet', cabinet), list: out };
+  const cabAt = fit('cabinet', cabinet), wall = [{ style: 'cabinet', pos: cabAt }], neonOut = [];
+  for (const saved of [true, false]) neons.forEach((p, i) => {
+    if (!!p !== saved) return;
+    neonOut[i] = nearestSpot('neon', p || defaultSpot('neon'), wall) || fit('neon', p);
+    wall.push({ style: 'neon', pos: neonOut[i] });
+  });
+  return { bag: bagAt, cabinet: cabAt, list: out, neons: neonOut };
 }

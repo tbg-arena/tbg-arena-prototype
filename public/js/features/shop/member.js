@@ -210,7 +210,7 @@ function mountPreview(ctx) {
   const by = new Map(room.trophies.map((tr) => [tr.id, tr]));
   ctx.scene = mountRoom(document.getElementById('shopRoomCv'), { who: wearer(ctx.member, shop, {}), decor: arts, shelf: room.shelf.map((id) => (id && by.get(id)) || null), combo: room.combo });
   placeHits(stage, arts);
-  bindHits(stage, { arts: () => arts, tap: (kind, b) => (kind === 'bag' ? ctx.scene.punch() : kind === 'char' ? ctx.scene.shadow() : ctx.scene.poke(b.dataset.furniture)) });
+  bindHits(stage, { arts: () => arts, tap: (kind, b) => (kind === 'bag' ? ctx.scene.punch() : kind === 'char' ? ctx.scene.shadow() : kind === 'neon' ? ctx.scene.flick(arts.neon[Number(b.dataset.neon)]?.id) : ctx.scene.poke(b.dataset.furniture)) });
 }
 
 const decorThumb = (it) => { const cv = decorCanvas(it.kind, it.art); return `<img src="${thumbURL(cv, 1)}" width="${cv.width}" height="${cv.height}" alt="" />`; };
@@ -279,6 +279,7 @@ function bindShop(ctx) {
     const it = ctx.room.items.find((x) => x.id === b.dataset.decorbuy);
     if (!await ask(`${it.name}을(를) ${it.price}코인에 살까요?`, { ok: '구매' })) return;
     const next = await api('POST', '/api/room/buy', { itemId: it.id });
-    delete decorTry[it.kind]; roomChanged(next); vibrate(40); toast(`${it.name} 구매! 마이룸에 바로 적용했어요.`);
+    delete decorTry[it.kind]; roomChanged(next); vibrate(40);
+    toast(next.full ? `${it.name} 구매! 벽이 꽉 차서 아직 걸지는 않았어요. 마이룸 「배치」에서 하나를 떼고 걸어 주세요.` : `${it.name} 구매! 마이룸에 바로 적용했어요.`); // full = 네온 3개가 이미 걸려 있음
   }); }));
 }

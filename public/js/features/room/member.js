@@ -97,6 +97,7 @@ function bindStage(ctx) {
       if (kind === 'bag') ctx.scene.punch((i, n) => { const last = i === n - 1 && n > 1; SFX.play(last ? 'hit' : 'tap'); vibrate(last ? 25 : 12); }); // 마지막 펀치만 묵직하게
       else if (kind === 'char') { if (ctx.scene.shadow()) vibrate(8); }
       else if (kind === 'furniture') { if (ctx.scene.poke(b.dataset.furniture)) vibrate(8); }
+      else if (kind === 'neon') { const n = decorArts(ctx).neon[Number(b.dataset.neon)]; if (n && ctx.scene.flick(n.id)) vibrate(8); }
       else if (kind === 'slot') tapSlot(ctx, Number(b.dataset.slot));
     },
     hold: ctx.mine ? (key) => { vibrate(15); startEdit(ctx, key); } : null,
@@ -159,12 +160,12 @@ function paintEdit(ctx) {
   const bar = document.getElementById('editBar'), it = selected(ctx);
   document.querySelector('.room-page').classList.toggle('arranging', !!ctx.edit);
   if (!ctx.edit) { bar.innerHTML = ''; return; }
-  const furniture = it && !['bag', 'cabinet'].includes(it.key);
-  const away = ctx.room.items.filter((x) => x.kind === 'furniture' && x.owned && !x.using);
+  const furniture = it && !['bag', 'cabinet'].includes(it.key), neon = it?.style === 'neon'; // 가구 · 네온은 치우기(떼기), 돌리기는 바닥 가구만
+  const away = ctx.room.items.filter((x) => (x.kind === 'furniture' || x.kind === 'neon') && x.owned && !x.using);
   bar.innerHTML = `<div class="edit-bar">
-      <div class="row"><div class="grow"><b>${it ? esc(it.name) : '배치 바꾸기'}</b><div class="muted small">${!it ? '옮길 것을 눌러서 끌어 보세요' : it.key === 'cabinet' ? '벽을 따라 좌우로 옮겨요' : '끌어서 옮겨요'}</div></div>
-        ${furniture ? '<button class="btn" data-rot>회전</button><button class="btn" data-away>치우기</button>' : ''}</div>
-      ${away.length ? `<div class="edit-away"><span class="muted small">치워 둔 가구</span>${away.map((x) => `<button class="btn sm" data-back="${x.id}">＋ ${esc(x.name)}</button>`).join('')}</div>` : ''}
+      <div class="row"><div class="grow"><b>${it ? esc(it.name) : '배치 바꾸기'}</b><div class="muted small">${!it ? '옮길 것을 눌러서 끌어 보세요' : it.key === 'cabinet' ? '벽을 따라 좌우로 옮겨요' : neon ? '벽 위에서 끌어서 옮겨요' : '끌어서 옮겨요'}</div></div>
+        ${neon ? '<button class="btn" data-away>떼기</button>' : furniture ? '<button class="btn" data-rot>회전</button><button class="btn" data-away>치우기</button>' : ''}</div>
+      ${away.length ? `<div class="edit-away"><span class="muted small">치워 둔 가구 · 네온</span>${away.map((x) => `<button class="btn sm" data-back="${x.id}">＋ ${esc(x.name)}</button>`).join('')}</div>` : ''}
       <button class="btn primary block" data-done>완료</button></div>`;
   bar.querySelector('[data-rot]')?.addEventListener('click', () => rotate(ctx));
   bar.querySelector('[data-away]')?.addEventListener('click', () => toggleFurniture(ctx, it.key, false));
