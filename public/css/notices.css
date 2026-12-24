@@ -1,25 +1,49 @@
-/* ── 공지 (js/features/notices) — 위쪽 종 아이콘 · 공지 화면 · 들어올 때 팝업 */
+/* ── 공지 (js/features/notices) — 위쪽 종 아이콘 · 목록 · 상세 · 들어올 때 팝업 · 코치 쓰기(게시 기간 달력) */
 /* 위쪽 종 아이콘 + 안 읽은 수 */
 .top-icon { position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; background: none; color: var(--muted); }
 .top-icon:hover, .top-icon:focus-visible { color: var(--ink); }
 .top-icon svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
 .top-dot { position: absolute; top: 4px; right: 2px; min-width: 16px; height: 15px; padding: 0 3px; background: var(--red); color: var(--ink); font-size: 11px; font-weight: 700; display: grid; place-items: center; line-height: 1; }
 
-/* 공지 화면: 펼치는 카드 (고정은 빨간 왼쪽 선, 안 읽은 것은 제목을 진하게) */
-.notice-page #nList { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
-.notice-page .card.notice { margin: 0; }
-.notice summary { display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none; }
-.notice summary > .grow { flex: 1; min-width: 0; } /* 화살표(›)가 늘 오른쪽 끝에 */
-.notice summary::-webkit-details-marker { display: none; }
-.notice .chev { color: var(--dim); font-size: 20px; line-height: 1; transition: transform .15s; }
-.notice[open] .chev { transform: rotate(90deg); }
-.notice.pinned { box-shadow: inset 3px 0 0 var(--red); }
-.notice.ended { opacity: .6; }
-.notice-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
-.notice-title { display: block; font-size: 15px; line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
-.notice:not(.unread) .notice-title { font-weight: 600; }
-.notice-body { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; font-size: 14px; }
+/* 꼬리표: 고정(빨강) · 팝업 · 예약 · 종료 */
+.notice-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.ntag { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 800; line-height: 1; padding: 4px 6px; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line2); }
+.ntag svg { width: 11px; height: 11px; stroke: currentColor; fill: none; stroke-width: 2.4; }
+.ntag.pin { color: var(--ink); background: var(--red); box-shadow: none; }
+.ntag.scheduled { color: var(--yellow); box-shadow: inset 0 0 0 1px var(--yellow); }
+
+/* 목록: 게시판처럼 한 줄씩. 안 읽음 = 왼쪽 빨간 점 + 진한 제목 + '안 읽음' */
+.notice-head { display: flex; align-items: baseline; justify-content: space-between; margin: 18px 2px 8px; font-size: 13px; color: var(--muted); }
+.notice-head b { color: var(--ink); font-weight: 700; }
+.notice-head .px { margin-left: 2px; }
+.notice-unread-count { color: var(--red-text); font-weight: 700; }
+.notice-unread-count b { color: var(--red-text); }
+.notice-list { border-top: 1px solid var(--line2); }
+.notice-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 16px 4px 16px 0; min-height: 0; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.notice-row:hover { background: var(--surface); }
+.notice-row > .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.notice-row.pinned { background: linear-gradient(90deg, rgba(181, 29, 56, .08), transparent 60%); }
+.notice-row.ended { opacity: .55; }
+.notice-mark { width: 6px; align-self: stretch; flex-shrink: 0; }
+.notice-row.unread .notice-mark { background: radial-gradient(circle at 3px 50%, var(--red) 3px, transparent 3.5px); }
+.notice-row .notice-title { font-size: 15px; font-weight: 500; line-height: 1.45; color: var(--muted); word-break: keep-all; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.notice-row.unread .notice-title, .notice-row.pinned .notice-title { color: var(--ink); font-weight: 800; }
+.notice-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; margin-top: 4px; font-size: 12px; color: var(--dim); }
+.unread-tag { font-size: 11px; font-weight: 800; color: var(--red-text); padding: 1px 5px; box-shadow: inset 0 0 0 1px var(--red-text); }
+.notice-row .chev { color: var(--dim); font-size: 20px; line-height: 1; flex-shrink: 0; }
+
+/* 상세 */
+.notice-detail { padding: 6px 2px 0; }
+.notice-detail h2 { margin: 2px 0 8px; font-size: 21px; line-height: 1.4; letter-spacing: -0.6px; word-break: keep-all; overflow-wrap: anywhere; }
+.notice-detail .notice-meta { margin: 0; padding-bottom: 14px; border-bottom: 1px solid var(--line2); }
+.notice-body { margin-top: 16px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.75; font-size: 15px; }
 .notice-body a { color: var(--red-text); text-decoration: underline; }
+.notice-info { margin-top: 24px; font-size: 13px; }
+.notice-info > div:not(.row) { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+.notice-nav { margin-top: 24px; border-top: 1px solid var(--line); }
+.notice-nav button { display: flex; align-items: baseline; gap: 12px; width: 100%; padding: 14px 2px; min-height: 0; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; color: var(--ink); text-align: left; font: inherit; font-size: 14px; }
+.notice-nav button > .muted { flex-shrink: 0; width: 44px; }
+.notice-nav button > .ellipsis { min-width: 0; }
 
 /* 들어올 때 팝업 */
 .notice-pop h3 { margin: 8px 0 4px; word-break: keep-all; overflow-wrap: anywhere; }
@@ -27,4 +51,41 @@
 .notice-tag { font-size: 11px; padding: 3px 7px; background: var(--red); color: var(--ink); letter-spacing: 1px; }
 .notice-x { width: 40px; height: 40px; margin: -8px -8px -8px 0; padding: 0; background: none; color: var(--muted); font-size: 18px; }
 .notice-x:hover { color: var(--ink); }
-.notice-pop .notice-body { max-height: 50dvh; overflow: auto; }
+.notice-pop .notice-body { max-height: 50dvh; overflow: auto; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; }
+
+/* 코치 쓰기 */
+.notice-form textarea { min-height: 160px; resize: vertical; line-height: 1.6; }
+.notice-opts { background: var(--well); padding: 2px 12px; }
+.notice-opts .switch-row { padding: 10px 0; margin: 0; }
+.notice-opts .switch-row + .switch-row { border-top: 1px solid var(--line); }
+.notice-opts b { display: block; font-size: 14px; }
+.notice-opts .muted { display: block; margin-top: 2px; }
+
+/* 게시 기간: 날짜 칸(숫자로 쓰기) + 달력 버튼, 아래로 펼치는 달력 */
+.df-row { display: flex; align-items: center; gap: 6px; }
+.df { position: relative; flex: 1; min-width: 0; }
+.df input { width: 100%; padding-right: 44px; font-family: var(--pixel); letter-spacing: .5px; }
+.df input.bad { border-color: var(--red-text); }
+.df-cal { position: absolute; top: 0; right: 0; bottom: 0; width: 42px; display: grid; place-items: center; padding: 0; min-height: 0; background: none; border: 0; color: var(--muted); }
+.df-cal svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; }
+.df-cal:hover, .df-cal.on { color: var(--ink); }
+.df-cal.on { background: var(--surface2); }
+.df-tilde { color: var(--dim); flex-shrink: 0; }
+.df-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { padding: 6px 10px; min-height: 0; font-size: 12px; font-weight: 700; background: var(--well); border: 1px solid var(--line2); border-radius: 0; color: var(--muted); }
+.chip:hover { color: var(--ink); border-color: var(--ink); }
+.df-msg { min-height: 0; font-size: 12px; color: var(--red-text); margin-top: 6px; }
+.df-msg:empty { display: none; }
+.df-pop { margin-top: 10px; padding: 12px; background: var(--well); box-shadow: inset 0 0 0 1px var(--line2); }
+.df-pop.hidden { display: none; }
+.df-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.df-head b { font-size: 15px; }
+.df-head .muted { flex: 1; }
+.df-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+.df-days i.blank { visibility: hidden; }
+.df-days button { min-height: 0; padding: 8px 0 7px; background: none; border: 1px solid transparent; border-radius: 0; font-family: var(--pixel); font-size: 12px; font-weight: 700; color: var(--muted); }
+.df-days button:hover { border-color: var(--line2); color: var(--ink); }
+.df-days button.today { border-color: var(--line2); color: var(--ink); }
+.df-days button.mid { background: var(--red-soft); color: var(--ink); }
+.df-days button.edge { background: var(--surface2); color: var(--ink); }
+.df-days button.sel { background: var(--ink); color: var(--on-ink); box-shadow: 2px 2px 0 var(--red); }
