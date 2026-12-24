@@ -25,9 +25,41 @@ export function customize(sheetImg, kit) {
   const g = c.getContext('2d'); g.drawImage(sheetImg, 0, 0);
   const id = g.getImageData(0, 0, W, H), d = id.data;
   const tpl = scalpTemplate(d, W); // 칸을 꾸미기 전(원본)에서 뜸
+  const swap = !['spiky', 'bald'].includes(kit.hair || 'spiky'), raw = swap && d.slice(); // 삐죽머리 · 빡빡이는 어느 칸이든 원본 모양으로 충분
   for (let cy = 0; cy < H / CH; cy++) for (let cx = 0; cx < W / CW; cx++) frame(d, W, cx * CW, cy * CH, kit, cy, cx, tpl);
+  if (swap) swapHeads(d, raw, W, kit, tpl);
   g.putImageData(id, 0, 0);
   return c;
+}
+// 경기 종료 칸(KO 로 눕는 7,0 · 승리 21,0~3): 고개를 숙이거나 돌린 그림이라 아래 헤어 규칙(똑바로 선 옆모습 기준)이 깨진다
+// → 얼굴이 다 보이는 옆모습 머리 하나(얼굴 맞기 18,2)만 떼어 꾸민 뒤, 원래 머리를 지우고 그 자리에 붙인다
+// at: 떼어 온 머리의 칸 → 붙일 칸. 7,0 은 arena.js 가 왼쪽으로 90° 눕혀 그리므로 오른쪽으로 90° 돌려 붙여 두면 화면에서 바로 보인다
+// face: 머리카락과 함께 지울 원래 얼굴 피부 자리 (팔 · 어깨는 남긴다)
+const HEAD = { row: 18, cell: 2, x0: 40, x1: 51, y0: 19, y1: 27 };
+const up = (dx) => ({ at: (x, y) => [x + dx, y + 1], face: (x, y) => y <= 27 && x >= dx + 40 && x <= dx + 48 });
+const HEAD_AT = {
+  '7,0': { at: (x, y) => [78 - y, x - 15], face: (x, y) => x >= 53 && y >= 31 && y <= 35 },
+  '21,0': up(11), '21,1': up(10), '21,2': up(5), '21,3': up(6),
+};
+function swapHeads(d, raw, W, kit, tpl) {
+  const px = (cx, cy, x, y) => ((cy * CH + y) * W + cx * CW + x) * 4;
+  const head = new Uint8ClampedArray(CW * CH * 4);
+  for (let y = HEAD.y0; y <= HEAD.y1; y++) for (let x = HEAD.x0; x <= HEAD.x1; x++) {
+    const i = px(HEAD.cell, HEAD.row, x, y);
+    head.set(raw.subarray(i, i + 4), (y * CW + x) * 4);
+  }
+  frame(head, CW, 0, 0, kit, -1, 0, tpl); // 줄 -1 = 몸 없이 머리만
+  for (const [key, { at, face }] of Object.entries(HEAD_AT)) {
+    const [cy, cx] = key.split(',').map(Number);
+    for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+      const i = px(cx, cy, x, y), k = K(raw[i], raw[i + 1], raw[i + 2]);
+      if (raw[i + 3] && (k === P.hair || (SKIN.has(k) && face(x, y)))) d[i + 3] = 0;
+    }
+    for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+      const i = (y * CW + x) * 4, [tx, ty] = at(x, y);
+      if (head[i + 3] && tx >= 0 && ty >= 0 && tx < CW && ty < CH) d.set(head.subarray(i, i + 4), px(cx, cy, tx, ty));
+    }
+  }
 }
 // 눈: 원본은 눈을 머리카락과 같은 색으로 그렸다 → 바로 위가 피부인 머리카락 칸
 // (머리 앞쪽 절반 · 꼭대기에서 3칸 아래부터만: 맞을 때 머리를 숙이면 어깨 피부 밑 머리카락이 눈으로 잘못 잡힘). 눈이 안 보이는 칸(막기 등)은 []
@@ -190,6 +222,7 @@ function frame(d, W, ox, oy, kit, row, cell, tpl) {
   if (!hair.length) return;
   const HC = hex(kit.hairColor || '#1f1a26'), HD = darken(HC, 0.35); // 머리는 검어도 그늘 = 더 어둡게 (장비 하이라이트 규칙 안 씀)
   const style = kit.hair || 'spiky';
+  if (HEAD_AT[row + ',' + cell] && style !== 'spiky' && style !== 'bald') return; // 머리는 swapHeads 가 통째로 바꿔 붙임
   const draw = (pts, rgb) => pts.forEach(([x, y]) => put(x, y, rgb));
   // 머리 범위 · 깎은 머리(cap = 가장자리 1칸 깎기, 삐죽한 끝이 사라져 둥근 머리). 두피형 머리는 머리 모양을 바꾼 뒤 다시 잰다
   let set, has, hx0, hx1, hy0, hy1, hcx, cap;
@@ -365,6 +398,10 @@ function frame(d, W, ox, oy, kit, row, cell, tpl) {
         const tail = [[0, 2], [-1, 3], [-1, 4], [-2, 5], [-2, 6], [-2, 7], [-2, 8], [-1, 9]];
         for (const [dx, dy] of tail) { put(hx0 + dx, hy0 + dy, HC); put(hx0 + dx - 1, hy0 + dy, HD); }
         put(hx0, hy0 + 2, tie); put(hx0 + 1, hy0 + 2, tie);
+      } else if (row === -1 && (style === 'bob' || style === 'bandana-f' || style === 'long')) {
+        // 머리만 따로 꾸미는 칸: 얼굴을 안 가리게 뒤통수 4열만 늘어뜨리고, 맨 끝 줄은 양옆 1칸씩 줄여 둥글게
+        const end = hy0 + (style === 'long' ? 15 : 9);
+        for (let y = hy0 + 3; y <= end; y++) for (let x = hx0 - 1 + (y === end); x <= hx0 + 2 - (y === end); x++) put(x, y, x <= hx0 - 1 ? HD : HC);
       } else if (style === 'bob' || style === 'bandana-f' || style === 'long') {
         for (let y = hy1 - 1; y <= hy1 + 3; y++) for (let x = hx0 - 1; x <= hcx; x++) { const k = col(x, y); if (!k || SKIN.has(k) || k === P.hair) put(x, y, x <= hx0 ? HD : HC); }
         // 긴 생머리: 단발에서 이어져 등을 덮으며 늘어진 머리. 줄마다 뒤통수 쪽에서 왼쪽으로 가다 몸 그림이 끝나는 곳(등선)을 찾아
