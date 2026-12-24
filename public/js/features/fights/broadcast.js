@@ -97,11 +97,12 @@ async function renderFight(id) {
     const coin = isPlayer ? f.coins?.[myId] : null; // 이 경기에서 받은 코인 (상점)
     const next = isPlayer ? state.me?.unseenFights?.find((x) => x.id !== f.id) : null;
     const oppId = f.a === myId ? f.b : f.a;
+    const cards = r.cards ? r.cards.map((c) => (f.a === L.id ? c : [c[1], c[0]]).join('-')).join(', ') : ''; // 채점: 왼쪽 선수 점수가 앞
     document.getElementById('result').innerHTML = `
       <div class="card result">
         <div class="big ${isPlayer && !win && r.winnerId ? 'lose' : 'win'}">${text}</div>
         <div style="margin-top:6px;font-weight:800">${esc(r.method)}${r.skill ? ` · ${esc(r.skill)}` : ''}${r.detail ? ` (${esc(r.detail)})` : ''}</div>
-        <div class="muted small">${r.round}R ${clock(r.time)}${r.cards ? ` · 채점 ${r.cards.map((c) => (f.a === L.id ? c : [c[1], c[0]]).join('-')).join(', ')}` : ''}</div>
+        <div class="muted small">${r.round}R ${clock(r.time)}${cards ? ` · 채점 ${cards}` : ''}</div>
         ${d != null ? `<div class="${d >= 0 ? 'delta-up' : 'delta-down'}" style="margin-top:8px;font-weight:800">RANK PTS ${d >= 0 ? '+' : ''}${d}${coin ? ` · COIN +${coin}` : ''}</div>` : ''}
         ${isPlayer ? '<button class="btn block" style="margin-top:14px" id="story">📸 결과 이미지 저장</button>' : ''}
         ${isPlayer ? `<button class="btn block" style="margin-top:8px" id="again">${esc(nameOf(oppId))}에게 다시 도전</button>` : ''}
@@ -113,11 +114,8 @@ async function renderFight(id) {
     if (next) document.getElementById('next').onclick = () => location.replace(`#/fight/${next.id}`); // 돌아가기가 앞 경기로 가지 않게 기록을 바꿔 끼움
     if (isPlayer) document.getElementById('story').onclick = (e) => {
       e.target.disabled = true;
-      const cards = r.cards ? ` · 채점 ${r.cards.map((c) => (f.a === L.id ? c : [c[1], c[0]]).join('-')).join(', ')}` : '';
       shareStory({
-        ring: document.getElementById('ring'), L, R, winnerId: r.winnerId, title: text, lose: !win && !!r.winnerId,
-        method: `${r.method}${r.skill ? ` · ${r.skill}` : ''}${r.detail ? ` (${r.detail})` : ''}`,
-        meta: `${r.round}R ${clock(r.time)}${cards}`, delta: d,
+        arena, L, R, result: r, clock: `${r.round}R ${clock(r.time)}`, cards, delta: d,
         date: new Date(f.createdAt || Date.now()).toLocaleDateString('ko-KR'),
       }).catch((err) => toast(err.message, true)).finally(() => { e.target.disabled = false; });
     };

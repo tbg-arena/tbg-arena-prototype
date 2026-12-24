@@ -580,6 +580,14 @@ export class Arena {
     const w = this.w;
     w.imageSmoothingEnabled = false;
     this.drawStage(w);
+    this.drawFighters(w);
+    for (const x of this.fx) this.drawWorldFx(w, x);
+    for (const p of this.parts) { w.globalAlpha = Math.min(1, p.life * 3); w.fillStyle = p.c; w.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); }
+    w.globalAlpha = 1;
+    this.present();
+  }
+
+  drawFighters(w) {
     // 그림자
     for (const f of this.fighters) {
       const sw = 12 + f.lying * 16, sx = f.x - f.d * f.lying * 12;
@@ -590,10 +598,26 @@ export class Arena {
     // 누운 선수 먼저
     const fs = [...this.fighters].sort((p, q) => q.lying - p.lying);
     for (const f of fs) this.drawFighter(w, f);
-    for (const x of this.fx) this.drawWorldFx(w, x);
-    for (const p of this.parts) { w.globalAlpha = Math.min(1, p.life * 3); w.fillStyle = p.c; w.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); }
-    w.globalAlpha = 1;
-    this.present();
+  }
+
+  // 결과 이미지용 장면 (features/fights/story.js): 배경과 선수를 따로 그려 돌려준다
+  // 언제 눌러도 같은 장면이 나오게 결과대로 자세를 잡아 그린 뒤, 진행 중인 화면 상태는 그대로 되돌린다
+  still(result) {
+    const { gt, rt, hype, fx, pos, top } = this, saved = this.fighters.map((f) => ({ ...f }));
+    const back = mkCanvas(LW, LH), front = mkCanvas(LW, LH), w = front.getContext('2d');
+    Object.assign(this, { gt: 0.9, rt: 0.9, hype: 1, fx: [], pos: 'stand', top: null }); // 0.9초 = 승자가 손을 다 든 칸
+    for (const f of this.fighters) {
+      const win = f.id === result.winnerId, ko = !!result.winnerId && !win && result.method !== '판정';
+      Object.assign(f, { x: CX - f.d * 15, y: 0, anim: null, flash: 0, down: false, win, ko, lying: ko ? 1 : 0, tLying: ko ? 1 : 0 });
+    }
+    this.drawStage(back.getContext('2d'));
+    w.imageSmoothingEnabled = false;
+    this.drawFighters(w);
+    const ko = this.fighters.find((f) => f.ko);
+    if (ko && result.method !== '서브미션') this.drawWorldFx(w, { kind: 'stars', f: ko, t0: 0, dur: 99 });
+    Object.assign(this, { gt, rt, hype, fx, pos, top });
+    this.fighters.forEach((f, i) => Object.assign(f, saved[i]));
+    return { back, front };
   }
 
   drawStage(w) {
