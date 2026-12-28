@@ -183,7 +183,7 @@ export function renderStand() {
   return { ox, top, w, h, data };
 }
 
-// ── 배경 (테마 5종 공용 뼈대 + 테마별 무늬)
+// ── 배경 (테마 6종 공용 뼈대 + 테마별 무늬)
 // 왼쪽 벽의 가로줄: 뒷벽 높이 y 에서 시작해 앞으로 오며 내려옴
 const leftLine = ({ polygon }, y, t, color) => polygon([[G.L, y + 24], [G.B, y], [G.B, y + t], [G.L, y + 24 + t]], color);
 
@@ -213,6 +213,10 @@ function drawWalls(s, art) {
     for (const y of [45, 77, 101]) fill(G.B + 2, y, W - 4, 1, '#283b40');
     for (let x = 50; x < G.R; x += 32) { fill(x, 14, 1, 88, '#283d42'); fill(x + 1, 14, 1, 88, '#40595e'); }
     leftLine(s, 77, 2, '#496166');
+  } else if (style === 'cyber') { // 금속 판벽: 이음매 · 나사 · 아래 배선 띠
+    for (let x = 60; x < G.R; x += 36) { fill(x, 14, 1, 92, '#171430'); fill(x + 1, 14, 1, 92, '#332d56'); for (const y of [20, 80]) fill(x + 4, y, 1, 1, '#4b4378'); }
+    fill(G.B + 2, 84, W - 4, 20, '#1b1832'); fill(G.B + 2, 84, W - 4, 1, trim); leftLine(s, 84, 20, '#141128'); leftLine(s, 84, 1, trim);
+    leftLine(s, 48, 1, '#120f24');
   } else {
     for (let x = G.B + 4; x < G.R - 2; x += 5) { fill(x, 14, 1, 74, '#4d4d43'); fill(x + 1, 14, 1, 74, '#777365'); }
     fill(G.B + 2, 88, W - 4, 19, '#77776b');
@@ -271,6 +275,10 @@ function drawFloor({ fill, polygon, dot }, art) {
     fill(x, y, style === 'brick' ? 7 : 4, 1, shade(floor, i % 2 ? -10 : 14)); dot(x + 5, y + 2, shade(floor, 9)); // 긁힌 자국
   }
   if (style === 'champion') for (let n = 0; n < 260; n++) { const y = 114 + (n * n * 7 + n * 29) % 79, x = 6 + (n * n * 31 + n * 97) % 227; if (x > leftAt(y) + 1 && x < rightAt(y) - 2) fill(x, y, n % 3 ? 1 : 2, 1, ['#a8a591', '#76745f', '#b89a5a', '#a07a6c'][n % 4]); } // 테라조
+  if (style === 'cyber') { // 바닥판 눈금 (매트 밑으로)
+    for (let y = 118; y < G.F - 2; y += 10) { const x0 = Math.ceil(leftAt(y)); fill(x0, y, Math.floor(rightAt(y)) - x0, 1, '#2c2850'); }
+    for (let x = 60; x < 330; x += 30) for (let y = G.W + 1; y < G.F - 1; y++) { const u = Math.round(x - (y - G.W) * 1.5); if (u > leftAt(y) + 1 && u < rightAt(y) - 1) dot(u, y, '#2c2850'); }
+  }
   if (style === 'roof') { fill(20, 170, 22, 1, '#78898d'); fill(14, 171, 26, 2, '#6e8388'); fill(20, 173, 13, 1, '#8e9b99'); } // 물웅덩이
   // 운동 매트
   const slab = (l, t, r, b, color) => polygon([[l, t], [r, t], [r - (b - t) * 1.5, b], [l - (b - t) * 1.5, b]], color); // 위 변 l~r, 줄 t~b
@@ -278,7 +286,11 @@ function drawFloor({ fill, polygon, dot }, art) {
   slab(122, 126, 230, 180, mixColor(mat, accent));
   slab(122, 127, 227, 179, mat);
   slab(120, 130, 219, 176, shade(mat, 5));
-  for (const x of [62, 67, 72]) fill(x, 173, 3, 1, style === 'night' || style === 'champion' ? shade(accent, -58) : shade(mat, -12));
+  if (style === 'cyber') { // 매트 테두리를 네온 선으로
+    slab(122, 126, 230, 127, accent); slab(41, 180, 149, 181, '#ff4d9d');
+    for (let y = 127; y < 180; y++) { dot(Math.round(121 - (y - 127) * 1.5), y, accent); dot(Math.round(228 - (y - 127) * 1.5), y, '#ff4d9d'); }
+  }
+  for (const x of [62, 67, 72]) fill(x, 173, 3, 1, ['night', 'champion', 'cyber'].includes(style) ? shade(accent, -58) : shade(mat, -12));
   // 앞 단면
   polygon([[G.L, G.F], [G.CX, G.F], [G.R, G.CY], [G.R, G.CY + 5], [G.CX + 1, G.F + 5], [G.L, G.F + 5]], shade(floor, -35));
   fill(G.L, G.F - 1, G.CX - G.L, 1, shade(floor, 12));
@@ -286,9 +298,9 @@ function drawFloor({ fill, polygon, dot }, art) {
 
 function drawWallPoster({ polygon, fill }, { style, accent }) {
   const { x, y } = LAYOUT.poster;
-  const frame = { concrete: '#bbac96', roof: '#a58b73', night: '#779b99' }[style] || '#c6aa82';
-  const paper = { concrete: '#cfc0a6', roof: '#d4ba8f', night: '#2f4249' }[style] || '#e1c49a';
-  const ink = { concrete: '#9e3241', brick: '#873f37', night: '#a9cfc5', roof: '#6e564c', champion: '#64674e' }[style];
+  const frame = { concrete: '#bbac96', roof: '#a58b73', night: '#779b99', cyber: '#ff4d9d' }[style] || '#c6aa82';
+  const paper = { concrete: '#cfc0a6', roof: '#d4ba8f', night: '#2f4249', cyber: '#17132c' }[style] || '#e1c49a';
+  const ink = { concrete: '#9e3241', brick: '#873f37', night: '#a9cfc5', roof: '#6e564c', champion: '#64674e', cyber: '#38e1e8' }[style];
   const at = (u) => Math.round((17 - u) * 2 / 3); // 벽과 같은 기울기
   const quad = (l, t, r, b, color) => polygon([[x + l, y + t + at(l)], [x + r, y + t + at(r)], [x + r, y + b + at(r)], [x + l, y + b + at(l)]], color);
   quad(1, 1, 18, 34, '#181a1c'); quad(0, 0, 17, 32, frame); quad(1, 1, 16, 31, paper); quad(3, 5, 14, 22, ink);
@@ -301,6 +313,18 @@ function drawWallPoster({ polygon, fill }, { style, accent }) {
 // 벽에 찍은 글씨 (3×5 도트, k 배)
 const GLYPH = { T: '111010010010010', B: '110101110101110', G: '111100101101111', 2: '111001111100111', 4: '101101111001001', H: '101101111101101' };
 const stencil = (fill, text, x, y, k, color) => [...text].forEach((ch, n) => [...GLYPH[ch]].forEach((on, i) => { if (on === '1') fill(x + n * 4 * k + (i % 3) * k, y + (i / 3 | 0) * k, k, k, color); }));
+
+// 번짐: 이미 그린 그림 위에 빛을 더한다 (네온 관 둘레 r 점까지 점점 약하게). s.data 를 바로 고침
+function glow({ data }, x, y, w, h, color, r, power = 0.5) {
+  const c = rgb(color);
+  for (let py = Math.max(0, y - r); py < Math.min(RH, y + h + r); py++) for (let px = Math.max(0, x - r); px < Math.min(RW, x + w + r); px++) {
+    const d = Math.max(x - px, px - (x + w - 1), y - py, py - (y + h - 1), 0), i = (py * RW + px) * 4;
+    if (d) for (let k = 0; k < 3; k++) data[i + k] += (c[k] - data[i + k]) * power * (1 - d / (r + 1)) ** 2;
+  }
+}
+// 세로 간판 글자 (9칸 폭)
+const HANGUL = [['.#.....#.', '.#######.', '.#.....#.', '.#######.', '....#....', '#########', '.........', '.#######.', '.......#.', '.......#.'],
+  ['...#....#', '..#.#...#', '.#...#..#', '#.....#.#', '........#', '..#####..', '.#.....#.', '.#.....#.', '..#####..']]; // 복 · 싱
 
 // 뒷벽 붙박이: 테마마다 그 장소다운 물건. 가구 뒤에 깔리므로 벽과 바닥 무늬로만
 //   s = 장식장 반대편 벽에 그림 (오른쪽 벽 x 136~231 좌표로 적고, 장식장이 오른쪽이면 통째로 왼쪽으로 옮겨짐) · all = 벽 전체 폭에 걸치는 것
@@ -360,6 +384,42 @@ const FIXTURES = {
     stencil(fill, '24H', 139, 60, 2, accent);
     all.fill(G.B, 14, G.R - G.B - 2, 1, accent); leftLine(all, 14, 1, shade(accent, -60)); all.fill(G.B, 15, 1, 91, shade(accent, -60));
   },
+  // 사이버펑크: 비 오는 네온 도시 창 · '복싱' 세로 간판 · 배선함 · 천장과 바닥의 네온 띠 · 젖은 바닥 반사
+  cyber({ fill, dot }, all, { accent }, dx) {
+    const pink = '#ff4d9d', violet = '#9b5cff', yellow = '#ffd75e';
+    fill(166, 21, 62, 57, '#0c0a1a'); // 창틀
+    ['#120f2e', '#1d1442', '#321a5a', '#54216e', '#7a2a7c', '#a33a85'].forEach((c, i) => fill(168, 23 + i * 9, 58, 9, c));
+    for (const [x, y, w] of [[168, 45, 8], [178, 38, 7], [188, 48, 9], [199, 34, 8], [209, 44, 7], [218, 39, 8]]) fill(x, y, w, 76 - y, '#3a1f5e'); // 먼 고층 건물
+    for (const [x, y, w] of [[168, 56, 11], [181, 50, 9], [192, 60, 9], [203, 52, 10], [215, 58, 11]]) {
+      fill(x, y, w, 76 - y, '#110e24');
+      for (let j = y + 2; j < 75; j += 3) for (let i = x + 1; i < x + w - 1; i += 2) if ((i * 7 + j * 5) % 11 < 4) dot(i, j, [accent, pink, yellow][(i + j) % 3]);
+    }
+    fill(202, 29, 1, 5, '#3a1f5e'); dot(202, 28, pink);                                   // 안테나
+    fill(182, 53, 7, 5, pink); fill(183, 54, 5, 1, '#ffd0e4'); fill(183, 56, 3, 1, '#ffd0e4'); // 전광판
+    fill(205, 55, 2, 11, accent); fill(218, 61, 5, 4, violet);
+    fill(172, 33, 9, 1, yellow); dot(181, 33, '#ffffff'); fill(210, 29, 7, 1, accent); dot(209, 29, '#ffffff'); // 날아가는 차의 불빛
+    for (let n = 0; n < 34; n++) { const x = 169 + (n * 37) % 56, y = 24 + (n * 23) % 49; dot(x, y, '#8d7fc4'); dot(x, y + 1, '#6a5da0'); } // 비
+    fill(196, 23, 2, 53, '#0c0a1a'); fill(164, 78, 66, 2, '#3d3566');
+    // 세로 간판
+    fill(136, 20, 26, 55, '#0c0a1a'); fill(137, 21, 24, 53, '#1a1030');
+    const tubes = [[137, 21, 24, 1, pink], [137, 73, 24, 1, pink], [137, 22, 1, 51, pink], [160, 22, 1, 51, pink]];
+    HANGUL.forEach((rows, n) => rows.forEach((row, y) => [...row].forEach((c, x) => { if (c === '#') tubes.push([140 + x * 2, 26 + n * 25 + y * 2, 2, 2, n ? pink : accent]); })));
+    for (const [x, y, w, h, c] of tubes) fill(x, y, w, h, c);
+    // 배선함
+    fill(170, 87, 26, 15, '#0f0c20'); fill(171, 88, 24, 13, '#2a2549');
+    for (let n = 0; n < 8; n++) { const h = 2 + (n * 5) % 8; fill(173 + n * 2, 99 - h, 1, h, n % 3 ? accent : pink); }
+    dot(191, 90, '#7dff9a'); dot(191, 93, yellow); dot(191, 96, pink);
+    for (const [x, c] of [[202, violet], [205, accent], [208, pink]]) { fill(x, 80, 1, 25, c); } // 드러난 케이블
+    const W = G.R - G.B - 2;
+    all.fill(G.B, 14, W, 1, accent); leftLine(all, 14, 1, accent); all.fill(G.B, 105, W, 1, pink); leftLine(all, 105, 1, pink); all.fill(G.B, 15, 1, 90, violet);
+    // 번짐 (모두 그린 뒤 한 번에)
+    for (const [x, y, w, h, c] of [[137, 21, 24, 53, pink], [168, 23, 58, 53, violet]]) glow(all, x + dx, y, w, h, c, 9, 0.45);
+    for (const n of [0, 1]) glow(all, 142 + dx, 28 + n * 25, 14, 14, n ? pink : accent, 5, 0.3);
+    glow(all, G.B, 14, W, 1, accent, 8, 0.4); glow(all, G.B, 105, W, 1, pink, 7, 0.45);
+    // 젖은 바닥에 비친 불빛: 간판 · 창 아래로 끊어진 가로줄 (매트 뒤쪽까지만)
+    for (const [x, w, c] of [[140, 18, pink], [150, 10, accent], [172, 12, violet], [186, 10, pink], [204, 12, accent], [218, 9, violet], [60, 14, violet], [92, 12, accent]])
+      for (let y = G.W + 1, n = 0; y < 125; y += 2, n++) { const k = (n * 7 + x) % 5; glow(all, x + (x > 130 ? dx : 0) + k, y - 1, w - k * 2, 1, c, 1, 0.9 - n * 0.1); }
+  },
   // 옥상: 전구 줄 · 실외기 (하늘 · 해 · 난간은 drawRooftop)
   roof({ fill, polygon }, all) {
     for (let x = G.B + 2; x < 228; x++) { const k = ((x - 43) % 46) / 46, y = 18 + Math.round(Math.sin(k * Math.PI) * 7); all.dot(x, y, '#2f2c33'); if ((x - 43) % 46 % 9 === 4) { all.fill(x - 1, y + 1, 2, 1, '#2f2c33'); all.fill(x - 1, y + 2, 2, 3, '#ffe3a3'); all.dot(x - 1, y + 2, '#fff6dc'); } }
@@ -400,7 +460,7 @@ export function renderRoom(themeArt = DEFAULT_THEME, onRight = false) {
   if (art.style === 'roof') drawRooftop(room, far, art); else drawWalls(room, art);
   drawFloor(room, art);
   drawWallPoster(room, art);
-  FIXTURES[art.style](far, room, art);
+  FIXTURES[art.style](far, room, art, dx);
   return room.data;
 }
 
