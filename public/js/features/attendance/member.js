@@ -4,7 +4,6 @@ import { state } from '../../core/state.js';
 import { $app, svg, toast, vibrate, openModal, closeModal } from '../../core/ui.js';
 import { api, act } from '../../core/api.js';
 import { go, addPage } from '../../core/router.js';
-import { gainChips } from '../fighter/components.js';
 import { attendCalendar, bindAttendCalendar, weekCount } from './calendar.js';
 import { locate } from './geo.js';
 
@@ -14,15 +13,18 @@ const PIN = svg('<path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z
 
 const CHECK = svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>');
 
-// 출석 보상 창: 오른 능력치 · 받은 코인 (r = POST /api/me/attend 응답)
+// 출석 보상 창: 받은 코인 + 운동 체크로 이어 주기 (r = POST /api/me/attend 응답)
 function openReward(r) {
   openModal(`<div class="att-reward">
       <div class="att-stamp">${CHECK}</div>
       <h3>오늘 출석 완료!</h3>
-      <div class="ts-gains">${gainChips(r.delta) || '<span class="muted small">능력치가 조금씩 쌓이고 있어요</span>'}</div>
       <div class="att-coin px">COIN +${r.coins}</div>
       <div class="muted small">누적 ${r.attendCount}회째 출석</div>
-    </div><button class="btn primary block" id="x">확인</button>`, (el) => { el.querySelector('#x').onclick = closeModal; });
+      <div class="small">운동이 끝나면 홈에서 한 만큼 기록하세요.<br/>코치가 확인하면 그만큼 능력치가 올라요.</div>
+    </div><div class="row"><button class="btn grow" id="tn">지금 기록</button><button class="btn primary grow" id="x">확인</button></div>`, (el) => {
+    el.querySelector('#x').onclick = closeModal;
+    el.querySelector('#tn').onclick = () => go('#/workout');
+  });
 }
 
 async function renderAttend() {
@@ -68,7 +70,7 @@ function checkCard(a) {
         <div class="muted small">${a.radius ? '체육관 안에서 누르면 위치를 확인해 출석돼요' : '아직 체육관 위치가 등록되지 않았어요. 코치에게 알려 주세요.'}</div></div>
       <button class="btn primary block att-btn" id="checkIn" ${a.radius ? '' : 'disabled'}>${PIN}<span>출석하기</span></button>
       <div class="att-msg" id="attMsg" role="alert"></div>
-      <div class="muted small">${sub} · 출석하면 능력치가 조금씩 올라요</div>
+      <div class="muted small">${sub} · 운동을 기록하고 코치가 확인하면 능력치가 올라요</div>
     </div>`;
 }
 

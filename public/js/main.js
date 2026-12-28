@@ -34,8 +34,10 @@ import './features/room/member.js';
 import './features/shop/member.js';
 // 공지: 위쪽 종 아이콘 → 공지 화면 (#/notices), 회원이 들어올 때 팝업 공지 · 코치는 같은 화면에서 쓰기
 import './features/notices/notices.js';
-// 컨디셔닝: 회원 '컨디셔닝' 탭 (내가 한 체력운동 · 최고 기록) · 코치 '컨디셔닝' 탭 (회원 운동 넣기)
+// 컨디셔닝: 회원 '기록' 탭 (내가 한 체력운동 · 최고 기록)
 import './features/conditioning/member.js';
-import './features/conditioning/coach.js';
+// 오늘 운동: 회원 기록 화면 (#/workout, 홈 버튼) · 코치 '피드백' 탭
+import './features/training/page.js';
+import './features/training/coach.js';
 
 route();

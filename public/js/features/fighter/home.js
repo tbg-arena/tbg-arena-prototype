@@ -6,7 +6,9 @@ import { route } from '../../core/router.js';
 import { memberTab } from '../../core/tabs.js';
 import { fighterCard, gainChips } from './components.js';
 import { skillGroups } from '../skills/components.js';
+import { dayLabel } from '../conditioning/components.js';
 import { answerButtons, bindCalloutActions } from '../callouts/member.js';
+import { roundsText } from '../training/editor.js';
 import { finisherOf } from './finisher.js';
 import { openAttendModal } from '../attendance/member.js';
 import { openEntryNotices, resetEntryNotices } from '../notices/notices.js';
@@ -22,6 +24,8 @@ memberTab({
     if (strat) strat.onclick = () => strategyModal(me.member.strategy, me.recommend);
     const att = document.getElementById('attendNow');
     if (att) att.onclick = (e) => { e.stopPropagation(); act(() => openAttendModal(route)); }; // 띠를 누른 것(기록 탭)으로 넘어가지 않게
+    const seen = document.getElementById('fbSeen');
+    if (seen) seen.onclick = () => act(async () => { await api('POST', '/api/me/feedback/seen'); route(); });
     // 타일을 키보드로도 열 수 있게 (Enter · Space)
     document.querySelectorAll('.prep-tile[role=button]').forEach((t) => (t.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); } }));
     // 앱에 들어올 때 한 번: 팝업 공지(features/notices) → 로그인 직후이고 아직 출석 전이면 출석 창
@@ -38,6 +42,7 @@ function homeView(me, callouts) {
   const s = m.strategy;
   return `
     ${first ? `<div class="banner blue challenge"><div class="grow"><div class="ellipsis">${esc(first.challenger)} 님의 도전장${pending.length > 1 ? ` <span class="muted small">외 ${pending.length - 1}건</span>` : ''}</div>${first.message ? `<div class="ellipsis muted small">“${esc(first.message)}”</div>` : ''}</div>${answerButtons(first)}</div>` : ''}
+    ${m.feedback ? `<div class="banner blue fb-news"><div class="grow"><div class="muted small">코치 확인 ✓ · ${dayLabel(m.feedback.day)}</div>${m.feedback.text ? `<div>${esc(m.feedback.text)}</div>` : ''}${gainChips(m.feedback.gain) ? `<div class="ts-gains">${gainChips(m.feedback.gain)}</div>` : ''}</div><button class="btn sm" id="fbSeen">확인</button></div>` : ''}
     ${todayStrip(m)}
     ${fighterCard(m)}
     <div class="section-title">내 준비</div>
@@ -75,11 +80,13 @@ function todayStrip(m) {
   const parts = d ? [
     d.attended ? '출석 ✓' : null,
     d.lesson ? `${d.lesson.week}주 ${esc(d.lesson.title)}` : null,
+    d.training ? roundsText(d.training) : null,
     d.workouts.length ? `${esc(d.workouts[0].exercise)}${d.workouts.length > 1 ? ` 외 ${d.workouts.length - 1}` : ''}` : null,
   ].filter(Boolean) : [];
   const todayGain = d ? gainChips(d.total) : '', weekGain = gainChips(g.week);
   return `<div class="card today-strip" data-go="#/conditioning" role="link" aria-label="오늘 기록 보기">
-    <div class="row"><span class="ts-tag px">TODAY</span><span class="grow small ellipsis">${parts.length ? parts.join(' · ') : '아직 출석 전이에요'}</span>${m.attended ? '<span class="muted">→</span>' : '<button class="btn sm primary" id="attendNow">출석하기</button>'}</div>
+    <div class="row"><span class="ts-tag px">TODAY</span><span class="grow small ellipsis">${parts.length ? parts.join(' · ') : '아직 출석 전이에요'}</span>${m.attended ? (m.workoutDone ? '<span class="muted">→</span>' : `<button class="btn sm" data-go="#/workout">${m.workout ? '운동 수정' : '운동 기록'}</button>`) : '<button class="btn sm primary" id="attendNow">출석하기</button>'}</div>
+    ${m.workout && !m.workoutDone ? '<div class="muted small" style="margin-top:8px">코치가 확인하면 능력치가 올라요</div>' : ''}
     ${todayGain ? `<div class="ts-gains">${todayGain}</div>` : weekGain ? `<div class="ts-gains"><span class="muted small">이번 주</span>${weekGain}</div>` : ''}
   </div>`;
 }

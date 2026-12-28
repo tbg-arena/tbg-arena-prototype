@@ -4,7 +4,7 @@
 //   memberTab({
 //     id: 'shop', order: 50, label: '상점', icon: svg('<path d="..."/>'),
 //     load: async () => ({ items: await api('GET', '/api/shop') }), // 이 탭에 필요한 데이터 (선택)
-//     view: (data) => html,   // data = 회원: { me, ...load 결과 } / 코치: { signups, ...load 결과 }
+//     view: (data) => html,   // data = 회원: { me, ...load 결과 } / 코치: { signups, feedback, ...load 결과 }
 //     bind: (data) => {},     // 그린 뒤 버튼 연결 (선택)
 //     dot: (data) => 3,       // 탭 아이콘 위 빨간 숫자 (선택)
 //     poll: false,            // 4초 자동 새로고침 끄기 (선택, 입력 폼이 많은 탭)
@@ -96,9 +96,9 @@ export async function renderCoach(tab) {
   state.tab = tab;
   const def = TABS.coach.find((t) => t.id === tab);
   const load = async () => {
-    // 가입 신청은 승인 탭 숫자 표시에 쓰여서 모든 코치 탭에서 불러온다
-    const [signups, extra] = await Promise.all([api('GET', '/api/coach/signups'), def?.load ? def.load() : null]);
-    return { signups, ...extra };
+    // 가입 신청 · 피드백할 운동은 탭 숫자 표시에 쓰여서 모든 코치 탭에서 불러온다
+    const [signups, feedback, extra] = await Promise.all([api('GET', '/api/coach/signups'), api('GET', '/api/coach/feedback'), def?.load ? def.load() : null]);
+    return { signups, feedback, ...extra };
   };
   let data;
   try { data = await load(); } catch (e) { return state.tab === tab ? loadFail(e.message) : undefined; }

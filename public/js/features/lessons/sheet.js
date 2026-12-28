@@ -1,4 +1,4 @@
-// 오늘 기록 시트: 오늘 배운 주차를 그 자리에서 기록 (운동은 '배운 것 → 오늘 수업' · 컨디셔닝 탭에서 — 능력치도 거기서 오름) (코치 회원·기술 탭, 출석한 회원의 '✓ 오늘 기록')
+// 오늘 기록 시트: 오늘 배운 주차를 그 자리에서 기록 (운동은 회원이 직접 적음 — training/) (코치 회원·기술 탭, 출석한 회원의 '✓ 오늘 기록')
 // '나중에'를 누르면 출석만 된 상태 — 주차는 '배운 것' 탭에서 넣을 수 있다
 import { state } from '../../core/state.js';
 import { esc, toast, openModal, closeModal } from '../../core/ui.js';
@@ -40,7 +40,7 @@ export async function openTodaySheet(r, gainLine, onChange) {
     el.querySelector('#later').onclick = done;
     el.querySelector('#ok').onclick = () => act(async () => {
       if (none) return done(); // 넣을 게 없으면 그냥 닫기 (예전과 같음 — 오늘 넣은 주차는 건드리지 않음)
-      await api('POST', `/api/coach/members/${r.id}/today`, { week, train: [] });
+      await api('POST', `/api/coach/members/${r.id}/today`, { week });
       toast(`${r.name} 오늘 기록 저장!`); done();
     });
     draw();

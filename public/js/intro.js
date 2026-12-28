@@ -87,14 +87,14 @@ say($('moveSay'), MOVES[0][3]);
 mountTry();
 whenSeen($('try'), () => run(tryRing), () => stop(tryRing));
 
-// ── 하루: 켠 것만큼 숫자가 오름 (예시 값 — 출석은 다섯 가지 모두, 수업은 주차마다, 운동은 종목마다: lib/attendance · lessons · conditioning)
+// ── 하루: 켠 것만큼 숫자가 오름 (예시 값 — 샌드백은 라운드마다, 수업은 주차마다, 운동은 종목마다: lib/training · lessons · conditioning)
 const STATS = [['power', '파워', 31], ['speed', '스피드', 28], ['stamina', '체력', 34], ['iq', 'IQ', 25], ['chin', '맷집', 29]];
 const DAY = [
-  ['attend', '출석', { power: 1, speed: 1, stamina: 1, iq: 1, chin: 1 }, '출석하면 다섯 가지가 모두 조금씩 올라요.'],
+  ['bag', '샌드백 3라운드', { power: 1.5 }, '샌드백을 치면 파워가 올라요.'],
   ['lesson', '훅 수업', { power: 1.5, speed: 0.5 }, '훅 수업에선 ‘훅’ 기술을 얻고 파워와 스피드가 올라요.'],
   ['work', '덤벨 스쿼트', { power: 0.5 }, '무게를 드는 운동은 파워를 올려요.'],
 ];
-const did = new Set(['attend']);
+const did = new Set(['bag']);
 function paintDay() {
   const up = Object.fromEntries(STATS.map(([k]) => [k, DAY.reduce((s, [id, , g]) => s + (did.has(id) ? g[k] || 0 : 0), 0)]));
   $('stats').innerHTML = STATS.map(([k, label, v]) => `<div><dt>${label}</dt><dd>${Math.floor(v + up[k])}</dd><dd class="up">${up[k] ? `+${up[k]}` : ''}</dd></div>`).join('');

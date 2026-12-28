@@ -1,6 +1,6 @@
 // 회원 '기록' 탭: 체육관에서 한 것이 쌓이는 곳 — 이번 주 훈련(출석 · 커리큘럼 · 배운 기술) · 이번 주 오른 능력치
 // · 컨디셔닝 요약 · 최고 기록 · 날짜별 하루 카드(출석 · 배운 주차 · 운동 · 오른 능력치)
-// 기록은 코치가 넣는다 (lessons/coach.js '오늘 수업' · conditioning/coach.js). 회원은 보기만.
+// 수업은 코치가, 운동(복싱 · 컨디셔닝)은 회원이 홈에서 적는다 (training/page.js). 여기선 보기만.
 // 탭 id 는 예전 그대로 'conditioning' (홈 '오늘' 띠가 #/conditioning 으로 들어옴)
 import { state } from '../../core/state.js';
 import { esc, svg } from '../../core/ui.js';
@@ -8,6 +8,7 @@ import { api } from '../../core/api.js';
 import { memberTab, renderMember } from '../../core/tabs.js';
 import { historyList, kgText, amountText, setText, dayLabel } from './components.js';
 import { trainingCard } from '../fights/training.js';
+import { roundsText } from '../training/editor.js';
 import { gainChips } from '../fighter/components.js';
 
 let filter = null; // 최고 기록 칩을 누르면 그 종목 기록만
@@ -44,7 +45,7 @@ function recordView({ me, cd, log, days, weeks }) {
   return `
     ${trainingCard(me, days, weeks)}
     <div class="section-title">이번 주 오른 능력치</div>
-    <div class="card rec-gain">${week ? `<div class="ts-gains" style="margin:0">${week}</div>` : '<span class="muted small">출석 · 수업 · 운동을 하면 여기 쌓여요</span>'}</div>
+    <div class="card rec-gain">${week ? `<div class="ts-gains" style="margin:0">${week}</div>` : '<span class="muted small">수업을 듣거나 기록한 운동을 코치가 확인하면 여기 쌓여요</span>'}</div>
 
     <div class="section-title">컨디셔닝</div>
     <div class="card cd-sum">
@@ -72,9 +73,11 @@ function recordView({ me, cd, log, days, weeks }) {
 function dayCard(d) {
   const gain = gainChips(d.total);
   return `<div class="cd-day">
-    <div class="cd-day-head"><b class="px">${dayLabel(d.day)}</b><span class="muted small">${d.attended ? '출석 ✓' : '출석 없음'}</span></div>
+    <div class="cd-day-head"><b class="px">${dayLabel(d.day)}</b><span class="muted small">${d.attended ? '출석 ✓' : '출석 없음'}${d.check === 'wait' ? ' · 코치 확인 대기' : d.check === 'done' ? ' · 코치 확인 ✓' : ''}</span></div>
     ${d.lesson ? `<div class="cd-row"><div class="grow"><div class="cd-name">${d.lesson.week}주 · ${esc(d.lesson.title)}</div>${d.lesson.skill ? `<div class="muted small">기술 · ${esc(d.lesson.skill)}</div>` : ''}</div><span class="badge line">수업</span></div>` : ''}
+    ${d.training ? `<div class="cd-row"><div class="grow small">${roundsText(d.training)}</div><span class="badge line">복싱</span></div>` : ''}
     ${d.workouts.map((e) => `<div class="cd-row"><div class="grow"><div class="cd-name">${esc(e.exercise)}</div></div><div class="cd-set px">${setText(e)}</div></div>`).join('')}
+    ${d.feedback ? `<div class="cd-row"><div class="grow"><div class="muted small">코치 피드백</div><div class="small">${esc(d.feedback)}</div></div></div>` : ''}
     ${gain ? `<div class="cd-row"><div class="ts-gains" style="margin:0">${gain}</div></div>` : ''}
   </div>`;
 }

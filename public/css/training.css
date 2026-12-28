@@ -1,0 +1,18 @@
+/* ── 운동 체크 (js/features/training): 운동 이름 | − 라운드 + */
+.tn-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.tn-row .grow { flex: 1; min-width: 0; }
+.tn-row b { color: var(--muted); }
+.tn-row.on b { color: var(--ink); }
+.tn-row .btn { width: 44px; min-height: 44px; padding: 0; font-size: 18px; }
+.tn-row output { width: 32px; text-align: center; font-size: 18px; font-weight: 700; color: var(--dim); }
+.tn-row.on output { color: var(--ink); }
+/* 홈: 코치 한마디 */
+.banner.fb-news { cursor: default; padding: 10px 12px 10px 18px; }
+.banner.fb-news > .grow { min-width: 0; }
+.banner.fb-news .btn { flex-shrink: 0; }
+/* 코치 피드백 카드 */
+.fb-card + .fb-card { margin-top: 10px; }
+.fb-line { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; align-items: baseline; margin-top: 8px; font-size: 14px; font-weight: 700; }
+.fb-say { margin-top: 12px; gap: 8px; }
+.fb-say input { min-width: 0; padding: 10px; font-size: 16px; }
+.fb-say .btn { flex-shrink: 0; min-height: 44px; }
