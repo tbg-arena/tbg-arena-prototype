@@ -35,7 +35,7 @@ function careerView(me, fights) {
         <div class="stat"><b>${rate}</b><span>승률</span></div>
       </div>
       <div class="row form-row"><span class="muted small grow">최근 경기</span>${form || '<span class="muted small">아직 없음</span>'}</div>
-      <div class="muted small">무승부 ${m.draws} · 팬 ${m.fans}</div>
+      <div class="muted small">팬 ${m.fans}</div>
     </div>
     <div class="section-title">피니시 칭호 <span class="muted">같은 기술 ${goal}번</span></div>
     ${fin.length ? `<div class="card">${fin.map(([k, c]) => `

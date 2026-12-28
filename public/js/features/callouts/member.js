@@ -1,10 +1,12 @@
 // 회원 콜아웃 탭: 받은/보낸 콜아웃 · 상대 지목 · 지난 콜아웃
-import { esc, svg, ago, avatar, record, toast, vibrate, openModal, closeModal } from '../../core/ui.js';
+import { ask, esc, svg, ago, avatar, record, toast, vibrate, openModal, closeModal } from '../../core/ui.js';
+import { state } from '../../core/state.js';
 import { api, act } from '../../core/api.js';
-import { route } from '../../core/router.js';
+import { route, go } from '../../core/router.js';
 import { memberTab } from '../../core/tabs.js';
 import { statusBadge as st } from './status.js';
 import { tierMark, verdict } from '../fighter/components.js';
+import { todayKST } from '../attendance/calendar.js';
 
 memberTab({
   id: 'callout', order: 20, label: '콜아웃',
@@ -21,11 +23,16 @@ memberTab({
 // 콜아웃을 보낼 수 없는 이유 (보낼 수 있으면 null). 서버 callouts/routes.js 의 검사와 같은 조건 — 한마디까지 쓰고 나서 막히지 않게
 // me = /api/me 응답, callouts = 내 콜아웃 목록
 export function calloutBlock(me, o, callouts) {
-  const wait = callouts.find((c) => c.status === 'pending_coach' && (c.opponentId === o.id || c.challengerId === o.id));
-  if (wait) return wait.challengerId === o.id ? '도전 받음 · 승인 대기' : '보냄 · 승인 대기';
+  const between = callouts.filter((c) => c.opponentId === o.id || c.challengerId === o.id);
+  const wait = between.find((c) => c.status === 'pending_opponent');
+  if (wait) return wait.challengerId === o.id ? '도전 받음 · 콜아웃 탭에서 답하기' : '보냄 · 수락 대기';
+  if (between.some((c) => c.status !== 'cancelled' && todayKST(c.createdAt) === todayKST())) return '내일 다시 · 하루 한 번';
   if (!me.skills.length) return '내 기술 없음';
   return o.skillCount ? null : '상대 기술 없음';
 }
+
+// 받은 도전장에 답하는 버튼 (콜아웃 탭 · 홈 도전장 칸). 동작은 bindCalloutActions
+export const answerButtons = (c, cls = '') => `<button class="btn sm ${cls}" data-decline="${c.id}" data-name="${esc(c.challenger)}">거절</button><button class="btn sm primary ${cls}" data-accept="${c.id}" data-name="${esc(c.challenger)}">수락</button>`;
 
 let query = ''; // 상대 검색어 (다시 그려도 유지)
 function bindSearch() {
@@ -43,7 +50,7 @@ function bindSearch() {
 
 function calloutView(me, members, callouts) {
   const myId = me.member.id;
-  const open = (c) => c.status === 'pending_coach';
+  const open = (c) => c.status === 'pending_opponent';
   const incoming = callouts.filter((c) => c.opponentId === myId && open(c));
   const outgoing = callouts.filter((c) => c.challengerId === myId && open(c));
   const past = callouts.filter((c) => !open(c)).slice(0, 10);
@@ -55,16 +62,16 @@ function calloutView(me, members, callouts) {
     return `<span class="badge ${v.cls === 'even' ? 'solid' : ''}">${v.label} ${v.diff > 0 ? '+' : ''}${v.diff}</span>`;
   };
   return `
-    <div class="steps"><b>콜아웃</b><i>→</i>코치 승인<i>→</i>자동 경기</div>
+    <div class="steps"><b>콜아웃</b><i>→</i>상대 수락<i>→</i>자동 경기</div>
     ${incoming.length ? `<div class="section-title">받은 콜아웃 <span class="muted">${incoming.length}건</span></div>` : ''}
     ${incoming.map((c) => `
       <div class="card">
-        <div class="row"><div class="grow"><b>${esc(c.challenger)}</b> <span class="muted">님의 도전!</span></div>${st(c)}</div>
+        <div><b>${esc(c.challenger)}</b> <span class="muted">님의 도전!</span></div>
         ${c.message ? `<div style="margin-top:6px">“${esc(c.message)}”</div>` : ''}
-        <div class="row" style="margin-top:10px"><span class="muted small grow">코치가 승인하면 바로 경기가 치러져요.</span><button class="btn sm" data-go="#/fighter/${c.challengerId}">분석</button></div>
+        <div class="row" style="margin-top:10px"><button class="btn sm" data-go="#/fighter/${c.challengerId}">분석</button>${answerButtons(c, 'grow')}</div>
       </div>`).join('')}
 
-    ${outgoing.length ? `<div class="section-title">보낸 콜아웃 <span class="muted">승인 대기</span></div>` : ''}
+    ${outgoing.length ? `<div class="section-title">보낸 콜아웃 <span class="muted">수락 대기</span></div>` : ''}
     ${outgoing.map((c) => `
       <div class="card"><div class="row"><div class="grow">→ <b>${esc(c.opponent)}</b></div>${st(c)}</div>
         ${c.message ? `<div class="muted small" style="margin-top:4px">“${esc(c.message)}”</div>` : ''}
@@ -91,21 +98,31 @@ function calloutView(me, members, callouts) {
       ${c.fightId ? `<button class="btn sm" data-go="#/fight/${c.fightId}">중계</button>` : ''}</div>`).join('')}` : ''}`;
 }
 
-export function bindCalloutActions() { // 선수 분석 화면의 콜아웃 버튼도 같이 씀
+export function bindCalloutActions() { // 선수 분석 화면의 콜아웃 버튼 · 홈 도전장 칸도 같이 씀
   document.querySelectorAll('[data-callout]').forEach((b) => (b.onclick = () => {
     openModal(`
       <h3>${esc(b.dataset.name)} 님에게 콜아웃</h3>
-      <div class="muted small" style="margin-bottom:10px">코치가 승인하는 순간 바로 경기가 치러집니다. 그 전에 전략을 챙기세요!</div>
+      <div class="muted small" style="margin-bottom:10px">상대가 수락하는 순간 바로 경기가 치러집니다. 그 전에 전략을 챙기세요! 같은 상대와는 하루 한 번만 도전할 수 있어요.</div>
       <input id="msg" maxlength="80" placeholder="한마디 (선택) 예: 금요일 스파링 빚 갚으러 간다" />
       <div class="row" style="margin-top:12px"><button class="btn grow" id="cancel">닫기</button><button class="btn primary grow" id="send">도전장 보내기</button></div>`,
     (el) => {
       el.querySelector('#cancel').onclick = closeModal;
       el.querySelector('#send').onclick = () => act(async () => {
         await api('POST', '/api/callouts', { opponentId: b.dataset.callout, message: el.querySelector('#msg').value });
-        closeModal(); toast('도전장을 보냈습니다! 코치 승인을 기다려주세요.'); vibrate(40); route();
+        closeModal(); toast('도전장을 보냈습니다! 상대의 수락을 기다려주세요.'); vibrate(40); route();
       });
     });
   }));
+  document.querySelectorAll('[data-accept]').forEach((b) => (b.onclick = () => act(async () => {
+    if (!await ask(`${b.dataset.name} 님의 도전을 수락할까요?\n바로 경기가 치러지고 되돌릴 수 없어요.`, { ok: '수락' })) return;
+    const c = await api('POST', `/api/callouts/${b.dataset.accept}/respond`, { accept: true }); vibrate(40);
+    if (state.tab !== 'home') return go(`#/fight/${c.fightId}`);
+    toast('경기가 치러졌어요! 중계 보기를 눌러 확인하세요.'); route(); // 홈에선 그 자리에서 끝내고, 위에 중계 보기 배너가 뜬다
+  })));
+  document.querySelectorAll('[data-decline]').forEach((b) => (b.onclick = () => act(async () => {
+    if (!await ask(`${b.dataset.name} 님의 도전을 거절할까요?\n오늘은 서로 다시 도전할 수 없어요.`, { ok: '거절' })) return;
+    await api('POST', `/api/callouts/${b.dataset.decline}/respond`, { accept: false }); toast('도전을 거절했습니다.'); route();
+  })));
   document.querySelectorAll('[data-cancel]').forEach((b) => (b.onclick = () => act(async () => {
     await api('POST', `/api/callouts/${b.dataset.cancel}/cancel`); route();
   })));

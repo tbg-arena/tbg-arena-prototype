@@ -1,8 +1,7 @@
 // 콜아웃 상태 배지
 export const STATUS = {
-  pending_coach: ['코치 승인 대기', 'badge'],
-  pending_opponent: ['상대 수락 대기', 'badge blue'], // 예전 데이터 표시용 (상대 수락 단계는 없어짐)
-  rejected: ['코치 반려', 'badge'],
+  pending_opponent: ['상대 수락 대기', 'badge blue'],
+  rejected: ['코치 반려', 'badge'], // 예전 데이터 표시용 (코치 승인 단계는 없어짐)
   declined: ['상대 거절', 'badge'],
   cancelled: ['취소됨', 'badge'],
   done: ['경기 완료', 'badge green'],

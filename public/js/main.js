@@ -10,9 +10,10 @@ import './features/auth/login.js';
 import './features/fighter/home.js';
 import './features/fighter/rank.js';
 import './features/fighter/profile.js';
-// 콜아웃: 회원 콜아웃 탭 · 코치 승인 탭
+// 콜아웃: 회원 콜아웃 탭 (도전장 · 수락/거절)
 import './features/callouts/member.js';
-import './features/callouts/coach.js';
+// 가입 신청: 코치 승인 탭 (회원 신청 화면은 auth/login.js 가 부름)
+import './features/signups/coach.js';
 // 회원 관리: 코치 회원·기술 탭 (체육관 위치 · 출석 상태 · 출석 기록, 기술 관리 포함)
 import './features/members/coach.js';
 // 출석: 회원 '출석' 화면 (#/attend, 홈 출석 카드에서 들어감) — 체육관 안에서 위치 확인 후 출석

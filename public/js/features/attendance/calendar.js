@@ -1,7 +1,7 @@
 // 출석 달력: 회원 '출석' 화면 · 코치 출석 기록 창에서 쓰는 한 달 달력 (보기만, ◀ ▶ 로 달 이동)
 // days: 출석한 날짜 ['YYYY-MM-DD', …]
 
-export const todayKST = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+export const todayKST = (t = Date.now()) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10);
 export const ym = (s) => s.slice(0, 7); // 'YYYY-MM'
 export function shiftMonth(month, n) {
   const [y, m] = month.split('-').map(Number);

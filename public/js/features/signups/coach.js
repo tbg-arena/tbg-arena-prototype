@@ -1,9 +1,18 @@
-// 코치 승인 탭의 가입 신청 칸: 신청 목록 승인/거절 · 구글 시트에 없는 회원 보내기 (callouts/coach.js 가 가져다 씀)
-import { ask, esc, ago, fmtPhone, toast } from '../../core/ui.js';
+// 코치 승인 탭: 가입 신청 승인/거절 · 구글 시트에 없는 회원 보내기
+import { ask, esc, svg, ago, fmtPhone, toast } from '../../core/ui.js';
 import { api, act } from '../../core/api.js';
 import { route } from '../../core/router.js';
+import { coachTab } from '../../core/tabs.js';
 
-export function signupBlock({ list, unsent }) {
+coachTab({
+  id: 'approve', order: 10, label: '승인',
+  icon: svg('<path d="M4 12l5 5L20 6"/>'),
+  dot: ({ signups }) => signups.list.length,
+  view: ({ signups }) => signupBlock(signups),
+  bind: ({ signups }) => bindSignups(signups),
+});
+
+function signupBlock({ list, unsent }) {
   return `<div class="section-title">가입 신청 (${list.length})</div>
         ${list.length ? list.map((s) => `
           <div class="card">
@@ -16,7 +25,7 @@ export function signupBlock({ list, unsent }) {
         ${unsent ? `<div class="card row"><span class="small grow">구글 시트에 없는 회원 ${unsent}명</span><button class="btn sm" id="sheetSend">시트로 보내기</button></div>` : ''}`;
 }
 
-export function bindSignups({ list }) {
+function bindSignups({ list }) {
   const nameOf = (id) => list.find((s) => s.id === id).name;
   document.querySelectorAll('[data-signok]').forEach((b) => (b.onclick = () => act(async () => {
     const { sheet } = await api('POST', `/api/coach/signups/${b.dataset.signok}`, { approve: true });
@@ -25,7 +34,7 @@ export function bindSignups({ list }) {
     route();
   })));
   document.querySelectorAll('[data-signno]').forEach((b) => (b.onclick = () => act(async () => {
-    if (!await ask(`${nameOf(b.dataset.signno)} 님의 가입 신청을 거절할까요? 신청 정보가 지워집니다.`, { ok: '거절' })) return;
+    if (!await ask(`${nameOf(b.dataset.signno)} 님의 가입 신청을 거절할까요?\n신청 정보가 지워집니다.`, { ok: '거절' })) return;
     await api('POST', `/api/coach/signups/${b.dataset.signno}`, { approve: false }); toast('거절했습니다.'); route();
   })));
   const send = document.getElementById('sheetSend');

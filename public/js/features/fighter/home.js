@@ -6,6 +6,7 @@ import { route } from '../../core/router.js';
 import { memberTab } from '../../core/tabs.js';
 import { fighterCard, gainChips } from './components.js';
 import { skillGroups } from '../skills/components.js';
+import { answerButtons, bindCalloutActions } from '../callouts/member.js';
 import { finisherOf } from './finisher.js';
 import { openAttendModal } from '../attendance/member.js';
 import { openEntryNotices, resetEntryNotices } from '../notices/notices.js';
@@ -16,6 +17,7 @@ memberTab({
   load: async () => ({ callouts: await api('GET', '/api/callouts') }),
   view: ({ me, callouts }) => homeView(me, callouts),
   bind: ({ me }) => {
+    bindCalloutActions();
     const strat = document.getElementById('editStrategy');
     if (strat) strat.onclick = () => strategyModal(me.member.strategy, me.recommend);
     const att = document.getElementById('attendNow');
@@ -31,10 +33,11 @@ memberTab({
 
 function homeView(me, callouts) {
   const m = me.member;
-  const pending = (callouts || []).filter((c) => c.opponentId === m.id && c.status === 'pending_coach');
+  const pending = (callouts || []).filter((c) => c.opponentId === m.id && c.status === 'pending_opponent');
+  const first = pending.at(-1); // 먼저 온 것부터 하나만: 답하면 다음 도전장이 같은 자리에 뜬다
   const s = m.strategy;
   return `
-    ${pending.map((c) => `<div class="banner blue" data-go="#/callout"><div class="grow" style="min-width:0"><b>${esc(c.challenger)}</b> 님의 도전장!${c.message ? `<div class="ellipsis">“${esc(c.message)}”</div>` : ''}<div class="small" style="opacity:.75">코치가 승인하면 바로 경기</div></div><span>→</span></div>`).join('')}
+    ${first ? `<div class="banner blue challenge"><div class="grow"><div class="ellipsis">${esc(first.challenger)} 님의 도전장${pending.length > 1 ? ` <span class="muted small">외 ${pending.length - 1}건</span>` : ''}</div>${first.message ? `<div class="ellipsis muted small">“${esc(first.message)}”</div>` : ''}</div>${answerButtons(first)}</div>` : ''}
     ${todayStrip(m)}
     ${fighterCard(m)}
     <div class="section-title">내 준비</div>

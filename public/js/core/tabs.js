@@ -4,7 +4,7 @@
 //   memberTab({
 //     id: 'shop', order: 50, label: '상점', icon: svg('<path d="..."/>'),
 //     load: async () => ({ items: await api('GET', '/api/shop') }), // 이 탭에 필요한 데이터 (선택)
-//     view: (data) => html,   // data = 회원: { me, ...load 결과 } / 코치: { callouts, signups, ...load 결과 }
+//     view: (data) => html,   // data = 회원: { me, ...load 결과 } / 코치: { signups, ...load 결과 }
 //     bind: (data) => {},     // 그린 뒤 버튼 연결 (선택)
 //     dot: (data) => 3,       // 탭 아이콘 위 빨간 숫자 (선택)
 //     poll: false,            // 4초 자동 새로고침 끄기 (선택, 입력 폼이 많은 탭)
@@ -21,7 +21,7 @@ const tabsOf = (role) => TABS[role].slice().sort((a, b) => a.order - b.order);
 export const memberTab = (def) => { TABS.member.push(def); };
 export const coachTab = (def) => { TABS.coach.push(def); };
 // 위쪽 오른쪽 아이콘 버튼 (예: 공지 종 — features/notices). addTopButton({ order, html: (role, data) => '<button data-go="#/...">…</button>' })
-// data = 그 탭이 불러온 데이터 (회원: { me, … } / 코치: { callouts, … }). data-go 를 달면 누를 때 그 화면으로
+// data = 그 탭이 불러온 데이터 (회원: { me, … } / 코치: { signups, … }). data-go 를 달면 누를 때 그 화면으로
 const TOP = [];
 export const addTopButton = (def) => { TOP.push(def); };
 const topButtons = (role, data) => TOP.slice().sort((a, b) => (a.order || 0) - (b.order || 0)).map((t) => t.html(role, data) || '').join('');
@@ -96,9 +96,9 @@ export async function renderCoach(tab) {
   state.tab = tab;
   const def = TABS.coach.find((t) => t.id === tab);
   const load = async () => {
-    // 콜아웃 · 가입 신청은 승인 탭 숫자 표시에 쓰여서 모든 코치 탭에서 불러온다
-    const [callouts, signups, extra] = await Promise.all([api('GET', '/api/callouts'), api('GET', '/api/coach/signups'), def?.load ? def.load() : null]);
-    return { callouts, signups, ...extra };
+    // 가입 신청은 승인 탭 숫자 표시에 쓰여서 모든 코치 탭에서 불러온다
+    const [signups, extra] = await Promise.all([api('GET', '/api/coach/signups'), def?.load ? def.load() : null]);
+    return { signups, ...extra };
   };
   let data;
   try { data = await load(); } catch (e) { return state.tab === tab ? loadFail(e.message) : undefined; }

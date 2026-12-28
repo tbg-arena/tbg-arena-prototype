@@ -3,3 +3,7 @@
 .steps { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
 .steps i { font-style: normal; color: var(--dim); }
 .steps b { color: var(--ink); }
+/* 홈 도전장 칸: 한 줄 (이름 · 한마디 | 거절 · 수락) */
+.banner.challenge { cursor: default; gap: 8px; padding: 10px 12px 10px 18px; }
+.banner.challenge > .grow { min-width: 0; }
+.banner.challenge .btn { flex-shrink: 0; }

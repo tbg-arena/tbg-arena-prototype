@@ -135,7 +135,7 @@ function paintShop(ctx) {
     ${heroView(ctx)}
     ${group === 'wear' ? segBar(shop.slots, shopCat) : `<div class="seg shop-cats" style="grid-template-columns:repeat(${room.kinds.length},1fr)">${room.kinds.map(([k, l]) => `<button data-kind="${k}" class="${roomKind === k ? 'on' : ''}" aria-pressed="${roomKind === k}">${esc(l)}</button>`).join('')}</div>`}
     ${list}
-    <div class="muted small" style="margin:10px 2px">코인은 경기(승 ${r.win} · 무 ${r.draw} · 패 ${r.lose}, KO/TKO 승 +${r.finish})와 출석(+${r.attend})으로 모여요. ${group === 'wear' ? '옷을 누르면 위에서 입어 보고, 산 옷은 마이룸 옷장에서 바꿔 입어요.' : '상품을 누르면 위 방에서 바꿔 보고, 산 것은 마이룸 꾸미기에서 바꿔요.'} 꾸미기 전용이라 능력치에는 영향이 없어요.</div>`;
+    <div class="muted small" style="margin:10px 2px">코인은 경기(승 ${r.win} · 패 ${r.lose}, KO/TKO 승 +${r.finish})와 출석(+${r.attend})으로 모여요. ${group === 'wear' ? '옷을 누르면 위에서 입어 보고, 산 옷은 마이룸 옷장에서 바꿔 입어요.' : '상품을 누르면 위 방에서 바꿔 보고, 산 것은 마이룸 꾸미기에서 바꿔요.'} 꾸미기 전용이라 능력치에는 영향이 없어요.</div>`;
   document.getElementById('shopCoin').textContent = shop.coins;
   if (group === 'room') mountPreview(ctx);
   bindShop(ctx);
