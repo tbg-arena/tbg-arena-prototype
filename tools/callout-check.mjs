@@ -49,4 +49,27 @@ assert.equal((await callout(C, A)).status, 201);
 // 어제 보낸 것은 오늘 제한에 안 걸린다
 saved.callouts.find((x) => x.id === c.id).createdAt -= 864e5;
 assert.equal((await callout(A, B)).status, 201);
+
+// 이번 경기 필살기: 도전 때 확정 · 상대에게 내용은 안 보임 · 수락 때도 고름 · 저장은 원할 때만
+const sk = (m) => `s${m}`, used = (f, id) => f.events.some((e) => e.act?.finisher && e.act.att === id), day = 864e5;
+const old = () => { for (const x of saved.callouts) x.createdAt -= day; };
+const send = (from, to, extra) => call(from, 'POST', '/api/callouts', { opponentId: to, ...extra });
+old(); for (const x of saved.callouts) if (x.status === 'pending_opponent') x.status = 'cancelled';
+assert.equal((await send(A, B, { finisher: [sk(B)] })).status, 400);  // 남의 기술
+assert.equal((await send(A, B, { finisher: Array(21).fill(sk(A)) })).status, 400);
+const { data: g } = await send(A, B, { finisher: [sk(A), sk(A)] });
+assert.equal(saved.members[0].finisher ?? null, null);                 // 저장된 필살기는 그대로
+const seen = (await call(B, 'GET', '/api/callouts')).data.find((x) => x.id === g.id);
+assert.equal(seen.ready, true); assert.ok(!('finisher' in seen));
+assert.equal((await call(B, 'POST', `/api/callouts/${g.id}/respond`, { accept: true, finisher: [sk(A)] })).status, 400);
+assert.equal(saved.callouts.find((x) => x.id === g.id).status, 'pending_opponent'); // 잘못 보내면 경기가 안 치러짐
+let a = 0, b = 0;
+await call(B, 'POST', `/api/callouts/${g.id}/respond`, { accept: true, finisher: [sk(B)], saveFinisher: true });
+assert.deepEqual(saved.members[1].finisher, [sk(B)]);
+for (let i = 0; i < 12; i++) { // 필살기는 가끔 안 터지므로 여러 번: A 는 고른 것이 나오고, B 는 '없이'를 고르면 저장된 게 있어도 안 나옴
+  old(); const { data: x } = await send(A, B, { finisher: [sk(A)] });
+  await call(B, 'POST', `/api/callouts/${x.id}/respond`, { accept: true, finisher: null });
+  const f = saved.fights.at(-1); a += used(f, A); b += used(f, B);
+}
+assert.ok(a > 0); assert.equal(b, 0);
 console.log('✓ 콜아웃 흐름 정상');

@@ -63,6 +63,7 @@ function keepDirty() {
   if (dirty) toast('입력 중이에요. 저장하거나 닫기를 눌러 주세요.', true);
   return dirty;
 }
+export const doneEditing = () => { dirty = false; }; // 버튼으로 다른 화면에 갈 때 (router go): '입력 중' 안내 없이 창을 닫는다
 export function closeModal() {
   if (!sheetOpen()) return;
   hideSheet();

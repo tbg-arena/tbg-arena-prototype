@@ -4,7 +4,7 @@
 //   setLoginPage(renderLogin)           → 로그인 전 화면
 //   setRoleHome('member', renderMember) → 그 밖의 주소는 역할별 탭 화면 (core/tabs.js)
 import { state } from './state.js';
-import { $app, esc, stopTimers, closeModal, closeAsk } from './ui.js';
+import { $app, esc, stopTimers, closeModal, closeAsk, doneEditing } from './ui.js';
 import { api, setAuthLost } from './api.js';
 
 const pages = new Map();
@@ -42,7 +42,7 @@ async function show() {
   return homes.get(state.role === 'coach' ? 'coach' : 'member')(view);
 }
 window.addEventListener('hashchange', route);
-export const go = (h) => { if (location.hash === h) route(); else location.hash = h; };
+export const go = (h) => { doneEditing(); if (location.hash === h) route(); else location.hash = h; };
 
 // data-go="#/..." 가 붙은 요소를 누르면 그 화면으로 이동
 export function bindGo() {
