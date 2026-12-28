@@ -1,18 +1,19 @@
-// 코치 승인 탭: 승인 대기 콜아웃 (승인하면 바로 경기) · 최근 처리 내역
+// 코치 승인 탭: 가입 신청 (features/signups) · 승인 대기 콜아웃 (승인하면 바로 경기) · 최근 처리 내역
 import { ask, esc, svg, ago, toast } from '../../core/ui.js';
 import { api, act } from '../../core/api.js';
 import { route } from '../../core/router.js';
 import { coachTab } from '../../core/tabs.js';
 import { statusBadge } from './status.js';
+import { signupBlock, bindSignups } from '../signups/coach.js';
 
 const pendingOf = (callouts) => callouts.filter((c) => c.status === 'pending_coach');
 
 coachTab({
   id: 'approve', order: 10, label: '승인',
   icon: svg('<path d="M4 12l5 5L20 6"/>'),
-  dot: ({ callouts }) => pendingOf(callouts).length,
-  view: ({ callouts }) => approveView(callouts),
-  bind: ({ callouts }) => bindApproveActions(callouts),
+  dot: ({ callouts, signups }) => pendingOf(callouts).length + signups.list.length,
+  view: ({ callouts, signups }) => signupBlock(signups) + approveView(callouts),
+  bind: ({ callouts, signups }) => { bindSignups(signups); bindApproveActions(callouts); },
 });
 
 function approveView(callouts) {

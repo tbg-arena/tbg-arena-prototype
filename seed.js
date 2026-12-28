@@ -45,6 +45,14 @@ const MEMBERS = [
 // 미리 치러 둘 경기 [도전자, 상대]
 const FIGHTS = [[0, 1], [2, 3], [4, 0], [1, 2], [3, 6], [4, 2], [7, 5], [0, 3]];
 
+// 회원은 가입 신청 → 코치 승인으로만 생긴다
+async function join(name, phone, coach) {
+  await api('POST', '/api/signup', { name, phone, startDate: '2026-01-05' });
+  const { list } = await api('GET', '/api/coach/signups', null, coach);
+  const s = list.find((x) => x.phone === phone.replace(/\D/g, ''));
+  return (await api('POST', `/api/coach/signups/${s.id}`, { approve: true }, coach)).member;
+}
+
 (async () => {
   const coach = (await api('POST', '/api/coach/login', { pin: PIN })).token;
   const existing = await api('GET', '/api/coach/members', null, coach);
@@ -56,7 +64,7 @@ const FIGHTS = [[0, 1], [2, 3], [4, 0], [1, 2], [3, 6], [4, 2], [7, 5], [0, 3]];
     let m = byPhone[digits];
     if (m) console.log(`· ${name} 이미 있음 — 건너뜀`);
     else {
-      m = await api('POST', '/api/coach/members', { name, phone }, coach);
+      m = await join(name, phone, coach);
       for (const [sn, category, mastery, desc] of skills) {
         await api('POST', `/api/coach/members/${m.id}/skills`, { name: sn, category, mastery, desc }, coach);
       }
@@ -73,7 +81,7 @@ const FIGHTS = [[0, 1], [2, 3], [4, 0], [1, 2], [3, 6], [4, 2], [7, 5], [0, 3]];
   // 첫 로그인 테스트용: 등록만 된 신입 (기술 · 진도 없음) → 로그인하면 진도 · 능력치 설정 화면
   // 다시 테스트하려면 코치 화면에서 이 회원을 지우고 seed 를 다시 실행
   if (!byPhone['01000000009']) {
-    await api('POST', '/api/coach/members', { name: '신입테스트', phone: '010-0000-0009' }, coach);
+    await join('신입테스트', '010-0000-0009', coach);
     console.log('✓ 신입테스트 (010-0000-0009) 첫 로그인 테스트용');
   }
   const fights = await api('GET', '/api/fights', null, coach);

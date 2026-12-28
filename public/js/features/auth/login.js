@@ -3,6 +3,7 @@ import { state } from '../../core/state.js';
 import { $app, fmtPhone, vibrate, stopTimers } from '../../core/ui.js';
 import { api, act } from '../../core/api.js';
 import { route, setLoginPage } from '../../core/router.js';
+import { renderSignup, renderWaiting } from '../signups/signup.js';
 import { Arena } from '../../arena/arena.js';
 
 setLoginPage(renderLogin);
@@ -39,7 +40,7 @@ function renderLogin(coach) {
         : `<input id="phone" class="phone-input" type="tel" aria-label="전화번호" inputmode="numeric" placeholder="010-0000-0000" autocomplete="tel" maxlength="13" />`}
       <button id="go" class="btn primary block">${coach ? '코치 입장' : '입장하기'}</button>
       <button id="switch" class="link center">${coach ? '← 회원 입장으로' : '코치이신가요?'}</button>
-      ${coach ? '' : '<div class="muted small center">TBG 등록 회원은 전화번호만으로 바로 입장할 수 있어요.</div>'}
+      ${coach ? '' : '<div class="muted small center">TBG 회원은 전화번호만으로 바로 입장해요.<br/>처음이면 번호 입력 후 가입 신청으로 이어져요.</div>'}
       <div class="foot">TBG BOXING &amp; MMA · SINSA</div>
     </div>`;
   const [L, R] = demoCast();
@@ -49,7 +50,13 @@ function renderLogin(coach) {
   const submit = () => act(async () => {
     const data = coach
       ? await api('POST', '/api/coach/login', { pin: input.value })
-      : await api('POST', '/api/login', { phone: input.value });
+      : await api('POST', '/api/login', { phone: input.value }).catch((e) => {
+        // 등록 안 된 번호 → 바로 가입 신청으로, 이미 신청한 번호 → 승인 대기 안내
+        const next = { NO_MEMBER: renderSignup, PENDING: renderWaiting }[e.data?.code];
+        if (!next) throw e;
+        next(input.value, () => renderLogin());
+      });
+    if (!data) return;
     state.token = data.token; state.role = data.role;
     localStorage.setItem('tbg_token', data.token); localStorage.setItem('tbg_role', data.role);
     state.attendPrompt = data.role === 'member'; // 홈에 처음 들어가면 출석 창 (fighter/home.js)

@@ -14,6 +14,7 @@ const PORT = process.env.PORT || 3000;
 // 새 기능을 만들면 여기에 한 줄 추가. 이 순서대로 API가 등록되고, 예전 데이터 정리(migrate.js)도 이 순서로 실행된다.
 const { COACH_PIN } = require('./lib/auth/routes');
 require('./lib/members/routes');
+require('./lib/signups/routes');
 require('./lib/attendance/routes');
 require('./lib/skills/routes');
 require('./lib/fighter/routes');

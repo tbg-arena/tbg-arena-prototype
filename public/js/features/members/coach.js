@@ -1,4 +1,4 @@
-// 코치 회원 관리 탭: 회원 등록·수정·삭제 + (체육관 위치 · 출석 상태 · 출석 기록, 기술 관리는 각 기능 파일에서)
+// 코치 회원 관리 탭: 회원 수정·삭제 (등록은 승인 탭의 가입 신청 승인으로) + (체육관 위치 · 출석 상태 · 출석 기록, 기술 관리는 각 기능 파일에서)
 import { ask, esc, svg, avatar, fmtPhone, record, toast, openModal, closeModal } from '../../core/ui.js';
 import { api, act } from '../../core/api.js';
 import { coachTab, renderCoach } from '../../core/tabs.js';
@@ -6,6 +6,7 @@ import { STAT_LABEL, tierMark } from '../fighter/components.js';
 import { skillGroups } from '../skills/components.js';
 import { addSkillButton, bindSkillAdmin } from '../skills/admin.js';
 import { gymCard, bindGym, attendBadge, bindTodaySheet, attendLogButton, bindAttendLog } from '../attendance/admin.js';
+import { mountStartDate } from '../signups/start-date.js';
 import { trophyButton, bindTrophyAdmin } from '../room/admin.js';
 
 coachTab({
@@ -33,7 +34,6 @@ const filter = { q: '', only: false };
 function membersView(members, gym) {
   return `
         ${gymCard(gym)}
-        <button class="btn primary block" id="addMember">＋ 회원 등록</button>
         <div class="row mfilter">
           <label class="lsearch">${svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>')}
             <input id="mq" type="search" placeholder="이름 · 전화번호 검색" aria-label="회원 검색" autocomplete="off" value="${esc(filter.q)}" /></label>
@@ -49,7 +49,7 @@ function membersView(members, gym) {
             <div style="margin-top:12px">
               ${m.selfStats ? `<div class="row" style="margin-bottom:8px"><span class="muted small grow">회원이 첫 로그인 때 직접 정한 능력치예요. '수정'에서 조정하거나 확인을 눌러 주세요.</span><button class="btn" data-statok="${m.id}">확인</button></div>` : ''}
               <div class="muted mstats">${Object.entries(STAT_LABEL).map(([k, [ic]]) => `${ic} <b style="color:var(--ink)">${m.stats[k]}</b>`).join(' · ')}</div>
-              <div class="row" style="margin:8px 0"><span class="muted small grow">${record(m)} · 누적 출석 ${m.attendCount}</span>${trophyButton(m)}${attendLogButton(m)}</div>
+              <div class="row" style="margin:8px 0"><span class="muted small grow">${record(m)} · 누적 출석 ${m.attendCount}${m.startDate ? ` · 시작 ${m.startDate}` : ''}</span>${trophyButton(m)}${attendLogButton(m)}</div>
               ${m.tier === 'god' ? '' : `<label class="row switch-row" style="margin:8px 0"><span class="small grow">생체 대회 출전${tierMark({ tier: 'pro' })}</span>
                 <input type="checkbox" class="switch" role="switch" data-pro="${m.id}" ${m.tier === 'pro' ? 'checked' : ''} /></label>`}
               <div class="row" style="margin:12px 0 8px">
@@ -59,14 +59,15 @@ function membersView(members, gym) {
               </div>
               ${skillGroups(m.skills, { coach: true, open: true, empty: '등록된 기술이 없습니다. 수업에서 배운 기술을 등록해 주세요.' })}
             </div>
-          </details>`).join('') : '<div class="card empty">등록된 회원이 없습니다.</div>'}`;
+          </details>`).join('') : '<div class="card empty">등록된 회원이 없습니다. 신규 회원이 앱에서 신청하면 승인 탭에 떠요.</div>'}`;
 }
 
-function memberForm(m = {}) {
+function memberForm(m) {
   return `
     <div class="stack">
-      <div><label class="field">이름</label><input id="f-name" maxlength="20" value="${esc(m.name || '')}" placeholder="홍길동" /></div>
-      <div><label class="field">전화번호 (로그인용)</label><input id="f-phone" type="tel" inputmode="numeric" maxlength="13" value="${m.phone ? fmtPhone(m.phone) : ''}" placeholder="010-0000-0000" /></div>
+      <div><label class="field">이름</label><input id="f-name" maxlength="20" value="${esc(m.name)}" placeholder="홍길동" /></div>
+      <div><label class="field">전화번호 (로그인용)</label><input id="f-phone" type="tel" inputmode="numeric" maxlength="13" value="${fmtPhone(m.phone)}" placeholder="010-0000-0000" /></div>
+      <div><label class="field">복싱 시작일 (수강권 결제일)</label><div id="f-start"></div></div>
       <div><label class="field">성별 (캐릭터)</label><div class="seg two" id="f-gender">${[['M', '남자'], ['F', '여자']].map(([g, t]) => `<button type="button" data-g="${g}" class="${(m.gender || 'M') === g ? 'on' : ''}">${t}</button>`).join('')}</div></div>
     </div>`;
 }
@@ -94,28 +95,19 @@ function bindMemberActions(members) {
   };
   const genderVal = (el) => el.querySelector('#f-gender button.on')?.dataset.g || 'M';
 
-  const addBtn = document.getElementById('addMember');
-  if (addBtn) addBtn.onclick = () => openModal(`<h3>회원 등록</h3>${memberForm()}
-      <div class="row" style="margin-top:14px"><button class="btn grow" id="x">닫기</button><button class="btn primary grow" id="ok">등록</button></div>`, (el) => {
-    phoneFmt(el);
-    el.querySelector('#x').onclick = closeModal;
-    el.querySelector('#ok').onclick = () => act(async () => {
-      await api('POST', '/api/coach/members', { name: el.querySelector('#f-name').value, phone: el.querySelector('#f-phone').value, gender: genderVal(el) });
-      closeModal(); toast('회원이 등록되었습니다.'); refreshMembers();
-    });
-  });
   document.querySelectorAll('[data-edit]').forEach((b) => (b.onclick = () => {
     const m = byId(b.dataset.edit);
     openModal(`<h3>회원 수정</h3>${memberForm(m)}
       <label class="field" style="margin-top:14px">능력치 (직접 조정)</label>${statSliders(m)}
       <div class="row" style="margin-top:14px"><button class="btn grow" id="x">닫기</button><button class="btn primary grow" id="ok">저장</button></div>`, (el) => {
       phoneFmt(el);
+      const start = mountStartDate(el.querySelector('#f-start'), m.startDate);
       el.querySelectorAll('[data-stat]').forEach((r) => (r.oninput = () => (r.nextElementSibling.textContent = r.value)));
       el.querySelector('#x').onclick = closeModal;
       el.querySelector('#ok').onclick = () => act(async () => {
         // 능력치는 정수가 바뀐 것만 서버가 반영 (안 건드린 칸의 소수점 성장분은 그대로)
         const stats = Object.fromEntries([...el.querySelectorAll('[data-stat]')].map((r) => [r.dataset.stat, r.value]));
-        await api('PUT', `/api/coach/members/${m.id}`, { name: el.querySelector('#f-name').value, phone: el.querySelector('#f-phone').value, gender: genderVal(el), stats });
+        await api('PUT', `/api/coach/members/${m.id}`, { name: el.querySelector('#f-name').value, phone: el.querySelector('#f-phone').value, startDate: start(), gender: genderVal(el), stats });
         closeModal(); toast('저장되었습니다.'); refreshMembers();
       });
     });
