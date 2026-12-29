@@ -36,7 +36,7 @@ function membersView(members, gym) {
         ${gymCard(gym)}
         <div class="row mfilter">
           <label class="lsearch">${svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>')}
-            <input id="mq" type="search" placeholder="이름 · 전화번호 검색" aria-label="회원 검색" autocomplete="off" value="${esc(filter.q)}" /></label>
+            <input id="mq" type="search" placeholder="닉네임 · 실명 · 전화번호 검색" aria-label="회원 검색" autocomplete="off" value="${esc(filter.q)}" /></label>
           <button class="btn sm ${filter.only ? 'primary' : ''}" id="monly" aria-pressed="${filter.only}">오늘 출석만</button>
         </div>
         <div class="section-title">회원 (${members.length}) · 오늘 출석 ${members.filter((m) => m.attended).length}명 <span class="muted" id="mcount"></span></div>
@@ -65,7 +65,8 @@ function membersView(members, gym) {
 function memberForm(m) {
   return `
     <div class="stack">
-      <div><label class="field">이름</label><input id="f-name" maxlength="20" value="${esc(m.name)}" placeholder="홍길동" /></div>
+      <div><label class="field">실명</label><input id="f-name" maxlength="20" value="${esc(m.realName)}" placeholder="홍길동" /></div>
+      <div><label class="field" for="f-nick">닉네임 (비우면 회원이 다시 정해요)</label><input id="f-nick" maxlength="10" value="${esc(m.nickname)}" placeholder="아직 안 정함" /></div>
       <div><label class="field">전화번호 (로그인용)</label><input id="f-phone" type="tel" inputmode="numeric" maxlength="13" value="${fmtPhone(m.phone)}" placeholder="010-0000-0000" /></div>
       <div><label class="field">복싱 시작일 (수강권 결제일)</label><div id="f-start"></div></div>
       <div><label class="field">성별 (캐릭터)</label><div class="seg two" id="f-gender">${[['M', '남자'], ['F', '여자']].map(([g, t]) => `<button type="button" data-g="${g}" class="${(m.gender || 'M') === g ? 'on' : ''}">${t}</button>`).join('')}</div></div>
@@ -107,7 +108,7 @@ function bindMemberActions(members) {
       el.querySelector('#ok').onclick = () => act(async () => {
         // 능력치는 정수가 바뀐 것만 서버가 반영 (안 건드린 칸의 소수점 성장분은 그대로)
         const stats = Object.fromEntries([...el.querySelectorAll('[data-stat]')].map((r) => [r.dataset.stat, r.value]));
-        await api('PUT', `/api/coach/members/${m.id}`, { name: el.querySelector('#f-name').value, phone: el.querySelector('#f-phone').value, startDate: start(), gender: genderVal(el), stats });
+        await api('PUT', `/api/coach/members/${m.id}`, { name: el.querySelector('#f-name').value, nickname: el.querySelector('#f-nick').value.trim(), phone: el.querySelector('#f-phone').value, startDate: start(), gender: genderVal(el), stats });
         closeModal(); toast('저장되었습니다.'); refreshMembers();
       });
     });

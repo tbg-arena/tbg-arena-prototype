@@ -8,6 +8,7 @@ const { newMember } = require('../lib/members/model');
 const { today } = require('../lib/core/util');
 const at = Date.now(), old = today(at - 864e5), older = today(at - 20 * 864e5);
 const A = newMember({ name: '가가', phone: '01000000001' }), B = newMember({ name: '나나', phone: '01000000002' });
+A.nickname = '가가'; B.nickname = '나나';
 B.train = { [old]: { rounds: { bag: 4 }, delta: {} }, [older]: { rounds: { bag: 4 }, delta: {} } };
 let saved = {
   members: [A, B], skills: [], callouts: [], fights: [], lessons: [], resetV: 99, sessionResetV: 99, gym: { lat: 37, lng: 127 },
@@ -41,7 +42,7 @@ assert.deepEqual(stats(), zero); assert.equal(saved.conditioning.length, 1);    
 
 // 예전에 코치가 넣은 컨디셔닝만 있는 날은 확인 목록에 안 나오고, 회원이 적은 것은 오래돼도 남는다
 saved.conditioning.push({ id: 'c', memberId: B.id, day: today(at - 2 * 864e5), exercise: '버피', kg: null, amount: 10, unit: 'rep', sets: 3, memo: '', at });
-assert.deepEqual((await review()).map((t) => [t.name, t.day]), [['가가', today()], ['나나', old], ['나나', older]]);
+assert.deepEqual((await review()).map((t) => [t.name, t.day]), [['가가 (가가)', today()], ['나나 (나나)', old], ['나나 (나나)', older]]);
 assert.equal((await call('a', 'GET', '/api/coach/feedback')).status, 403);
 
 assert.equal(await ok(A.id, today()), 1);                                                        // 확인 → 반영

@@ -5,7 +5,7 @@ const require = createRequire(import.meta.url);
 Object.assign(process.env, { SHEET_URL: '', SHEET_SECRET: '' });
 const store = require('../lib/core/store');
 const { newMember } = require('../lib/members/model');
-const members = ['가가', '나나', '다다'].map((name, i) => ({ ...newMember({ name, phone: `0100000000${i}` }), coins: 0 }));
+const members = ['가가', '나나', '다다'].map((name, i) => ({ ...newMember({ name, phone: `0100000000${i}` }), nickname: name, coins: 0 }));
 const [A, B, C] = members.map((m) => m.id), at = Date.now();
 let saved = {
   members, fights: [], lessons: [], resetV: 99, sessionResetV: 99,

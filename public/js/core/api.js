@@ -6,6 +6,10 @@ import { toast } from './ui.js';
 let onAuthLost = () => {};
 export const setAuthLost = (fn) => { onAuthLost = fn; };
 
+// 닉네임을 아직 안 정했을 때(403 NO_NICK) 할 일. features/nickname 이 등록한다 (닉네임 화면으로)
+let onNoNick = () => {};
+export const setNickRequired = (fn) => { onNoNick = fn; };
+
 export async function api(method, url, body) {
   const res = await fetch(url, {
     method,
@@ -20,6 +24,7 @@ export async function api(method, url, body) {
     else if (ver !== state.ver && !document.body.classList.contains('fight-mode')) { location.reload(); return new Promise(() => {}); }
   }
   if (res.status === 401 && state.token) { onAuthLost(); throw new Error(data.error || '다시 로그인해주세요.'); }
+  if (data.code === 'NO_NICK') onNoNick();
   if (!res.ok) { const err = new Error(data.error || '요청 실패'); err.data = data; throw err; } // err.data.code 로 이유 구분 (예: NO_PASS)
   return data;
 }

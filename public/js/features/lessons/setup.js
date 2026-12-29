@@ -22,7 +22,7 @@ async function renderSetup() {
   if (!me.member.needsSetup) return go('#/home'); // 이미 설정함 (주소로 직접 들어온 경우)
 
   const base = me.member.statsRaw;
-  const s = { step: 0, upto: 0, off: new Set(), stats: null, statsFor: '' };
+  const s = { step: 0, upto: 0, off: new Set(), stats: null, statsFor: null };
   const picked = () => weeks.slice(0, s.upto).map((w) => w.week).filter((w) => !s.off.has(w));
   // 고른 주차만큼 오른 능력치 (서버 addStats 와 같은 상한 99)
   const preview = () => Object.fromEntries(Object.entries(base).map(([k, v]) =>

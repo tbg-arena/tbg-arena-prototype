@@ -21,6 +21,7 @@ require('./lib/fighter/routes');
 require('./lib/callouts/routes');
 require('./lib/fights/routes');
 require('./lib/shop/routes');
+require('./lib/nickname/routes');
 require('./lib/room/routes');
 require('./lib/notices/routes');
 require('./lib/lessons/routes');
