@@ -32,7 +32,9 @@ for (const url of ['/api/me', '/api/members', '/api/shop', '/api/room', `/api/ro
 for (const bad of ['', '가', '열한글자닉네임이에요요', '띄어 쓰기', '<b>x</b>', 'ㅋㅋ', null]) assert.equal((await nick(A, bad)).status, 400, String(bad));
 assert.equal((await nick(A, 'Tiger')).status, 200);
 assert.equal((await nick(B, 'tiger')).status, 400);                        // 대소문자만 다른 중복
-const temp = (await call(A, 'GET', '/api/members')).data.find((m) => m.id === B).name;
+assert.deepEqual((await call(A, 'GET', '/api/members')).data.map((m) => m.id), [A]);        // 랭킹 · 콜아웃 목록에는 정한 회원만
+assert.equal((await call('coach', 'GET', '/api/members')).data.length, 2);
+const temp = (await call(A, 'GET', `/api/members/${B}`)).data.member.name;
 assert.equal((await call(A, 'POST', '/api/callouts', { opponentId: B })).status, 400);   // 닉네임이 없는 회원에게는 콜아웃 못 함
 assert.match(temp, /^새 선수 \d{4}$/);                                      // 아직 안 정한 회원
 assert.equal((await nick(B, '번개')).status, 200);

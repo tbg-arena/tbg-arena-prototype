@@ -58,8 +58,7 @@ function calloutView(me, members, callouts) {
   const past = callouts.filter((c) => !open(c)).slice(0, 10);
   // 실력이 비슷한 상대부터 (전투력 차이가 작은 순)
   const myPower = me.member.power;
-  const others = members.filter((x) => x.id !== myId && x.hasNick) // 닉네임을 정한 회원만
-    .sort((a, b) => Math.abs(a.power - myPower) - Math.abs(b.power - myPower));
+  const others = members.filter((x) => x.id !== myId).sort((a, b) => Math.abs(a.power - myPower) - Math.abs(b.power - myPower));
   const diffTag = (o) => {
     const v = verdict(o, me.member);
     return `<span class="badge ${v.cls === 'even' ? 'solid' : ''}">${v.label} ${v.diff > 0 ? '+' : ''}${v.diff}</span>`;
