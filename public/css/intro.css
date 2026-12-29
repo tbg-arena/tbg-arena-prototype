@@ -91,6 +91,7 @@ canvas, img { display: block; }
 .ask dl { display: grid; gap: 30px; }
 .ask dt { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
 .start { background: var(--wall); display: grid; gap: 24px; justify-items: start; }
+.start .quiet { justify-self: start; display: inline-flex; align-items: center; }
 .start p { max-width: 34em; font-size: 18px; }
 /* 로그인 화면 맨 아래(auth.css .foot)와 같은 글씨 · 양옆 짧은 선 */
 footer { margin-top: -1px; background: var(--wall); padding: 0 var(--pad) calc(36px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: center; gap: 10px; font-family: var(--pixel); font-size: 12px; letter-spacing: 2px; }

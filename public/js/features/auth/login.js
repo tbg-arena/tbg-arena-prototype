@@ -51,7 +51,7 @@ function renderLogin(coach) {
         ? `<input id="pin" class="phone-input" type="password" aria-label="코치 PIN" inputmode="numeric" placeholder="PIN" autocomplete="off" />`
         : `<input id="phone" class="phone-input" type="tel" aria-label="전화번호" inputmode="numeric" placeholder="010-0000-0000" autocomplete="tel" maxlength="13" />`}
       <button id="go" class="btn primary block">${coach ? '코치 입장' : '입장하기'}</button>
-      <button id="switch" class="link center">${coach ? '← 회원 입장으로' : '코치이신가요?'}</button>
+      <div class="login-links">${coach ? '' : '<a class="link" href="/tutorial">튜토리얼 보기</a>'}<button id="switch" class="link">${coach ? '← 회원 입장으로' : '코치이신가요?'}</button></div>
       ${coach ? '' : '<div class="muted small center">TBG 회원은 전화번호만으로 바로 입장해요.<br/>처음이면 번호 입력 후 가입 신청으로 이어져요.</div>'}
       <div class="foot">TBG BOXING &amp; MMA · SINSA</div>
     </div>`;
