@@ -62,11 +62,11 @@ function homeView(me, callouts) {
     ${todayRow(m)}
     ${m.feedback ? `<div class="banner blue fb-news"><div class="grow"><div class="muted small">코치 확인 ✓ · ${dayLabel(m.feedback.day)}</div>${m.feedback.text ? `<div>${esc(m.feedback.text)}</div>` : ''}${gainChips(m.feedback.gain) ? `<div class="ts-gains">${gainChips(m.feedback.gain)}</div>` : ''}</div><button class="btn sm" id="fbSeen">확인</button></div>` : ''}
     ${fighterCard(m)}
-    <div class="shortcuts">
-      ${shortcut('data-go="#/combos"', '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>', '필살기', fin ? `${fin.length}개 연결` : '만들기')}
-      ${shortcut('id="editStrategy"', '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>', '전략', esc(m.strategy.style))}
-      ${shortcut('data-go="#/room"', '<path d="M4 20V9l8-6 8 6v11z"/><path d="M10 20v-6h4v6"/>', '마이룸', '꾸미기')}
-      ${shortcut('data-go="#/attend"', '<path d="M4 5h16v15H4z"/><path d="M8 3v4M16 3v4M4 10h16"/>', '출석', `${m.attendCount}회`)}
+    <div class="prep">
+      ${prepTile('data-go="#/attend"', 'GYM', '출석 기록', `누적 ${m.attendCount}회`, m.attended ? '<span class="badge solid">오늘 완료</span>' : '<span class="badge">미출석</span>')}
+      ${prepTile('data-go="#/combos"', 'FIN', '필살기', fin ? fin.map((x) => esc(x.name)).join(' · ') : m.comboOpen ? `추천 콤비 ${m.comboOpen}개 열림` : '막판 한 방', fin ? `<span class="badge solid">${fin.length}개 연결</span>` : '<span class="badge gold">만들기</span>')}
+      ${prepTile('id="editStrategy"', 'STR', '기본 전략', `${esc(m.strategy.guard)} · ${esc(m.strategy.style)}`, '<span class="badge">바꾸기</span>')}
+      ${prepTile('data-go="#/room"', 'ROOM', '마이룸', '방 꾸미기 · 옷장', `<span class="badge gold">COIN ${m.coins ?? 0}</span>`)}
     </div>
     <details class="home-skills" ${skillsOpen ? 'open' : ''}><summary class="todo-row"><span class="grow">내 기술 ${me.skills.length}개</span><span class="muted chev">▸</span></summary>
       ${skillGroups(me.skills)}
@@ -74,7 +74,9 @@ function homeView(me, callouts) {
     </details>`;
 }
 
-const shortcut = (attr, icon, title, sub) => `<button ${attr}>${svg(icon)}<b>${title}</b><span class="ellipsis">${sub}</span></button>`;
+// 바로가기 타일: 도트 약어 + 상태 칩 (오른쪽 위) + 이름 + 한 줄 설명. 약어는 배경에도 크게 흐리게 (fighter.css .prep-tile)
+const prepTile = (attr, code, title, sub, chip) => `<button class="prep-tile" data-code="${code}" ${attr}>
+    <span class="prep-top"><span class="prep-code px">${code}</span>${chip}</span><b>${title}</b><span class="prep-sub ellipsis">${sub}</span></button>`;
 
 // 오늘 체육관에서 한 것 + 그걸로 오른 능력치 (m.growth = 서버 fighter/growth.js). 적은 운동도 오른 능력치도 없으면 안 보임
 function todayRow(m) {
