@@ -4,7 +4,7 @@ import { esc, ago } from '../../core/ui.js';
 export const clock = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 export const methodText = (r) => (r.method === '판정' ? `${r.detail} 판정` : `${r.method} · ${r.round}R ${clock(r.time)}`);
 
-// myId 가 있으면 그 회원 기준 (vs 상대 · WIN/LOSE), 없으면 코치용 (A vs B · 승자)
+// myId 가 있으면 그 회원 기준 (vs 상대 · WIN/LOSE), 없으면 코치용 (두 선수 · 이긴 쪽에 '승')
 export function fightRow(f, myId) {
   const r = f.result;
   let badge;
@@ -22,8 +22,8 @@ export function fightRow(f, myId) {
   if (f.hidden) return `<div class="list-item" data-go="#/fight/${f.id}" style="cursor:pointer">
     <div class="grow" style="min-width:0"><div style="font-weight:800" class="ellipsis">${esc(f.aName)} vs ${esc(f.bName)}</div><div class="muted small">결과는 중계를 보면 공개 · ${ago(f.createdAt)}</div></div>
     <span class="badge gold">중계 보기</span></div>`;
-  const w = r.winnerId ? (r.winnerId === f.a ? f.aName : f.bName) : null;
   return `<div class="list-item" data-go="#/fight/${f.id}" style="cursor:pointer">
-    <div class="grow" style="min-width:0"><div style="font-weight:800" class="ellipsis">${esc(f.aName)} vs ${esc(f.bName)}</div><div class="muted small">${methodText(r)} · ${ago(f.createdAt)}</div></div>
-    <span class="badge ${w ? 'green' : ''}">${w ? esc(w) + ' 승' : '무승부'}</span></div>`;
+    <div class="grow" style="min-width:0">${[[f.a, f.aName], [f.b, f.bName]].map(([id, name]) => `<div style="font-weight:800">${esc(name)}${r.winnerId === id ? ' <span class="badge solid">승</span>' : ''}</div>`).join('')}
+      <div class="muted small">${methodText(r)} · ${ago(f.createdAt)}</div></div>
+    ${r.winnerId ? '' : '<span class="badge">무승부</span>'}</div>`; // 이름이 길어서(닉네임 + 실명) 한 줄에 한 명씩
 }

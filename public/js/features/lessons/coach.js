@@ -1,4 +1,4 @@
-// 코치 '배운 것' 탭
+// 코치 '배운 것' 탭 (코치 첫 화면)
 // - 오늘 수업: 오늘 출석한 회원을 각자 다음 주차로 묶어 보여주고, 한 번에 넣는다
 //   다르게 가르친 회원만 이름을 눌러 주차를 옮기거나 빼면 된다. 출석 안 찍은 회원은 검색으로 추가.
 // - 커리큘럼: 주차별 수업 내용 · 지도 포인트 · 배우는 기술 · 오르는 능력치 (추가 · 수정 · 순서 이동 · 삭제)
@@ -38,7 +38,7 @@ coachTab({
     state.meta.weeks = weeks;
     return { lessons, combos };
   },
-  view: ({ lessons, combos }) => `<div class="seg" style="margin-bottom:14px">
+  view: ({ lessons, combos, signups }) => `${signups.list.length ? `<div class="todo-row" style="margin:0 0 10px"><span class="grow">가입 신청 ${signups.list.length}건이 기다려요</span><button class="btn sm ghost" data-go="#/approve">승인하기</button></div>` : ''}<div class="seg" style="margin-bottom:14px">
       ${[['today', '오늘 수업'], ['curriculum', '커리큘럼'], ['combos', '콤비']].map(([k, t]) => `<button data-mode="${k}" class="${mode === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     ${mode === 'today' ? lessonsView(lessons) : mode === 'curriculum' ? curriculumView(lessons) : comboAdminView(combos)}`,
   bind: ({ lessons, combos }) => {
@@ -81,7 +81,7 @@ function bindCurriculum() {
   document.querySelector('[data-wadd]').onclick = () => weekEditor(null);
   document.querySelectorAll('[data-wedit]').forEach((b) => (b.onclick = () => weekEditor(W().find((w) => w.id === b.dataset.wedit))));
   document.querySelectorAll('[data-wdel]').forEach((b) => (b.onclick = () => act(async () => {
-    if (!await ask(`'${b.dataset.title}' 주차를 지울까요?\n뒤 주차들이 한 칸씩 당겨져요. 이미 받은 회원의 기술 · 능력치는 그대로예요.`, { ok: '삭제' })) return;
+    if (!await ask(`'${b.dataset.title}' 주차를 지울까요?\n뒤 주차들이 한 칸씩 당겨져요. 이미 받은 회원의 기술 · 능력치는 그대로예요.`, { ok: '삭제', danger: true })) return;
     await api('DELETE', `/api/coach/curriculum/${b.dataset.wdel}`); toast('주차를 지웠어요.'); redraw();
   })));
 }
@@ -94,10 +94,10 @@ function weekEditor(w) {
   let cat = w?.skillCat || null, move = w?.skillMove || null;
   openModal(`<h3>${w ? `${w.week}주 수정` : '주차 추가'}</h3>
     <div class="stack">
-      <div class="row"><div class="grow"><label class="field">주차 이름</label><input id="e-title" maxlength="30" value="${esc(w?.title || '')}" placeholder="예: 슬립" /></div>
-        <div style="width:96px"><label class="field">위치 (1~${w ? total : total + 1})</label><input id="e-at" type="number" inputmode="numeric" min="1" max="${w ? total : total + 1}" value="${w ? w.week : total + 1}" /></div></div>
-      <div><label class="field">수업 내용</label><input id="e-content" maxlength="100" value="${esc(w?.content || '')}" placeholder="예: 잽·스트레이트에 대한 좌우 슬립" /></div>
-      <div><label class="field">지도 포인트 (한 줄에 하나, 6개까지)</label><textarea id="e-points" rows="3" placeholder="최소한의 머리 이동&#10;몸통 회전">${esc((w?.points || []).join('\n'))}</textarea></div>
+      <div class="row"><div class="grow"><label class="field" for="e-title">주차 이름</label><input id="e-title" maxlength="30" value="${esc(w?.title || '')}" placeholder="예: 슬립" /></div>
+        <div style="width:96px"><label class="field" for="e-at">위치 (1~${w ? total : total + 1})</label><input id="e-at" type="number" inputmode="numeric" min="1" max="${w ? total : total + 1}" value="${w ? w.week : total + 1}" /></div></div>
+      <div><label class="field" for="e-content">수업 내용</label><input id="e-content" maxlength="100" value="${esc(w?.content || '')}" placeholder="예: 잽·스트레이트에 대한 좌우 슬립" /></div>
+      <div><label class="field" for="e-points">지도 포인트 (한 줄에 하나, 6개까지)</label><textarea id="e-points" rows="3" placeholder="최소한의 머리 이동&#10;몸통 회전">${esc((w?.points || []).join('\n'))}</textarea></div>
       <div><label class="field">배우는 기술</label>
         <div class="seg" id="e-cat" style="grid-template-columns:repeat(3,1fr)"><button data-c="" class="${cat ? '' : 'on'}">기술 없음</button>${Object.entries(C).map(([k, v]) => `<button data-c="${k}" class="${k === cat ? 'on' : ''}">${esc(v.label)}</button>`).join('')}</div>
         <div class="seg four" id="e-move" style="margin-top:6px"></div>
@@ -105,7 +105,7 @@ function weekEditor(w) {
       <div><label class="field">오르는 능력치 (0.5 단위, 주차당 합계 2 정도 권장)</label>
         <div class="lstats">${STATS.map(([k, t]) => `<label><span>${t}</span><input type="number" step="0.5" min="0" max="5" data-stat="${k}" value="${w?.stats?.[k] || ''}" placeholder="0" /></label>`).join('')}</div></div>
     </div>
-    <div class="row" style="margin-top:14px"><button class="btn grow" id="x">닫기</button><button class="btn primary grow" id="ok">${w ? '저장' : '추가'}</button></div>`, (el) => {
+    <div class="row sheet-act"><button class="btn grow" id="x">닫기</button><button class="btn primary grow" id="ok">${w ? '저장' : '추가'}</button></div>`, (el) => {
     const skillIn = el.querySelector('#e-skill');
     const labelOf = (id) => (MV[cat] || []).find(([k]) => k === id)?.[1] || '';
     const draw = () => {
@@ -154,7 +154,7 @@ function lessonsView(list) {
   const weeks = Object.keys(groups).map(Number).sort((a, b) => a - b);
   const pending = pendingOf(list), done = pool.filter((m) => m.today);
   const cta = pending.length
-    ? `<button class="btn primary block" id="lgive">${pending.length}명 넣기 · 주차</button>`
+    ? `<button class="btn primary block" id="lgive">${pending.length}명에게 오늘 수업 넣기</button>`
     : done.length ? `<button class="btn block" id="lundo">오늘 넣은 ${done.length}명 되돌리기</button>`
     : `<button class="btn block" disabled>넣을 회원이 없어요</button>`;
   return `

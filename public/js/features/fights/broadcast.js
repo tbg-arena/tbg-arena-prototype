@@ -46,9 +46,9 @@ async function renderFight(id) {
       </div>
       <div class="scoreboard"><span id="rnd">1R</span><b id="clk">${clock(f.roundSec || 300)}</b><span id="pos" class="badge" style="display:none"></span></div>
       <div class="ring"><canvas id="ring"></canvas>${entrance([L, R])}${f.taunt ? `<div class="taunt hidden" id="taunt"><span>도전장</span><b>${esc(nameOf(f.taunt.by))}</b><p>“${esc(f.taunt.text)}”</p></div>` : ''}</div>
-      <div class="feed" id="feed"></div>
       <div id="result"></div>
-      <div class="row" id="ctrl"><button class="btn grow" id="spd">▶ ${speed}x</button><button class="btn primary grow" id="skip">결과 바로 보기 ⏭</button></div>
+      <div class="feed" id="feed"></div>
+      <div class="row" id="ctrl"><button class="btn grow" id="spd">▶ ${speed}x</button><button class="btn primary grow" id="skip">결과 바로 보기</button></div>
     </div></div>`;
   const arena = state.arena = new Arena(document.getElementById('ring'), L, R);
   arena.speed = speed;
@@ -61,7 +61,7 @@ async function renderFight(id) {
   sndLabel();
   $snd.onclick = () => { SFX.toggle(); sndLabel(); vibrate(15); };
   document.getElementById('spd').onclick = (e) => { speed = speed === 1 ? 3 : speed === 3 ? 8 : 1; localStorage.setItem('tbg_speed', speed); e.target.textContent = `▶ ${speed}x`; if (arena) arena.speed = speed; };
-  document.getElementById('skip').onclick = () => { clearTimeout(state.playTimer); document.getElementById('entrance')?.remove(); document.getElementById('taunt')?.remove(); while (i < f.events.length) show(f.events[i++], true); if (arena) arena.silent = true; arena?.snap(f.events[f.events.length - 1], f.result); end(); };
+  document.getElementById('skip').onclick = () => { clearTimeout(state.playTimer); document.getElementById('entrance')?.remove(); document.getElementById('taunt')?.remove(); while (i < f.events.length) show(f.events[i++], true); if (arena) arena.silent = true; arena?.snap(f.events[f.events.length - 1], f.result); end(); document.getElementById('result').scrollIntoView({ block: 'nearest' }); };
 
   const $feed = document.getElementById('feed');
   function show(e, silent) {
@@ -104,7 +104,7 @@ async function renderFight(id) {
         <div style="margin-top:6px;font-weight:800">${esc(r.method)}${r.skill ? ` · ${esc(r.skill)}` : ''}${r.detail ? ` (${esc(r.detail)})` : ''}</div>
         <div class="muted small">${r.round}R ${clock(r.time)}${cards ? ` · 채점 ${cards}` : ''}</div>
         ${d != null ? `<div class="${d >= 0 ? 'delta-up' : 'delta-down'}" style="margin-top:8px;font-weight:800">RANK PTS ${d >= 0 ? '+' : ''}${d}${coin ? ` · COIN +${coin}` : ''}</div>` : ''}
-        ${isPlayer ? '<button class="btn block" style="margin-top:14px" id="story">📸 결과 이미지 저장</button>' : ''}
+        ${isPlayer ? '<button class="btn block" style="margin-top:14px" id="story">결과 이미지 저장</button>' : ''}
         ${isPlayer ? `<button class="btn block" style="margin-top:8px" id="again">${esc(nameOf(oppId))}에게 다시 도전</button>` : ''}
         ${next ? `<button class="btn primary block" style="margin-top:8px" id="next">다음 경기 보기 · ${esc(next.name)}</button>` : ''}
         <button class="btn ${next ? '' : 'primary'} block" style="margin-top:${isPlayer ? 8 : 14}px" id="back2">돌아가기</button>

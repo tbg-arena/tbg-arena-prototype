@@ -27,7 +27,7 @@
 
 /* 가입 신청 (js/features/signups) */
 .signup .hero-logo { width: 45%; }
-.signup span.field { display: block; font-size: 12px; color: var(--muted); font-weight: 700; margin-bottom: 6px; }
+.signup span.field { display: block; font-size: 13px; color: var(--muted); font-weight: 700; margin-bottom: 6px; }
 .signup #back.link { align-self: center; margin-top: 18px; padding: 8px 12px; }
 
 .ymd { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
@@ -35,3 +35,25 @@
 /* 바닥 글씨: 짧은 빨간 선 사이 */
 .foot { display: flex; align-items: center; justify-content: center; gap: 10px; font-family: var(--pixel); font-size: 12px; color: var(--dim); letter-spacing: 2px; margin-top: 30px; }
 .foot::before, .foot::after { content: ""; width: 18px; height: 3px; background: var(--red); }
+
+/* 로그인은 스크롤 없이 한 화면에. 로고와 링은 줄이지 않고, 넘치면 t1 → t5 를 하나씩 더해 여백 · 문구 순서로 줄인다 (login.js fit)
+   서명은 바닥에 붙고, 남는 높이는 로고 위 · 입력칸 위 · 코치 링크 위 · 서명 위에 똑같이 나눈다 (margin auto) */
+.login:not(.signup) .hero, .login:not(.signup) .phone-input, .login:not(.signup) #switch, .login:not(.signup) .foot { margin-top: auto; }
+.login:not(.signup) .foot { padding-top: 12px; }
+.login.t1 { padding-block: 14px calc(10px + var(--safe-b)); }
+.login.t1 .arena-word { margin-top: 10px; }
+.login.t1 .stage { margin-top: 14px; }
+.login.t1 .tag { margin: 16px 0; font-size: 21px; }
+.login.t1 #go { margin-top: 10px; }
+.login.t1 #switch + .muted { margin-top: 0; }
+.login.t2 .tag { margin: 14px 0; font-size: min(17px, 4.6vw); } /* 문구를 한 줄로 */
+.login.t2 .tag br { display: none; }
+.login.t3 #switch + .muted { display: none; }
+.login.t4 .tag { display: none; }
+.login.t4 .hero { padding-bottom: 14px; }
+.login.t5 { padding-block: 8px calc(4px + var(--safe-b)); }
+.login.t5 .arena-word { margin-top: 6px; }
+.login.t5 .stage { margin-top: 8px; }
+.login.t5 .hero { padding-bottom: 8px; }
+.login.t5 .foot { display: none; }
+.login.t5 .phone-input, .login.t5 #go { height: 48px; min-height: 48px; }

@@ -7,7 +7,7 @@ import { api } from '../../core/api.js';
 import { addPage, go, bindGo } from '../../core/router.js';
 import { figureURL } from '../../arena/figure.js';
 import { STAT_LABEL, statBars, tierMark, verdict } from './components.js';
-import { skillGroups, cat, masteryBar } from '../skills/components.js';
+import { skillGroups, cat, catIcon, masteryBar } from '../skills/components.js';
 import { bindCalloutActions, calloutBlock } from '../callouts/member.js';
 
 addPage('fighter', renderFighter);
@@ -133,8 +133,11 @@ function memo(o, me, skills) {
   // 최고 · 최저 차이가 5 미만이면 강점 · 약점이라 부르기 어려움 → 고른 능력치 한 줄 (나와 비교한 결론)
   const flat = o.stats[hi] - o.stats[lo] < 5;
   const lead = me ? ks.filter((k) => Math.floor(me.stats[k]) > o.stats[k]).length : 0;
+  const lag = me ? ks.filter((k) => o.stats[k] > Math.floor(me.stats[k])).length : 0;
   const flatBody = !me ? '튀는 능력치 없이 고르게 비슷해요' : lead === ks.length ? '모든 능력치에서 내가 앞서요. 내 페이스로 밀어붙여요'
-    : lead === 0 ? '모든 능력치에서 밀려요. 정면 승부보다 전략과 기술로 풀어요' : '고르게 비슷해서 빈틈이 적어요. 내가 앞서는 능력치로 승부해요';
+    : lag === ks.length ? '모든 능력치에서 밀려요. 정면 승부보다 전략과 기술로 풀어요'
+    : !lead && !lag ? '나와 능력치가 똑같아요. 전략과 기술에서 승부가 갈려요'
+    : !lead ? '내가 앞서는 능력치가 없어요. 전략과 기술로 풀어요' : '고르게 비슷해서 빈틈이 적어요. 내가 앞서는 능력치로 승부해요';
   const notes = [
     flat ? ['능력치', '', `모두 ${o.stats[lo]}~${o.stats[hi]}`, flatBody] : ['강점', 'hi', `${STAT_LABEL[hi][1]} ${o.stats[hi]}${vsMe(hi)}`, STRONG[hi]],
     flat ? null : ['약점', 'lo', `${STAT_LABEL[lo][1]} ${o.stats[lo]}${vsMe(lo)}`, WEAK[lo]],
@@ -151,7 +154,7 @@ function weapons(skills) {
   const top = [...skills].sort((a, b) => b.mastery - a.mastery).slice(0, 3);
   if (!top.length) return '<div class="card empty">배운 기술이 없습니다.</div>';
   return `<div class="weapons">${top.map((s, i) => `
-      <div class="weapon ${i ? '' : 'main'}"><div class="row"><span class="wrank px">${i + 1}</span><span class="type-dot">${cat(s.category).icon}</span>
+      <div class="weapon ${i ? '' : 'main'}"><div class="row"><span class="wrank px">${i + 1}</span><span class="type-dot">${catIcon(s.category)}</span>
         <div class="grow" style="min-width:0"><div class="ellipsis" style="font-weight:800">${esc(s.name)}</div><div class="muted small">${cat(s.category).label}</div></div><b class="px wv">${s.mastery}</b></div>
         ${masteryBar(s.mastery)}</div>`).join('')}</div>`;
 }

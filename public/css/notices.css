@@ -1,9 +1,9 @@
 /* ── 공지 (js/features/notices) — 위쪽 종 아이콘 · 공지 화면 · 들어올 때 팝업 */
 /* 위쪽 종 아이콘 + 안 읽은 수 */
-.top-icon { position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; background: none; color: var(--muted); }
+.top-icon { position: relative; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: none; color: var(--muted); }
 .top-icon:hover, .top-icon:focus-visible { color: var(--ink); }
 .top-icon svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
-.top-dot { position: absolute; top: 4px; right: 2px; min-width: 16px; height: 15px; padding: 0 3px; background: var(--red); color: var(--ink); font-size: 11px; font-weight: 700; display: grid; place-items: center; line-height: 1; }
+.top-dot { position: absolute; top: 4px; right: 2px; min-width: 16px; height: 15px; padding: 0 3px; background: var(--red); color: var(--ink); font-size: 12px; font-weight: 700; display: grid; place-items: center; line-height: 1; }
 
 /* 공지 화면: 펼치는 카드 (고정은 빨간 왼쪽 선, 안 읽은 것은 제목을 진하게) */
 .notice-page #nList { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
@@ -24,7 +24,7 @@
 /* 들어올 때 팝업 */
 .notice-pop h3 { margin: 8px 0 4px; word-break: keep-all; overflow-wrap: anywhere; }
 .notice-pop-head { align-items: center; }
-.notice-tag { font-size: 11px; padding: 3px 7px; background: var(--red); color: var(--ink); letter-spacing: 1px; }
-.notice-x { width: 40px; height: 40px; margin: -8px -8px -8px 0; padding: 0; background: none; color: var(--muted); font-size: 18px; }
+.notice-tag { font-size: 12px; padding: 3px 7px; background: var(--red); color: var(--ink); letter-spacing: 1px; }
+.notice-x { width: 44px; height: 44px; margin: -8px -8px -8px 0; padding: 0; background: none; color: var(--muted); font-size: 18px; }
 .notice-x:hover { color: var(--ink); }
 .notice-pop .notice-body { max-height: 50dvh; overflow: auto; }

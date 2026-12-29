@@ -33,7 +33,7 @@ const filter = { q: '', only: false };
 
 function membersView(members, gym) {
   return `
-        ${gymCard(gym)}
+        ${gym ? '' : gymCard(gym)}
         <div class="row mfilter">
           <label class="lsearch">${svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>')}
             <input id="mq" type="search" placeholder="닉네임 · 실명 · 전화번호 검색" aria-label="회원 검색" autocomplete="off" value="${esc(filter.q)}" /></label>
@@ -49,25 +49,24 @@ function membersView(members, gym) {
             <div style="margin-top:12px">
               ${m.selfStats ? `<div class="row" style="margin-bottom:8px"><span class="muted small grow">회원이 첫 로그인 때 직접 정한 능력치예요. '수정'에서 조정하거나 확인을 눌러 주세요.</span><button class="btn" data-statok="${m.id}">확인</button></div>` : ''}
               <div class="muted mstats">${Object.entries(STAT_LABEL).map(([k, [ic]]) => `${ic} <b style="color:var(--ink)">${m.stats[k]}</b>`).join(' · ')}</div>
-              <div class="row" style="margin:8px 0"><span class="muted small grow">${record(m)} · 누적 출석 ${m.attendCount}${m.startDate ? ` · 시작 ${m.startDate}` : ''}</span>${trophyButton(m)}${attendLogButton(m)}</div>
-              ${m.tier === 'god' ? '' : `<label class="row switch-row" style="margin:8px 0"><span class="small grow">생체 대회 출전${tierMark({ tier: 'pro' })}</span>
-                <input type="checkbox" class="switch" role="switch" data-pro="${m.id}" ${m.tier === 'pro' ? 'checked' : ''} /></label>`}
+              <div class="muted small" style="margin-top:4px">${record(m)} · 누적 출석 ${m.attendCount}${m.startDate ? ` · 시작 ${m.startDate}` : ''}</div>
               <div class="row" style="margin:12px 0 8px">
                 ${addSkillButton(m)}
                 <button class="btn" data-edit="${m.id}">수정</button>
-                <button class="btn ghost" data-delmember="${m.id}" data-name="${esc(m.name)}">삭제</button>
               </div>
+              <div class="row member-more">${attendLogButton(m)}${trophyButton(m)}</div>
               ${skillGroups(m.skills, { coach: true, open: true, empty: '등록된 기술이 없습니다. 수업에서 배운 기술을 등록해 주세요.' })}
             </div>
-          </details>`).join('') : '<div class="card empty">등록된 회원이 없습니다. 신규 회원이 앱에서 신청하면 승인 탭에 떠요.</div>'}`;
+          </details>`).join('') : '<div class="card empty">등록된 회원이 없습니다. 신규 회원이 앱에서 신청하면 승인 탭에 떠요.</div>'}
+        ${gym ? `<div class="section-title">체육관</div>${gymCard(gym)}` : ''}`; // 위치는 한 번 정하면 끝이라 맨 아래, 아직 없으면 맨 위
 }
 
 function memberForm(m) {
   return `
     <div class="stack">
-      <div><label class="field">실명</label><input id="f-name" maxlength="20" value="${esc(m.realName)}" placeholder="홍길동" /></div>
+      <div><label class="field" for="f-name">실명</label><input id="f-name" maxlength="20" value="${esc(m.realName)}" placeholder="홍길동" /></div>
       <div><label class="field" for="f-nick">닉네임 (비우면 회원이 다시 정해요)</label><input id="f-nick" maxlength="10" value="${esc(m.nickname)}" placeholder="아직 안 정함" /></div>
-      <div><label class="field">전화번호 (로그인용)</label><input id="f-phone" type="tel" inputmode="numeric" maxlength="13" value="${fmtPhone(m.phone)}" placeholder="010-0000-0000" /></div>
+      <div><label class="field" for="f-phone">전화번호 (로그인용)</label><input id="f-phone" type="tel" inputmode="numeric" maxlength="13" value="${fmtPhone(m.phone)}" placeholder="010-0000-0000" /></div>
       <div><label class="field">복싱 시작일 (수강권 결제일)</label><div id="f-start"></div></div>
       <div><label class="field">성별 (캐릭터)</label><div class="seg two" id="f-gender">${[['M', '남자'], ['F', '여자']].map(([g, t]) => `<button type="button" data-g="${g}" class="${(m.gender || 'M') === g ? 'on' : ''}">${t}</button>`).join('')}</div></div>
     </div>`;
@@ -100,7 +99,10 @@ function bindMemberActions(members) {
     const m = byId(b.dataset.edit);
     openModal(`<h3>회원 수정</h3>${memberForm(m)}
       <label class="field" style="margin-top:14px">능력치 (직접 조정)</label>${statSliders(m)}
-      <div class="row" style="margin-top:14px"><button class="btn grow" id="x">닫기</button><button class="btn primary grow" id="ok">저장</button></div>`, (el) => {
+      ${m.tier === 'god' ? '' : `<label class="row switch-row" style="margin-top:8px"><span class="small grow">생체 대회 출전${tierMark({ tier: 'pro' })}</span>
+        <input type="checkbox" class="switch" role="switch" id="f-pro" ${m.tier === 'pro' ? 'checked' : ''} /></label>`}
+      <div class="row" style="margin-top:14px"><button class="btn grow" id="x">닫기</button><button class="btn primary grow" id="ok">저장</button></div>
+      <button class="btn red block" id="del" style="margin-top:28px">회원 삭제</button>`, (el) => {
       phoneFmt(el);
       const start = mountStartDate(el.querySelector('#f-start'), m.startDate);
       el.querySelectorAll('[data-stat]').forEach((r) => (r.oninput = () => (r.nextElementSibling.textContent = r.value)));
@@ -108,8 +110,12 @@ function bindMemberActions(members) {
       el.querySelector('#ok').onclick = () => act(async () => {
         // 능력치는 정수가 바뀐 것만 서버가 반영 (안 건드린 칸의 소수점 성장분은 그대로)
         const stats = Object.fromEntries([...el.querySelectorAll('[data-stat]')].map((r) => [r.dataset.stat, r.value]));
-        await api('PUT', `/api/coach/members/${m.id}`, { name: el.querySelector('#f-name').value, nickname: el.querySelector('#f-nick').value.trim(), phone: el.querySelector('#f-phone').value, startDate: start(), gender: genderVal(el), stats });
+        await api('PUT', `/api/coach/members/${m.id}`, { name: el.querySelector('#f-name').value, nickname: el.querySelector('#f-nick').value.trim(), phone: el.querySelector('#f-phone').value, startDate: start(), gender: genderVal(el), stats, pro: el.querySelector('#f-pro')?.checked });
         closeModal(); toast('저장되었습니다.'); refreshMembers();
+      });
+      el.querySelector('#del').onclick = () => act(async () => {
+        if (!await ask(`${m.name} 회원을 삭제할까요?\n기술과 기록도 함께 사라지고 되돌릴 수 없어요.`, { ok: '삭제', danger: true })) return;
+        await api('DELETE', `/api/coach/members/${m.id}`); closeModal(); toast('삭제되었습니다.'); refreshMembers();
       });
     });
   }));
@@ -129,17 +135,8 @@ function bindMemberActions(members) {
     document.getElementById('monly').onclick = () => { filter.only = !filter.only; refreshMembers(); };
     applyFilter();
   }
-  // 생체 출전 등급 스위치 (이름 옆 메달). 신 등급 회원에겐 없음. 저장이 실패해도 다시 그려서 스위치가 실제 값으로 돌아감
-  document.querySelectorAll('[data-pro]').forEach((sw) => (sw.onchange = () => act(async () => {
-    try { await api('PUT', `/api/coach/members/${sw.dataset.pro}`, { pro: sw.checked }); }
-    finally { refreshMembers(); }
-  })));
   document.querySelectorAll('[data-statok]').forEach((b) => (b.onclick = () => act(async () => {
     await api('PUT', `/api/coach/members/${b.dataset.statok}`, { statsChecked: true });
     refreshMembers();
-  })));
-  document.querySelectorAll('[data-delmember]').forEach((b) => (b.onclick = () => act(async () => {
-    if (!await ask(`${b.dataset.name} 회원을 삭제할까요? 기술과 기록도 함께 사라집니다.`, { ok: '삭제' })) return;
-    await api('DELETE', `/api/coach/members/${b.dataset.delmember}`); toast('삭제되었습니다.'); refreshMembers();
   })));
 }

@@ -35,6 +35,8 @@
 .ev.finish { font-weight: 900; background: var(--ink); color: var(--on-ink); font-size: 15px; border-left-color: var(--red); }
 .ev.finish .t { color: #535b60; }
 .ev.miss { color: var(--muted); }
+#result:empty { display: none; }
+#result { scroll-margin-bottom: 16px; overflow-x: clip; } /* 큰 글자 연출이 옆으로 넘치면 모바일에서 화면이 축소됨 */
 .result { text-align: center; padding: 22px 18px; border-color: var(--ink); }
 .result .big { font-family: var(--pixel); font-size: 40px; font-weight: 700; letter-spacing: 0; line-height: 1.1; text-shadow: 3px 3px 0 var(--red); animation: slam .5s cubic-bezier(.2,1.6,.4,1); }
 .result .big.win { color: var(--ink); }
@@ -53,10 +55,24 @@
 .dark .feed { min-height: 20dvh; max-height: 30dvh; }
 @media (min-width: 560px) { .ring { margin: 0; border-left: 1px solid var(--line2); border-right: 1px solid var(--line2); } }
 
+/* 가로로 돌린 폰: 왼쪽에 링, 오른쪽에 체력 · 시간 · 해설 · 버튼 */
+@media (orientation: landscape) and (max-height: 480px) {
+  .fight-mode #app { max-width: none; }
+  .fight-mode .topbar { min-height: 45px; padding-block: 0; }
+  .arena { display: grid; grid-template: "ring f" auto "ring s" auto "ring r" auto "ring e" 1fr "ring c" auto / minmax(0, calc((100dvh - 61px) * 1.6)) minmax(0, 1fr); gap: 6px 10px; height: calc(100dvh - 45px); padding: 8px max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left)); }
+  .arena .ring { grid-area: ring; align-self: start; margin: 0; }
+  .fighters { grid-area: f; gap: 6px; } .fighters .avatar { display: none; } .hp { margin-top: 2px; }
+  .scoreboard { grid-area: s; padding: 2px; }
+  #result { grid-area: r; grid-row: r / c; height: 0; min-height: 100%; overflow-y: auto; }
+  .result { padding: 10px 12px; } .result .big { font-size: 28px; } .result .btn.block { min-height: 44px; padding: 8px; font-size: 14px; }
+  #result:not(:empty) + .feed { display: none; }
+  .dark .feed { grid-area: e; min-height: 0; max-height: none; }
+  #ctrl { grid-area: c; } #ctrl .btn { padding: 4px 6px; min-height: 44px; font-size: 14px; }
+}
+
 /* 사운드 토글 */
-.sound-btn { font-family: var(--pixel); font-size: 12px; font-weight: 700; padding: 5px 8px 4px; border: 1px solid var(--line2); background: var(--well); color: var(--muted); min-width: 56px; }
+.sound-btn { min-height: 44px; font-family: var(--pixel); font-size: 12px; font-weight: 700; padding: 5px 8px 4px; border: 1px solid var(--line2); background: var(--well); color: var(--muted); min-width: 56px; }
 .sound-btn.on { background: var(--ink); border-color: var(--ink); color: var(--on-ink); box-shadow: 2px 2px 0 var(--red); }
-.sound-btn:not(.on) { animation: blink 1.4s steps(1) infinite; }
 
 /* 커리어 요약: 숫자 줄 + 최근 경기 흐름 (승 = 흰 칸, 패 = 빨간 선, 무 = 회색 선) */
 .form-row { margin: 16px 0 8px; gap: 6px; padding-top: 14px; border-top: 1px solid var(--line); }
@@ -71,24 +87,24 @@
 .tr-top .muted { margin-top: 2px; }
 .tr-big { text-align: right; flex-shrink: 0; }
 .tr-big b { display: block; font-family: var(--pixel); font-size: 34px; line-height: 1; }
-.tr-big span { font-size: 12px; color: var(--muted); font-weight: 700; }
+.tr-big span { font-size: 13px; color: var(--muted); font-weight: 700; }
 .tr-block { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
 .tr-block + .tr-block { border-top: 1px solid var(--line); }
 .tr-block[data-go]:active { background: var(--surface2); }
 .tr-head { gap: 6px; }
 .tr-head b { font-size: 14px; }
 .tr-num { font-size: 16px; font-weight: 700; color: var(--ink); }
-.tr-num small { font-size: 12px; color: var(--muted); margin-left: 2px; font-family: "Pretendard", sans-serif; }
+.tr-num small { font-size: 13px; color: var(--muted); margin-left: 2px; font-family: "Pretendard", sans-serif; }
 /* 이번 주 7칸: 나온 날 = 흰 칸, 오늘 = 빨간 밑줄, 앞으로 = 흐리게 */
 .tr-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
 .tr-week i { display: block; height: 26px; background: var(--well); }
 .tr-week .today i { box-shadow: inset 0 -3px 0 var(--red); }
-.tr-week .future { opacity: .4; }
-.tr-week span { display: block; margin-top: 4px; font-size: 12px; font-weight: 700; color: var(--dim); }
+.tr-week .future i { opacity: .4; }
+.tr-week span { display: block; margin-top: 4px; font-size: 13px; font-weight: 700; color: var(--dim); }
 .tr-week .today span { color: var(--ink); }
 .tr-skills { display: flex; flex-wrap: wrap; gap: 6px; }
-.tr-skill { display: inline-flex; align-items: baseline; gap: 6px; padding: 7px 10px; background: var(--well); font-size: 13px; font-weight: 800; }
-.tr-skill small { font-size: 12px; font-weight: 600; color: var(--muted); }
+.tr-skill { display: inline-flex; align-items: baseline; gap: 6px; padding: 7px 10px; background: var(--well); font-size: 14px; font-weight: 800; }
+.tr-skill small { font-size: 13px; font-weight: 600; color: var(--muted); }
 .tr-skill em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--on-neon); background: var(--yellow); padding: 1px 4px; }
 
 /* ── 장식: 이번 주 훈련 */
@@ -108,7 +124,7 @@
 .entrance { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center; gap: 6px; padding: 8px 12px 6px; background: rgba(0,0,0,.78); animation: slam .5s cubic-bezier(.2,1.6,.4,1); z-index: 2; }
 .ent { display: flex; flex-direction: column; align-items: center; min-width: 0; flex: 1; }
 .ent img { height: 108px; width: auto; image-rendering: pixelated; display: block; }
-.ent b { font-size: 13px; max-width: 100%; color: var(--ink); }
+.ent b { font-size: 14px; max-width: 100%; color: var(--ink); }
 .ent.l b { box-shadow: inset 0 -2px 0 var(--blue); }
 .ent.r b { box-shadow: inset 0 -2px 0 var(--red); }
 .ent-vs { align-self: center; font-size: 20px; font-weight: 700; color: var(--ink); text-shadow: 2px 2px 0 var(--red); }

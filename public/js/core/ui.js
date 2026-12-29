@@ -46,10 +46,21 @@ let dirty = false;    // 창 안에서 입력 · 선택을 바꿈 → 바깥을 
 let popping = false;  // 버튼으로 닫아서 쌓아 둔 칸을 치우는 중 (뒤로 가기는 조금 뒤에 처리됨)
 const pushEntry = () => { if (!history.state?.modal) history.pushState({ modal: true }, ''); };
 const sheetOpen = () => !$modal.classList.contains('hidden');
-const hideSheet = () => { $modal.classList.add('hidden'); $modal.innerHTML = ''; };
+let opener = null; // 창을 닫으면 초점을 돌려줄 곳
+const hideSheet = () => {
+  $modal.classList.add('hidden'); $modal.innerHTML = '';
+  $app.inert = false;
+  if (opener?.isConnected) opener.focus({ preventScroll: true });
+  opener = null;
+};
 export function openModal(html, onMount) {
-  $modal.innerHTML = `<div class="sheet">${html}</div>`;
+  if (!sheetOpen()) opener = document.activeElement;
+  $modal.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`;
   $modal.classList.remove('hidden');
+  $app.inert = true; // 창이 떠 있는 동안 뒤 화면은 눌리거나 초점이 가지 않게
+  const sheet = $modal.querySelector('.sheet');
+  sheet.setAttribute('aria-label', sheet.querySelector('h3, b')?.textContent || '창');
+  sheet.focus({ preventScroll: true }); // 입력칸이 아니라 창에: 열자마자 키보드가 올라오지 않게
   dirty = false;
   pushEntry();
   $modal.oninput = () => { dirty = true; };
@@ -57,7 +68,7 @@ export function openModal(html, onMount) {
     if (e.target.closest('.seg button')) dirty = true;
     if (e.target === $modal && !keepDirty()) closeModal();
   };
-  onMount?.($modal.querySelector('.sheet'));
+  onMount?.(sheet);
 }
 function keepDirty() {
   if (dirty) toast('입력 중이에요. 저장하거나 닫기를 눌러 주세요.', true);
@@ -69,6 +80,9 @@ export function closeModal() {
   hideSheet();
   if (history.state?.modal && !popping) { popping = true; history.back(); }
 }
+document.addEventListener('keydown', (e) => { // 위에 뜬 확인 창은 브라우저가 스스로 닫음
+  if (e.key === 'Escape' && sheetOpen() && !document.querySelector('dialog.ask') && !keepDirty()) closeModal();
+});
 window.addEventListener('popstate', () => {
   if (popping) { popping = false; if (sheetOpen()) pushEntry(); return; } // 닫자마자 다음 창을 연 경우
   if (!sheetOpen()) return;
@@ -77,13 +91,14 @@ window.addEventListener('popstate', () => {
 });
 
 // ── 확인 창: 창(openModal) 위에도 뜬다. → true/false, input 을 주면 적은 글자/null
-export function ask(msg, { ok = '확인', input } = {}) {
+// danger: 되돌릴 수 없는 일 (빨간 버튼)
+export function ask(msg, { ok = '확인', input, danger } = {}) {
   return new Promise((resolve) => {
     const d = document.createElement('dialog');
     d.className = 'ask';
     d.innerHTML = `<form method="dialog"><p>${esc(msg)}</p>
       ${input ? `<input maxlength="80" placeholder="${esc(input)}" aria-label="${esc(input)}" />` : ''}
-      <div class="row"><button type="button" class="btn grow">취소</button><button class="btn primary grow" value="ok">${esc(ok)}</button></div></form>`;
+      <div class="row"><button type="button" class="btn grow">취소</button><button class="btn ${danger ? 'danger' : 'primary'} grow" value="ok">${esc(ok)}</button></div></form>`;
     d.querySelector('button[type=button]').onclick = () => d.close();
     d.onclose = () => {
       const yes = d.returnValue === 'ok', text = d.querySelector('input')?.value;

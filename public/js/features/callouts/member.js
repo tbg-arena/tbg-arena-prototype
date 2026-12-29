@@ -33,8 +33,9 @@ export function calloutBlock(me, o, callouts) {
   return o.skillCount ? null : '상대 기술 없음';
 }
 
-// 받은 도전장에 답하는 버튼 (콜아웃 탭 · 홈 도전장 칸). 동작은 bindCalloutActions
-export const answerButtons = (c, cls = '') => `<button class="btn sm ${cls}" data-decline="${c.id}" data-name="${esc(c.challenger)}">거절</button><button class="btn sm primary ${cls}" data-accept="${c.id}" data-name="${esc(c.challenger)}" data-msg="${esc(c.message)}" data-foe="${c.challengerId}" ${c.ready ? 'data-ready="1"' : ''}>수락</button>`;
+// 받은 도전장에 답하는 버튼. 동작은 bindCalloutActions. 홈은 창을 여는 '답하기' 하나만 (창 안에 거절 · 수락), 콜아웃 탭은 거절 · 수락 둘 다
+export const answerButton = (c, cls, text = '답하기') => `<button class="btn sm ${cls}" data-accept="${c.id}" data-name="${esc(c.challenger)}" data-msg="${esc(c.message)}" data-foe="${c.challengerId}" ${c.ready ? 'data-ready="1"' : ''}>${text}</button>`;
+const answerButtons = (c, cls = '') => `<button class="btn sm ${cls}" data-decline="${c.id}" data-name="${esc(c.challenger)}">거절</button>${answerButton(c, `primary ${cls}`, '수락')}`;
 
 let query = ''; // 상대 검색어 (다시 그려도 유지)
 function bindSearch() {
@@ -124,7 +125,7 @@ function openAnswer(b, pick = {}) {
     el.querySelector('#ok').onclick = () => act(async () => {
       const c = await api('POST', `/api/callouts/${id}/respond`, { accept: true, ...fin() }); vibrate(40);
       if (state.tab !== 'home') return go(`#/fight/${c.fightId}`);
-      toast('경기가 치러졌어요! 중계 보기를 눌러 확인하세요.'); route(); // 홈에선 그 자리에서 끝내고, 위에 중계 보기 배너가 뜬다
+      toast('경기가 치러졌어요! 경기 보기를 눌러 확인하세요.'); route(); // 홈에선 그 자리에서 끝내고, 할 일에 경기 보기가 뜬다
     });
   });
 }
@@ -133,9 +134,10 @@ export function bindCalloutActions() { // 선수 분석 화면의 콜아웃 버�
   document.querySelectorAll('[data-callout]').forEach((b) => (b.onclick = () => {
     openModal(`
       <h3>${esc(b.dataset.name)} 님에게 콜아웃</h3>
-      <div class="muted small" style="margin-bottom:10px">상대가 수락하는 순간 바로 경기가 치러져요. 필살기는 지금 고른 것으로 확정되고, 상대에게는 준비됐다는 것만 보여요. 같은 상대와는 하루 한 번만 도전할 수 있어요.</div>
-      <div id="fin" style="margin-bottom:14px"></div>
-      <input id="msg" maxlength="80" placeholder="한마디 (선택) 예: 금요일 스파링 빚 갚으러 간다" />
+      <div class="muted small" style="margin-bottom:10px">상대가 수락하면 바로 경기가 치러져요. 같은 상대와는 하루 한 번이에요.</div>
+      <label class="field" for="msg">한마디 (선택)</label>
+      <input id="msg" maxlength="80" placeholder="예: 금요일 스파링 빚 갚으러 간다" style="margin-bottom:14px" />
+      <div id="fin"></div>
       <div class="row sheet-act"><button class="btn grow" id="cancel">닫기</button><button class="btn primary grow" id="send">도전장 보내기</button></div>`,
     (el) => {
       const fin = mountFightFinisher(el.querySelector('#fin'), state.me);

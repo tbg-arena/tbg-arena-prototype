@@ -1,23 +1,15 @@
 // 게임 소개 페이지 (/intro): 게임의 링 · 방 · 캐릭터 모듈을 그대로 불러 만져 보게 한다 (로그인 없음, 저장하는 것 없음)
 //   방문자가 고른 모습(me)이 기술 링 · 마이룸에 이어진다. 상점 옷 중 타사 브랜드 상품은 여기 쓰지 않는다
 import { Arena } from './arena/arena.js';
+import { $, still, json, wardrobeLook, BASE, choices, stop, run, whenSeen, say } from './page-kit.js';
 import { figureURL } from './arena/figure.js';
 import { mountRoom, decorArtsOf } from './features/room/scene.js';
 import { roomHits, placeHits, bindHits } from './features/room/furniture.js';
 
-const $ = (id) => document.getElementById(id);
-const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const json = (url) => fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(url)))).catch(() => null);
 const [meta, roomItems] = await Promise.all([json('/api/meta'), json('/api/room-items')]);
+const lookFrom = wardrobeLook(meta);
 
 // ── 선수: 부위별 상품 id → 게임과 같은 look (lib/shop/model.js lookFor 와 같은 모양)
-const wardrobe = meta?.wardrobe || [];
-const BASE = ['shirt-basic-navy', 'trunks-basic-navy', 'shoes-basic'];
-const lookFrom = (ids) => ids.reduce((look, id) => {
-  const it = wardrobe.find((w) => w.id === id);
-  if (it) { Object.assign(look, it.look); if (it.art) look.arts[it.slot] = it.art; }
-  return look;
-}, { arts: {} });
 const HAIR = {
   M: [['hair-default', '기본'], ['hair-buzz', '스포츠머리'], ['hair-mohawk', '모히칸'], ['hair-bandana-m', '두건']],
   F: [['hair-default', '단발'], ['hair-ponytail', '포니테일'], ['hair-bun', '똥머리'], ['hair-cornrow', '콘로우']],
@@ -27,26 +19,6 @@ const me = { gender: 'M', hair: 'hair-default', gloves: 'gloves-basic-white' };
 let n = 0; // 모습이 바뀔 때마다 새 id
 const fighter = (p = me) => ({ id: `intro-${n++}`, gender: p.gender, look: lookFrom([...BASE, p.hair, p.gloves]) });
 const rival = () => fighter({ gender: 'M', hair: 'hair-buzz', gloves: 'gloves-basic-black' });
-
-// 버튼 묶음: items = [[값, 이름]], on(값) = 켜짐, pick(값)
-function choices(box, items, on, pick) {
-  box.replaceChildren(...items.map(([v, label]) => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.textContent = label; b.dataset.v = v;
-    b.onclick = () => { pick(v); paintChoices(box, on); };
-    return b;
-  }));
-  paintChoices(box, on);
-}
-const paintChoices = (box, on) => box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(!!on(b.dataset.v))));
-
-// 화면 밖이면 링을 멈춤 (배터리)
-const stop = (a) => { a.running = false; clearTimeout(a.demoTimer); };
-const run = (a, auto) => { if (a.running) return; a.running = true; a.last = performance.now(); requestAnimationFrame((t) => a.loop(t)); if (auto) a.demoTick(); };
-const whenSeen = (el, seen, gone) => new IntersectionObserver((es) => (es.at(-1).isIntersecting ? seen() : gone?.()), { rootMargin: '120px' }).observe(el);
-
-// 문장마다 .s 로 감싸 넣음 (휴대폰에서 문장이 새 줄에서 시작하게, css .s)
-const say = (el, text) => el.replaceChildren(...text.split(/(?<=\.) /).flatMap((s) => { const e = document.createElement('span'); e.className = 's'; e.textContent = s; return [e, ' ']; }));
 
 // ── 첫 화면: 자동 스파링. 동작 줄이기 설정이면 멈춘 채로 시작
 {

@@ -25,15 +25,27 @@ function randomFighter() {
 }
 const demoCast = () => [randomFighter(), randomFighter()];
 
+// 한 화면에 들어올 때까지 덜 중요한 것부터 줄인다 (auth.css .t1 ~ .t5). 키보드가 올라올 때는 그대로 두고, 폭이 바뀔 때(가로 · 세로)만 다시 맞춘다
+let fitWidth = 0;
+function fit() {
+  const box = document.querySelector('.login:not(.signup)');
+  if (!box) return;
+  fitWidth = innerWidth;
+  const tiers = ['t1', 't2', 't3', 't4', 't5'];
+  box.classList.remove(...tiers);
+  for (const t of tiers) { if (document.documentElement.scrollHeight <= innerHeight) break; box.classList.add(t); }
+}
+window.addEventListener('resize', () => { if (innerWidth !== fitWidth) fit(); });
+
 function renderLogin(coach) {
   stopTimers();
   $app.innerHTML = `
     <div class="login">
       <div class="hero">
-        <img class="hero-logo" src="/logo.png" alt="TBG BOXING &amp; MMA" />
+        <img class="hero-logo" src="/logo.png" width="596" height="318" style="height:auto" alt="TBG BOXING &amp; MMA" />
         <div class="arena-word">ARENA</div>
         <div class="stage"><canvas id="demo"></canvas></div>
-        <div class="tag">${coach ? '코치 전용<br/><em>관리자</em> 입장' : '체육관에서 배운 기술로<br/><em>성장하고, 겨뤄라.</em>'}</div>
+        <div class="tag">${coach ? '코치 전용 <br/><em>관리자</em> 입장' : '체육관에서 배운 기술로 <br/><em>성장하고, 겨뤄라.</em>'}</div>
       </div>
       ${coach
         ? `<input id="pin" class="phone-input" type="password" aria-label="코치 PIN" inputmode="numeric" placeholder="PIN" autocomplete="off" />`
@@ -45,6 +57,7 @@ function renderLogin(coach) {
     </div>`;
   const [L, R] = demoCast();
   state.arena = new Arena(document.getElementById('demo'), L, R, { demo: true, cast: demoCast });
+  fit(); document.fonts?.ready.then(fit); // 글꼴이 늦게 오면 높이가 달라져서 한 번 더
   const input = document.getElementById(coach ? 'pin' : 'phone');
   if (!coach) input.addEventListener('input', () => { input.value = fmtPhone(input.value); });
   const submit = () => act(async () => {

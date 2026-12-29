@@ -5,7 +5,7 @@ import { route } from '../../core/router.js';
 import { coachTab } from '../../core/tabs.js';
 
 coachTab({
-  id: 'approve', order: 10, label: '승인',
+  id: 'approve', order: 40, label: '승인',
   icon: svg('<path d="M4 12l5 5L20 6"/>'),
   dot: ({ signups }) => signups.list.length,
   view: ({ signups }) => signupBlock(signups),

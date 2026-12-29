@@ -51,7 +51,7 @@ function openTrophies(m, list, onChange) {
     el.querySelectorAll('[data-tedit]').forEach((b) => (b.onclick = () => editTrophy(m, list, list.find((t) => t.id === b.dataset.tedit), onChange)));
     el.querySelectorAll('[data-tdel]').forEach((b) => (b.onclick = () => act(async () => {
       const t = list.find((x) => x.id === b.dataset.tdel);
-      if (!await ask(`'${t.name}' 트로피를 지울까요?`, { ok: '삭제' })) return;
+      if (!await ask(`'${t.name}' 트로피를 지울까요?`, { ok: '삭제', danger: true })) return;
       const r = await api('DELETE', `/api/coach/members/${m.id}/trophies/${t.id}`);
       toast('트로피를 지웠어요.'); await onChange?.(); openTrophies(m, r.trophies, onChange);
     })));

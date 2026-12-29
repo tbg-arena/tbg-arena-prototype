@@ -47,6 +47,12 @@ function bindShell() {
 }
 const tabButtons = (role, data) => tabsOf(role).map((t) => ({ id: t.id, icon: t.icon, label: t.label, dot: t.dot?.(data) }));
 
+// 불러오기에 실패해도 탭바는 남겨서 다른 탭으로 갈 수 있게 (숫자 점은 데이터가 없어서 뺌)
+function tabFail(role, tab, msg) {
+  loadFail(msg, (html) => shell(tabsOf(role).map(({ id, icon, label }) => ({ id, icon, label })), tab, html, { coach: role === 'coach' }));
+  if (document.getElementById('logout')) bindShell();
+}
+
 // ───────── 회원 ─────────
 export async function renderMember(tab) {
   tab = tab || tabsOf('member')[0]?.id;
@@ -57,7 +63,7 @@ export async function renderMember(tab) {
     return { me, ...extra };
   };
   let data;
-  try { data = await load(); } catch (e) { return state.tab === tab ? loadFail(e.message) : undefined; }
+  try { data = await load(); } catch (e) { return state.tab === tab ? tabFail('member', tab, e.message) : undefined; }
   if (state.tab !== tab) return;
   if (data.me.member.needsSetup) return go('#/setup'); // 처음 로그인: 배운 주차부터 고르기 (features/lessons/setup.js)
   draw(data);
@@ -77,12 +83,7 @@ export async function renderMember(tab) {
   function draw(d) {
     const { me } = d;
     state.me = me;
-    // 아직 안 본 경기가 있으면 홈 탭 위에만 중계 보기 배너 (다른 탭은 커리어 탭 숫자 점으로)
-    // 하나 보면 다음 경기가 같은 모양으로 떠서 '안 사라진다'고 보이므로, 여러 개면 몇 경기 남았는지 같이 보여 준다
-    const unseen = me.unseenFights, more = unseen.length > 1 ? `<div class="small" style="opacity:.7;font-weight:700">안 본 경기 ${unseen.length}개 · 하나씩 차례로 열려요</div>` : '';
-    let inner = tab === 'home' && unseen.length
-      ? `<div class="banner" data-go="#/fight/${unseen[0].id}"><div class="grow" style="min-width:0">${esc(unseen[0].name)}님과 경기 성사! 중계 보기${more}</div><span>→</span></div>` : '';
-    if (def) inner += def.view(d);
+    const inner = def ? def.view(d) : '';
     $app.innerHTML = shell(tabButtons('member', d), tab, inner, { coins: me.member.coins ?? 0, top: topButtons('member', d) }); // 코인은 어느 탭에서나 위에 보임
     bindShell();
     bindGo();
@@ -101,7 +102,7 @@ export async function renderCoach(tab) {
     return { signups, feedback, ...extra };
   };
   let data;
-  try { data = await load(); } catch (e) { return state.tab === tab ? loadFail(e.message) : undefined; }
+  try { data = await load(); } catch (e) { return state.tab === tab ? tabFail('coach', tab, e.message) : undefined; }
   if (state.tab !== tab) return;
   draw(data);
   if (def?.poll !== false) {

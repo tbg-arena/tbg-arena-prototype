@@ -9,7 +9,7 @@
 .cmb-row .grow { flex: 1; min-width: 0; }
 .cmb-row.locked .cmb-parts { opacity: .45; }
 .cmb-parts { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
-.cmb-p { font-size: 12px; font-weight: 700; padding: 2px 6px; border: 1px solid var(--line2); color: var(--ink); }
+.cmb-p { font-size: 13px; font-weight: 700; padding: 2px 6px; border: 1px solid var(--line2); color: var(--ink); }
 .cmb-p.defense { border-style: dashed; color: var(--muted); font-weight: 500; }
 .cmb-p.step { border-style: dotted; color: var(--muted); font-weight: 500; }
 /* 코치 콤비 관리 */
@@ -21,8 +21,21 @@
 .fin-draft .cmb-parts { margin: 0; }
 .fin-draft .cmb-parts + .small { margin-top: 6px; }
 .cmb-p.weak { opacity: .45; }
-.seg.fin-cat { margin-bottom: 10px; }
-.seg.fin-pick { grid-template-columns: repeat(3, 1fr); grid-auto-rows: 40px; gap: 8px; height: 88px; overflow-y: auto; align-content: start; }
+/* 링 + 쌓인 콤보: 기술을 찾아 내려도 창 위에 붙어 있음 (top = 창 안쪽 여백만큼 위로) */
+.fin-stage { position: sticky; top: -18px; z-index: 2; margin: 0 -18px; padding: 8px 18px 16px; background: var(--surface); }
+.fin-stage canvas { display: block; width: 192px; aspect-ratio: 160 / 100; margin: 0 auto 8px; image-rendering: pixelated; }
+/* 세 줄 높이로 고정: 쌓여도 아래 버튼이 안 움직임 */
+.fin-line { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; height: 116px; overflow-y: auto; padding: 8px; margin-bottom: 8px; background: var(--well); }
+.fin-line button { height: 32px; padding: 0 8px; font-size: 14px; font-weight: 700; background: var(--red); color: var(--ink); }
+.fin-line .defense, .fin-line .step, .fin-pad .defense, .fin-pad .step { background: transparent; box-shadow: inset 0 0 0 1px var(--line2); }
+.fin-line .weak { opacity: .5; }
+.fin-line > span { width: 100%; }
+.fin-line .tip { width: 100%; height: 44px; background: var(--surface2); text-align: left; }
+.fin-pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.fin-pad button { min-height: 48px; padding: 2px 4px; font-size: 14px; font-weight: 700; line-height: 1.2; background: var(--surface2); }
+.fin-pad button:active { background: var(--red); }
+.fin-pad button:disabled { opacity: .4; }
+.fin-pad .px { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
 .foe-ready { margin-bottom: 14px; padding: 10px 12px; background: var(--well); box-shadow: inset 3px 0 0 var(--red); }
 .foe-ready span { display: block; color: var(--muted); }
 /* 창이 길어도 보내기 · 수락 버튼은 늘 아래에 보이게 */

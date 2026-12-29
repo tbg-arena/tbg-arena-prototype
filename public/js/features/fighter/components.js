@@ -1,5 +1,5 @@
 // 선수 카드 · 능력치 막대 (홈, 선수 분석, 코치 회원 관리에서 같이 쓴다)
-import { esc, sprite, record } from '../../core/ui.js';
+import { esc, record } from '../../core/ui.js';
 import { baseURL } from '../../arena/figure.js';
 
 export const STAT_LABEL = { power: ['PWR', '파워'], speed: ['SPD', '스피드'], stamina: ['STA', '체력'], iq: ['IQ', 'IQ'], chin: ['DEF', '맷집'] };
@@ -33,22 +33,21 @@ export function verdict(o, me) {
   return { label, cls, diff };
 }
 
-export function fighterCard(m, opts = {}) {
+// 홈의 내 선수 카드 (첫 화면에 바로가기까지 들어오도록 작게)
+export function fighterCard(m) {
+  const badges = [m.streak >= 2 ? `<span class="badge red">${m.streak}연승 중</span>` : '', m.laps ? `<span class="badge red">31주 완주${m.laps > 1 ? ` ×${m.laps}` : ''}</span>` : '',
+    ...(m.titles || []).map((t) => `<span class="badge solid">${esc(t)} 마스터</span>`)].join('');
   return `
     <div class="card profile">
       <div class="p-head">
         <div class="sprite-box base"><img src="${baseURL(m)}" alt="" /></div>
         <div class="grow" style="min-width:0">
-          ${m.streak >= 2 ? `<div class="small" style="margin-bottom:8px"><span class="badge red">${m.streak} WIN STREAK</span></div>` : ''}
-          <div class="name ellipsis">${esc(m.name)}${tierMark(m)}</div>
-          <div class="small">${record(m)} <span class="muted">· KO/TKO ${m.kos}</span></div>
+          <div class="name">${esc(m.name)}${tierMark(m)}</div>
+          <div class="small muted">${record(m)}</div>
         </div>
         <div class="cp"><span>POWER</span><b>${m.power}</b></div>
       </div>
-      <div class="p-body">
-      ${m.titles?.length || m.laps ? `<div class="titles">${m.laps ? `<span class="badge red">31주 완주${m.laps > 1 ? ` ×${m.laps}` : ''}</span>` : ''}${(m.titles || []).map((t) => `<span class="badge solid">${esc(t)} 마스터</span>`).join('')}</div>` : ''}
-      ${statBars(m.stats)}
-      <div class="row small muted" style="margin-top:12px"><span class="grow">랭킹 포인트 <b class="px" style="color:var(--text)">${m.points}</b></span><span>팬 <b class="px" style="color:var(--text)">${m.fans}</b></span></div>
-      </div>
+      ${badges ? `<div class="titles">${badges}</div>` : ''}
+      <div class="p-stats">${Object.entries(STAT_LABEL).map(([k, [, lb]]) => `<div><b class="px">${m.stats[k]}</b><span>${lb}</span></div>`).join('')}</div>
     </div>`;
 }

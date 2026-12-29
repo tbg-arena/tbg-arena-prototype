@@ -10,12 +10,22 @@ export const setAuthLost = (fn) => { onAuthLost = fn; };
 let onNoNick = () => {};
 export const setNickRequired = (fn) => { onNoNick = fn; };
 
+// 버튼을 눌러 시작한 요청이 0.25초를 넘기면 그 버튼에 '처리 중' 표시 (base.css .busy)
+let pressed = null, acting = null;
+document.addEventListener('click', (e) => { pressed = e.target.closest?.('button'); }, true);
+function showBusy(b) {
+  if (!b) return () => {};
+  const t = setTimeout(() => { b.classList.add('busy'); b.setAttribute('aria-busy', 'true'); }, 250);
+  return () => { clearTimeout(t); b.classList.remove('busy'); b.removeAttribute('aria-busy'); };
+}
+
 export async function api(method, url, body) {
+  const done = showBusy(acting);
   const res = await fetch(url, {
     method,
     headers: { 'Content-Type': 'application/json', ...(state.token ? { Authorization: 'Bearer ' + state.token } : {}) },
     body: body ? JSON.stringify(body) : undefined,
-  }).catch(() => { throw new Error('연결이 안 돼요. 인터넷을 확인해 주세요.'); });
+  }).catch(() => { throw new Error('연결이 안 돼요. 인터넷을 확인해 주세요.'); }).finally(done);
   const data = await res.json().catch(() => ({}));
   // 서버가 새로 배포됐으면 새 코드로 다시 불러오기 (중계 보는 중엔 나간 뒤에)
   const ver = res.headers.get('x-app-version');
@@ -33,6 +43,6 @@ export async function api(method, url, body) {
 let busy = false;
 export async function act(fn) {
   if (busy) return;
-  busy = true;
-  try { return await fn(); } catch (e) { toast(e.message, true); } finally { busy = false; }
+  busy = true; acting = pressed; pressed = null;
+  try { return await fn(); } catch (e) { toast(e.message, true); } finally { busy = false; acting = null; }
 }

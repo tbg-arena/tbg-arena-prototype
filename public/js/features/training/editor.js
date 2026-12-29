@@ -27,6 +27,8 @@ const toLine = (e) => ({
 export function mountEditor(box, { rounds = {}, items = [], last = null }) {
   const n = { ...rounds }, { maxRounds, capRounds } = state.meta.trainRule;
   let lines = items.map(toLine);
+  const did = new Set((last?.items || []).map((e) => e.exercise)); // 지난번에 한 종목을 앞에
+  const order = PRESETS.map((p, i) => i).sort((a, b) => did.has(PRESETS[b][0]) - did.has(PRESETS[a][0]));
   box.innerHTML = `<div class="section-title">복싱 <span class="muted" id="tnSum"></span></div>
     ${T().map((t) => `<div class="tn-row" data-t="${t.id}">
       <div class="grow"><b>${t.label}</b><div class="muted small">${Object.keys(t.stats).map((k) => STAT_LABEL[k][1]).join(' · ')}</div></div>
@@ -37,7 +39,8 @@ export function mountEditor(box, { rounds = {}, items = [], last = null }) {
     <div id="cdBox"></div>
     <details class="cd-presets" ${lines.length ? '' : 'open'}>
       <summary><b>종목 고르기</b><span class="muted small">눌러서 넣고 빼기</span></summary>
-      <div class="cd-pre-grid">${PRESETS.map(([name, text], i) => `<button type="button" data-cdpre="${i}"><b>${esc(name)}</b><span>${esc(text)}</span></button>`).join('')}</div>
+      <div class="cd-pre-grid few">${order.map((i) => `<button type="button" data-cdpre="${i}"><b>${esc(PRESETS[i][0])}</b><span>${esc(PRESETS[i][1])}</span></button>`).join('')}</div>
+      <button type="button" class="btn sm ghost block" id="cd-all">${PRESETS.length}개 모두 보기</button>
     </details>
     <div class="row" style="margin-top:8px;gap:8px"><button type="button" class="btn sm grow" id="cd-add">＋ 직접 추가</button>
       ${last ? `<button type="button" class="btn sm grow" id="cd-last">${dayLabel(last.day)} 그대로</button>` : ''}</div>`;
@@ -97,6 +100,7 @@ export function mountEditor(box, { rounds = {}, items = [], last = null }) {
     const p = parsePreset(text);
     add({ ...blank(), exercise: name, amount: p.amount, unit: p.unit, sets: p.sets ?? blank().sets });
   }));
+  $('#cd-all').onclick = (e) => { $('.cd-pre-grid').classList.remove('few'); e.target.remove(); };
   $('#cd-add').onclick = () => { add(blank()); box.querySelector('.cd-line:last-child input')?.focus(); };
   if (last) $('#cd-last').onclick = () => { lines = last.items.map(toLine); drawLines(); touched(); };
   drawRounds(); drawLines();

@@ -1,12 +1,19 @@
 /* ── 상점 · 옷장 (js/features/shop) */
+/* 아래쪽 상품을 눌러도 입어 본 모습이 보이게 위쪽 카드를 작게 줄여 붙여 둔다 */
+.shop-page .shop-hero { position: sticky; top: var(--topbar-h); z-index: 4; padding: 12px; }
+.shop-page .fig-box { width: 100px; padding-top: 8px; }
+.shop-page .fig-box img { height: 118px; width: auto; }
+.shop-page .room-stage { width: 180px; margin: 0 auto; }
+.shop-page .shop-hero-act { margin-top: 8px; }
+@media (max-height: 480px) { .shop-page .shop-hero { position: static; } } /* 가로로 돌린 폰에서는 상품을 가려서 붙이지 않음 */
 /* 위쪽 카드: 캐릭터 · 장비 목록 · 코인을 세로 가운데로, 버튼 줄은 늘 있어서 입어 봐도 높이 그대로 */
 .shop-hero-top { display: flex; gap: 14px; align-items: center; }
 .shop-hero-act { display: flex; gap: 8px; margin-top: 12px; }
-.shop-coin { margin-top: 10px; font-size: 12px; color: var(--muted); }
+.shop-coin { margin-top: 10px; font-size: 13px; color: var(--muted); }
 .shop-coin b { font-size: 22px; color: var(--yellow); margin-left: 4px; }
 .shop-hero-act .btn:disabled { opacity: .45; }
 .shop-hero-act .grow { flex: 1; }
-.shop-wearing { font-size: 12px; font-weight: 700; line-height: 1.6; margin-top: 2px; }
+.shop-wearing { font-size: 13px; font-weight: 700; line-height: 1.6; margin-top: 2px; }
 .shop-wearing .px { font-size: 12px; color: var(--muted); margin-right: 6px; }
 .shop-wearing > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* 긴 이름이 두 줄로 접혀 카드가 늘어나지 않게 */
 .shop-hero.trying .shop-wearing > div:not(.chg) { color: var(--muted); } /* 입어 보는 중: 바뀐 부위만 또렷하게 */
@@ -18,7 +25,7 @@
 .shop-item .brand { font-size: 12px; font-weight: 700; letter-spacing: 1px; color: var(--red-text); }
 .shop-item .iname { font-weight: 800; line-height: 1.35; }
 .reqs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-.req { font-size: 12px; font-weight: 700; padding: 2px 6px; border: 1px dashed var(--line2); color: var(--muted); }
+.req { font-size: 13px; font-weight: 700; padding: 2px 6px; border: 1px dashed var(--line2); color: var(--muted); }
 .req.ok { border-style: solid; border-color: var(--ink); color: var(--ink); }
 /* 신 등급 전용: 챔피언 벨트 금색 테두리 · 금빛 그림자, 썸네일 뒤는 어두운 링 조명 */
 .shop-item.god { border-color: var(--yellow); box-shadow: 3px 3px 0 rgba(217,174,73,.35); }
@@ -29,9 +36,9 @@
 .shop-buy { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .shop-buy .price { font-size: 12px; font-weight: 700; }
 .wardrobe { display: flex; flex-wrap: wrap; gap: 6px; }
-.ward { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--well); border: 1px solid var(--line2); font-size: 12px; font-weight: 700; color: var(--muted); }
+.ward { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--well); border: 1px solid var(--line2); font-size: 13px; font-weight: 700; color: var(--muted); }
 .ward.on { border-color: var(--ink); color: var(--ink); cursor: default; box-shadow: 2px 2px 0 var(--red); }
 .ward .sw { height: 22px; width: auto; flex-shrink: 0; image-rendering: pixelated; }
 .shop-cats { margin-top: 4px; }
-.shop-cats button { padding: 9px 2px; font-size: 12px; }
+.shop-cats button { padding: 9px 2px; font-size: 13px; }
 .ward .sw.face { background: var(--ink); border: 1px solid var(--ink); height: 24px; }

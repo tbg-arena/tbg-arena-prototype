@@ -1,7 +1,7 @@
 // 회원 '필살기' 화면 (#/combos, 홈의 '필살기' 카드로 들어옴)
 // 추천 콤비(배운 기술로만 된 콤비가 열림)를 탭 한 번으로 장착하거나, 직접 만들기 (fighter/finisher.js)
 import { state } from '../../core/state.js';
-import { $app, esc, toast } from '../../core/ui.js';
+import { $app, ask, esc, toast } from '../../core/ui.js';
 import { api, act } from '../../core/api.js';
 import { go, addPage } from '../../core/router.js';
 import { finisherOf, finisherModal } from '../fighter/finisher.js';
@@ -41,6 +41,8 @@ async function renderCombos() {
   document.getElementById('back').onclick = () => (history.length > 1 ? history.back() : go('#/home'));
   document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; renderCombos(); }));
   document.querySelectorAll('[data-equip]').forEach((b) => (b.onclick = () => act(async () => {
+    // 추천 콤비끼리는 다시 장착하면 되지만, 직접 만든 것은 되돌릴 수 없어서 물어본다
+    if (own && !eq && !await ask(`직접 만든 필살기가 사라져요.\n${own.map((s) => s.name).join(' · ')}\n이 콤비로 바꿀까요?`, { ok: '바꾸기' })) return;
     await api('POST', `/api/me/combos/${b.dataset.equip}/equip`);
     toast('필살기로 장착했어요!'); renderCombos();
   })));

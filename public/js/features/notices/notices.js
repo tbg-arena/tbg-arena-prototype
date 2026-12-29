@@ -128,7 +128,7 @@ function bindList(list, coach) {
   document.querySelectorAll('[data-nedit]').forEach((b) => (b.onclick = () => editNotice(byId.get(b.dataset.nedit))));
   document.querySelectorAll('[data-ndel]').forEach((b) => (b.onclick = () => act(async () => {
     const n = byId.get(b.dataset.ndel);
-    if (!(await ask(`'${n.title}' 공지를 지울까요? 회원 앱에서도 사라져요.`, { ok: '지우기' }))) return;
+    if (!(await ask(`'${n.title}' 공지를 지울까요? 회원 앱에서도 사라져요.`, { ok: '지우기', danger: true }))) return;
     await api('DELETE', `/api/coach/notices/${n.id}`);
     toast('공지를 지웠어요.'); renderNotices();
   })));

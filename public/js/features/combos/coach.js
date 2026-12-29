@@ -43,7 +43,7 @@ export function bindComboAdmin(list, onChange) {
   }));
   document.querySelectorAll('[data-cdel]').forEach((b) => (b.onclick = () => act(async () => {
     const c = list.find((x) => x.id === b.dataset.cdel);
-    if (!await ask(`'${c.text}' 콤비를 지울까요?\n이미 장착한 회원의 필살기는 그대로예요.`, { ok: '삭제' })) return;
+    if (!await ask(`'${c.text}' 콤비를 지울까요?\n이미 장착한 회원의 필살기는 그대로예요.`, { ok: '삭제', danger: true })) return;
     await api('DELETE', `/api/coach/combos/${c.id}`); toast('지웠어요.'); onChange();
   })));
 }

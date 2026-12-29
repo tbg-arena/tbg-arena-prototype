@@ -34,7 +34,7 @@
 
 /* 옷장: 가진 옷 칸 (2~3열) */
 .ward-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin-top: 10px; }
-.ward-cell { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px 8px; min-height: 0; background: var(--well); border: 1px solid var(--line2); border-radius: 0; color: var(--muted); font-size: 12px; font-weight: 700; line-height: 1.3; text-align: center; }
+.ward-cell { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px 8px; min-height: 0; background: var(--well); border: 1px solid var(--line2); border-radius: 0; color: var(--muted); font-size: 13px; font-weight: 700; line-height: 1.3; text-align: center; }
 .ward-cell img { width: 64px; height: 64px; image-rendering: pixelated; display: block; }
 .ward-cell img.face { background: var(--ink); }
 .ward-cell span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; }
@@ -59,7 +59,7 @@
 .trophy-big { display: grid; place-items: end center; height: 104px; margin: 4px auto 10px; padding-bottom: 6px; background: #1f2326; box-shadow: inset 0 -6px 0 #3a2a22; }
 .trophy-big img { image-rendering: pixelated; display: block; }
 .trophy-facts { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
-.trophy-place { display: inline-block; font-size: 12px; font-weight: 800; padding: 2px 6px; background: var(--surface2); color: var(--ink); white-space: nowrap; }
+.trophy-place { display: inline-block; font-size: 13px; font-weight: 800; padding: 2px 6px; background: var(--surface2); color: var(--ink); white-space: nowrap; }
 .trophy-place.p1 { background: var(--yellow); color: var(--on-neon); }
 .trophy-place.p2 { background: #b9c2c6; color: var(--on-neon); }
 .trophy-place.p3 { background: #b07a52; color: var(--on-neon); }
@@ -81,7 +81,7 @@
 /* 상점 화면 (#/shop, js/features/shop/member.js) — 위 카드 모양은 shop.css */
 .fig-box[data-figure] { cursor: pointer; }
 .shop-page .shop-cats { margin-top: 14px; }
-.shop-page .shop-cats button { font-size: 12px; padding: 9px 0; }
+.shop-page .shop-cats button { font-size: 13px; padding: 9px 0; }
 .shop-group { margin-bottom: 12px; } /* 상점 맨 위: [옷 · 장비] / [마이룸 꾸미기] */
 .shop-group button { font-size: 14px; padding: 12px 4px; }
 /* 상점 마이룸 꾸미기: 위 카드 = 내 방 미리보기, 상품 썸네일은 1배 그대로 */

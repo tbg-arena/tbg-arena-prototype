@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>TBG ARENA 튜토리얼</title>
+  <meta name="description" content="첫 입장부터 출석, 운동 기록, 필살기, 콜아웃까지. TBG ARENA에서 첫 경기를 치르는 순서를 실제 화면으로 알려 드려요." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="TBG ARENA" />
+  <meta property="og:locale" content="ko_KR" />
+  <meta property="og:url" content="https://tbg-arena.vercel.app/tutorial" />
+  <meta property="og:title" content="첫 경기까지 다섯 라운드, TBG ARENA 튜토리얼" />
+  <meta property="og:description" content="입장부터 첫 콜아웃까지 실제 화면으로 따라 해 보세요." />
+  <meta property="og:image" content="https://tbg-arena.vercel.app/og.png?v=2" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="빨간 벽 앞에서 가드를 올린 도트 복서 두 명" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="theme-color" content="#a3182f" />
+  <link rel="icon" href="/icon.png" type="image/png" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css" />
+  <link rel="stylesheet" href="/css/intro.css" />
+  <link rel="stylesheet" href="/css/tutorial.css" />
+</head>
+<body>
+  <main>
+    <section class="tut-open">
+      <nav class="menu" aria-label="튜토리얼 페이지">
+        <a class="brand" href="/tutorial"><img src="/logo.png" alt="TBG" height="26" /> ARENA</a>
+        <span class="links"><a href="/intro">게임 소개</a><a href="/">게임 열기</a></span>
+      </nav>
+      <div class="tut-say">
+        <h1><span class="s">첫 경기까지</span> <span class="s">다섯 라운드</span></h1>
+        <ol class="toc">
+          <li><a href="#enter"><b>R1</b>닉네임과 진도 정하기</a></li>
+          <li><a href="#attend"><b>R2</b>체육관에서 출석하기</a></li>
+          <li><a href="#record"><b>R3</b>오늘 운동 적기</a></li>
+          <li><a href="#finisher"><b>R4</b>필살기 만들기</a></li>
+          <li><a href="#callout"><b>R5</b>콜아웃 보내기</a></li>
+        </ol>
+      </div>
+      <div class="phone"><img src="/img/tutorial/home.webp" width="780" height="1400" alt="지금 할 일과 내 선수가 보이는 앱의 홈 화면" /></div>
+    </section>
+
+    <section class="step night" id="enter">
+      <div class="step-say">
+        <div><span class="round">R1</span><h2>전화번호로 들어가 닉네임부터 정해요</h2></div>
+        <p><span class="s">처음 온 번호면 가입 신청 화면이 나와요.</span> <span class="s">코치가 승인하면 들어갈 수 있어요.</span></p>
+        <div class="choices" role="group" aria-label="볼 화면"></div>
+        <p class="say" aria-live="polite"></p>
+      </div>
+      <div class="phone"><img src="/img/tutorial/nickname.webp" width="780" height="1400" alt="" /></div>
+    </section>
+
+    <section class="step day-tone" id="attend">
+      <div class="step-say">
+        <div><span class="round">R2</span><h2>체육관에 도착하면 출석해요</h2></div>
+        <div class="choices" role="group" aria-label="볼 화면"></div>
+        <p class="say" aria-live="polite"></p>
+        <p class="note"><span class="s">출석만으로는 능력치가 오르지 않아요.</span> <span class="s">다음 라운드에서 운동을 적어야 해요.</span></p>
+      </div>
+      <div class="phone"><img src="/img/tutorial/attend.webp" width="780" height="1400" alt="" loading="lazy" /></div>
+    </section>
+
+    <section class="step iron" id="record">
+      <div class="step-say">
+        <div><span class="round">R3</span><h2>운동이 끝나면 한&nbsp;만큼 적어요</h2></div>
+        <p><span class="s">홈의 운동 기록에서 샌드백, 미트, 스파링 라운드와 컨디셔닝을 적어요.</span> <span class="s">출석한 당일에만 적을 수 있어요.</span></p>
+        <p><span class="s">코치가 확인하면 그때 능력치가 올라요.</span> <span class="s">능력치 하나는 하루에 1까지 오르니 골고루 하는 편이 좋아요.</span></p>
+        <p class="note"><span class="s">새 기술은 수업에서 배우면 코치가 넣어 줍니다.</span></p>
+      </div>
+      <div class="phone"><img src="/img/tutorial/workout.webp" width="780" height="1400" alt="샌드백 4라운드, 미트 2라운드를 적은 운동 기록 화면" loading="lazy" /></div>
+    </section>
+
+    <section class="step fin night" id="finisher">
+      <div class="step-say">
+        <div><span class="round">R4</span><h2>막판에 터질 한&nbsp;방을 만들어요</h2></div>
+        <p><span class="s">기술을 누르면 바로 치고 콤보에 쌓여요.</span> <span class="s">쌓인 기술을 누르면 빠집니다.</span></p>
+        <div id="chain" role="group" aria-label="지금 콤보"></div>
+        <div class="choices" id="moveList" role="group" aria-label="이어 붙일 기술"></div>
+        <div class="fin-act"><button class="quiet" id="clear" type="button">비우기</button><button class="go" id="play" type="button">콤보 치기</button></div>
+        <p class="note"><span class="s">게임에서는 내가 배운 기술만 이을 수 있어요.</span> <span class="s">경기 막판에 한 번 터질 수 있고, 일곱 번째 펀치부터는 약해져요.</span></p>
+      </div>
+      <div class="window"><canvas id="ring" role="img" aria-label="짠 필살기를 보여 주는 링"></canvas></div>
+    </section>
+
+    <section class="step blue" id="callout">
+      <div class="step-say">
+        <div><span class="round">R5</span><h2>상대를 골라 콜아웃해요</h2></div>
+        <div class="choices" role="group" aria-label="볼 화면"></div>
+        <p class="say" aria-live="polite"></p>
+        <p class="note"><span class="s">같은 상대에게는 하루에 한 번만 도전할 수 있어요.</span></p>
+      </div>
+      <div class="phone"><img src="/img/tutorial/callout.webp" width="780" height="1400" alt="" loading="lazy" /></div>
+    </section>
+
+    <section class="ask">
+      <h2>막혔을 때</h2>
+      <dl>
+        <div><dt>체육관인데 출석이 안 돼요</dt><dd><span class="s">휴대폰 설정에서 브라우저의 위치 권한을 허용해 주세요.</span> <span class="s">그래도 안 되면 와이파이를 켜고 다시 눌러 보세요.</span></dd></div>
+        <div><dt>운동을 잘못 적었어요</dt><dd><span class="s">코치가 확인하기 전이면 그날 안에 고칠 수 있어요.</span> <span class="s">확인한 뒤에는 코치에게 말해 주세요.</span></dd></div>
+        <div><dt>콜아웃 상대가 안 보여요</dt><dd><span class="s">닉네임을 정한 회원만 목록에 나와요.</span></dd></div>
+        <div><dt>닉네임을 바꾸고 싶어요</dt><dd><span class="s">상점에서 닉네임 변경권을 사면 바꿀 수 있어요.</span> <span class="s">코인은 출석하고 경기하면 모여요.</span></dd></div>
+      </dl>
+    </section>
+
+    <section class="start">
+      <h2>이제 R1을 시작하세요</h2>
+      <p><span class="s">회원이면 전화번호만 넣으면 돼요.</span> <span class="s">처음이면 가입 신청부터 하고 코치 승인을 기다려 주세요.</span></p>
+      <a class="go" href="/">게임 열기</a>
+    </section>
+  </main>
+  <footer>TBG BOXING &amp; MMA · SINSA</footer>
+  <script type="module" src="/js/tutorial.js"></script>
+</body>
+</html>

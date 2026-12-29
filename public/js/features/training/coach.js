@@ -1,5 +1,5 @@
 // 코치 '피드백' 탭: 회원이 적은 하루 운동(복싱 + 컨디셔닝)을 보고 한마디 남기며 확인 · 틀린 기록 수정
-import { esc, svg, toast, openModal, closeModal } from '../../core/ui.js';
+import { ask, esc, svg, toast, openModal, closeModal } from '../../core/ui.js';
 import { api, act } from '../../core/api.js';
 import { route } from '../../core/router.js';
 import { coachTab } from '../../core/tabs.js';
@@ -40,7 +40,8 @@ function feedbackView(list) {
 }
 
 function bindFeedback(list) {
-  const send = (items) => act(async () => {
+  const send = (items, question) => act(async () => {
+    if (question && !await ask(question, { ok: '모두 확인' })) return;
     const { done } = await api('POST', '/api/coach/feedback', { items });
     items.forEach((it) => delete drafts[keyOf(it)]);
     toast(items.length === 1 && items[0].text ? '피드백을 보냈습니다.' : `${done}건을 확인했습니다.`); route();
@@ -55,7 +56,7 @@ function bindFeedback(list) {
   }));
   const all = document.getElementById('fbAll');
   // 쓰던 한마디가 있으면 같이 보낸다
-  if (all) all.onclick = () => send(list.filter((r) => !r.feedback).map((r) => ({ memberId: r.memberId, day: r.day, text: drafts[keyOf(r)] || '' })));
+  if (all) all.onclick = () => send(list.filter((r) => !r.feedback).map((r) => ({ memberId: r.memberId, day: r.day, text: drafts[keyOf(r)] || '' })), `${list.filter((r) => !r.feedback).length}건을 모두 확인할까요?\n회원 능력치에 바로 반영돼요. 적어 둔 한마디는 같이 보내요.`);
   document.querySelectorAll('[data-fbedit]').forEach((b) => (b.onclick = () => {
     const r = list[b.dataset.fbedit];
     openModal(`<h3>${esc(r.name)} · ${dayLabel(r.day)} 기록 수정</h3><div class="muted small">저장하면 확인한 기록이 되고 고친 대로 능력치에 반영돼요.</div><div id="ed"></div>
