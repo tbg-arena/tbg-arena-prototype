@@ -1,4 +1,4 @@
-// TBG ARENA - 의존성 없는 Node.js 서버 (로컬: JSON 파일 / Vercel: Redis 저장, lib/core/store.js 참고)
+// TBG ARENA - Node.js 서버 (로컬: JSON 파일 / Vercel: 오라클 저장, lib/core/store.js 참고)
 // 복싱 육성 시뮬레이션: 체육관 출석·실제 배운 기술 → 성장 → 콜아웃 → 자동 경기 시뮬레이션
 // 기능별 코드는 lib/<기능>/ 에 있다 (README '구조' 참고)
 const http = require('http');

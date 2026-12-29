@@ -9,14 +9,14 @@ TBG 체육관 회원 전용 **복싱 육성 시뮬레이션** 모바일 웹 게�
 | --- | --- |
 | 언어 | JavaScript (서버: Node.js CommonJS / 클라이언트: 브라우저 ES2020+), HTML5, CSS3 |
 | 런타임 | Node.js 18 이상 (내장 `fetch` 사용) |
-| 서버 | Node.js 내장 `http` 모듈로 직접 구현한 REST API (프레임워크·npm 의존성 없음) |
+| 서버 | Node.js 내장 `http` 모듈로 직접 구현한 REST API (프레임워크 없음, npm 패키지는 오라클 드라이버 `oracledb` 하나) |
 | 프론트엔드 | Vanilla JS SPA, 브라우저 기본 ES 모듈 `import`/`export` (프레임워크·번들러·빌드 과정 없음), 모바일 우선 레이아웃 |
 | 그래픽 | HTML5 Canvas 2D: 160×100 도트 버퍼를 nearest-neighbor로 확대해 그리는 픽셀 아트 애니메이션 |
 | 사운드 | Web Audio API로 8비트 효과음 실시간 합성 (음원 파일 없음) |
 | 폰트 | Pretendard (본문), Galmuri (도트 폰트), jsDelivr CDN |
 | 앱 형태 | PWA 매니페스트 (`manifest.webmanifest`): 홈 화면에 추가해 앱처럼 실행 |
 | 인증 | 회원은 전화번호, 코치는 PIN(`COACH_PIN`)으로 로그인 → 토큰을 `localStorage`에 저장 |
-| 저장소 | 로컬: JSON 파일(`data/db.json`) / 배포: Upstash Redis (REST API) |
+| 저장소 | 로컬: JSON 파일(`data/db.json`) / 배포: Oracle Autonomous Database (평생무료) |
 | 배포 | Vercel: `public/` 정적 호스팅 + `api/index.js` 서버리스 함수 1개 |
 
 
@@ -27,7 +27,7 @@ COACH_PIN=9876 npm start  # 코치 PIN 지정 (기본값 1234 → 운영 시 꼭
 
 - 환경변수는 프로젝트 폴더의 `.env` 에 적어 둬도 됨 (gitignore, Node 20.12+ 에서 자동으로 읽음). 예: `KAKAO_JS_KEY=...`
 
-- 외부 패키지 없음 (Node.js 18+)
+- 로컬 파일 저장만 쓰면 `npm install` 없이 실행됨 (Node.js 18.12+)
 - 로컬에서는 데이터가 `data/db.json` 에 저장 (gitignore)
 - 같은 Wi‑Fi 휴대폰에서 `http://<PC IP>:3000` 접속 → 홈 화면에 추가하면 앱처럼 실행
 
@@ -36,10 +36,14 @@ COACH_PIN=9876 npm start  # 코치 PIN 지정 (기본값 1234 → 운영 시 꼭
 ## Vercel 배포
 
 `server.js` 하나로 로컬 서버와 Vercel 서버리스(`api/index.js`)를 같이 씁니다. 저장소는 `lib/core/store.js` 가 자동 선택:
-Redis 환경변수가 있으면 **Upstash Redis**, 없으면 로컬 파일.
+`STORE=oracle` 이면 **오라클**, 아니고 Redis 환경변수가 있으면 **Upstash Redis**(예전 저장소), 둘 다 없으면 로컬 파일.
 
 1. Vercel에서 이 GitHub 레포를 Import (Framework: Other, 빌드 설정은 비워 두면 `public/` 이 정적 파일로, `api/` 가 함수로 배포됨)
-2. 프로젝트 → **Storage** → **Upstash for Redis** 생성 후 연결 → `KV_REST_API_URL`, `KV_REST_API_TOKEN` 자동 등록
+2. 오라클 Autonomous Database(Always Free, 도쿄)에 앱 계정 `tbg_app` 과 표 `kv(k VARCHAR2(200) PRIMARY KEY, v CLOB NOT NULL, ver NUMBER DEFAULT 1 NOT NULL)` 를 만들고 Vercel 환경변수 추가:
+   - `STORE` = `oracle`, `ORACLE_USER`, `ORACLE_PASSWORD`, `ORACLE_WALLET_PASSWORD`
+   - `ORACLE_WALLET_PEM` = 지갑의 `ewallet.pem` 내용 전체, `ORACLE_CONNECT` = `tnsnames.ora` 의 `tbgarena_tp` 오른쪽 `(description=...)` 전체
+   - 로컬 `.env` 에는 `ORACLE_WALLET_PEM` · `ORACLE_CONNECT` 대신 `ORACLE_WALLET_DIR` (지갑 폴더). `STORE=oracle` 은 넣지 말 것 (로컬이 실서버 데이터를 쓰게 됨)
+   - Redis 에서 옮기기: `node tools/redis-to-oracle.mjs` · 점검: `node tools/store-check.mjs --oracle`
 3. **Settings → Environment Variables** 에 `COACH_PIN` 추가 (기본값 1234 그대로 두지 말 것)
    - 체육관 위치를 지도에서 고르려면 `KAKAO_JS_KEY` (카카오 JavaScript 키)도 추가. 없으면 체육관 안에서 '지금 위치로 저장'만 됨
    - 경기 캐릭터(히트맨 시트)를 쓰려면 `ASSET_REPO` · `ASSET_TOKEN` 도 추가 (아래 '유료 에셋')
@@ -47,8 +51,9 @@ Redis 환경변수가 있으면 **Upstash Redis**, 없으면 로컬 파일.
 4. Redeploy
 
 - 정적 파일은 `public/`, `/api/*` 는 서버리스 함수 하나가 처리
-- 요청마다 Redis에서 DB를 불러와 처리 후 저장. 경기 중계 데이터는 경기별 키(`tbg:fight:<id>`)로 분리
-- 동시에 여러 서버 인스턴스가 쓰면 마지막 저장이 이기는 구조라, 체육관 규모(동시 사용 적음)를 전제로 함
+- 요청마다 저장소에서 DB를 불러와 처리 후 저장. 경기 중계 데이터는 경기별 키(`tbg:fight:<id>`)로 분리
+- 오라클: 저장이 겹치면 새 데이터로 다시 처리(3번까지), 그래도 겹치면 409. Redis 는 마지막 저장이 이김
+- 오라클 무료 DB는 7일 동안 안 쓰면 멈추므로 하루 한 번 자동 접속 (`vercel.json` 의 `crons`)
 
 ### 수강권 시트 (구글 시트, 선택)
 
@@ -228,7 +233,7 @@ lib/
   core/                   # 공용 뼈대 (자주 안 바뀜)
     router.js             #   route() 로 API 등록, 요청 처리 (불러오기 → 정리 → API → 저장)
     db.js                 #   이번 요청의 데이터 db + save()
-    store.js              #   저장소 (로컬 파일 / Upstash Redis)
+    store.js              #   저장소 (로컬 파일 / 오라클 / Upstash Redis)
     migrations.js meta.js http.js util.js
   <기능>/
     model.js              #   다른 기능에서도 가져다 쓰는 함수 (예: memberById, runFight)
