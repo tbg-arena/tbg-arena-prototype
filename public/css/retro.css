@@ -96,3 +96,5 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]), select, textarea
 .pf-side .grow { display: contents; } .pf-name { grid-area: n; margin-bottom: 4px; font-size: 13px; letter-spacing: -.5px; white-space: nowrap; } .pf-name b { overflow: visible; } .pf-side .avatar { grid-area: a; width: 32px; height: 32px; } .pf-hp { grid-area: h; margin-top: 4px; } .pf-gas { grid-area: g; }
 .pf-downs { position: absolute; bottom: 0; left: 0; width: 32px; background: var(--black); color: #ff5a6e; font-size: 10px; line-height: 10px; text-align: center; letter-spacing: 0; } .pf-side.r .pf-downs { left: auto; right: 0; } .pf-downs:empty { display: none; }
 .fighter .fname { white-space: normal; overflow: visible; word-break: break-all; line-height: 1.2; text-wrap: balance; }
+input.switch { background: #b3a4aa; } input.switch::before { background: #fffaf0; } input.switch:checked { background: var(--teal); }
+#app:empty::before { color: #fffaf0; font-weight: 700; } .load-fail { color: #fffaf0; } .load-fail .muted { color: #fff1e4; }

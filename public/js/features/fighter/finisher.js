@@ -24,8 +24,19 @@ export function mountCombo(box, me, draft, { empty, onChange }) {
   box.innerHTML = `<div class="fin-stage"><canvas aria-hidden="true"></canvas>
       <div class="fin-line" aria-live="polite"></div>
       <div class="row"><button type="button" class="btn sm" data-clear>비우기</button><span class="muted small grow center" data-tip></span><button type="button" class="btn sm primary" data-play>콤보 치기</button></div></div>
-    <div class="fin-pad">${picks.map((s) => `<button type="button" class="${groupOf(s)}" data-id="${s.id}">${esc(s.name)}<span class="px" aria-label="숙련 ${s.mastery}">${s.mastery}</span></button>`).join('')}</div>`;
+    <div class="fin-pad">${picks.map((s) => `<button type="button" class="${groupOf(s)}" data-id="${s.id}">${esc(s.name)}<span class="px" aria-label="숙련 ${s.mastery}">${s.mastery}</span></button>`).join('')}</div><div class="fin-more small" aria-hidden="true">밀어서 더 보기 ▾</div>`;
   const $ = (q) => box.querySelector(q);
+  // 창은 안 움직이고 기술 목록만 줄 단위로 넘어감: 남는 높이에 온전히 들어가는 줄 수만큼만 보여서, 버튼이 반만 보이는 일이 없음
+  const pad = $('.fin-pad'), more = $('.fin-more'), sheet = box.closest('.sheet'), ROW = 48, GAP = 5;
+  const atEnd = () => more.classList.toggle('end', pad.scrollTop + pad.clientHeight >= pad.scrollHeight - 4);
+  const fit = () => {
+    if (!sheet || !pad.offsetWidth) return; // 접혀 있음
+    const all = Math.ceil(picks.length / 4), now = pad.clientHeight, room = innerHeight * 0.96 - (sheet.scrollHeight - now);
+    const rows = Math.max(2, Math.min(all, Math.floor((room + GAP) / (ROW + GAP)))), h = rows * (ROW + GAP) - GAP;
+    if (h !== now) pad.style.height = `${h}px`;
+    more.classList.toggle('hidden', rows >= all); atEnd();
+  };
+  pad.onscroll = atEnd; new ResizeObserver(() => requestAnimationFrame(fit)).observe(box); window.addEventListener('resize', function again() { if (box.isConnected) fit(); else window.removeEventListener('resize', again); });
   const ring = comboRing($('canvas'), me.member, state.meta);
   let tips = []; // 비어 있을 때 보여 줄 추천 콤비 (배운 기술로만 된 것)
   const listOf = (ids) => ids.map((id) => picks.find((s) => s.id === id)).filter(Boolean);
@@ -35,7 +46,8 @@ export function mountCombo(box, me, draft, { empty, onChange }) {
     let n = 0;
     $('.fin-line').innerHTML = list.length
       ? list.map((s, i) => { const g = groupOf(s); return `<button type="button" class="${g} ${g === 'attack' && ++n > L.full ? 'weak' : ''}" data-x="${i}" aria-label="${i + 1}번째 ${esc(s.name)} 빼기">${esc(s.name)}</button>`; }).join('')
-      : `<span class="muted small">아래 기술을 누르면 바로 쳐 볼 수 있어요${tips.length ? '. 추천으로 시작해도 돼요' : ''}</span>${tips.map((ids, i) => `<button type="button" class="tip ellipsis" data-tipno="${i}">${listOf(ids).map((s) => esc(s.name)).join(' · ')}</button>`).join('')}`;
+      : `<span class="muted small">${tips.length ? '기술을 누르거나 추천으로 시작해요' : '아래 기술을 눌러 이어 붙여요'}</span>${tips.map((ids, i) => `<button type="button" class="tip ellipsis" data-tipno="${i}">${listOf(ids).map((s) => esc(s.name)).join(' · ')}</button>`).join('')}`;
+    $('.fin-line').scrollTop = 1e4;
     $('[data-tip]').textContent = !list.length ? empty : `${draft.length}/${L.max} · ${n > L.full ? '흐린 펀치는 약해져요' : '누르면 빠져요'}`;
     $('[data-clear]').disabled = $('[data-play]').disabled = !list.length;
     box.querySelectorAll('.fin-pad button').forEach((b) => { b.disabled = full; });
@@ -48,7 +60,7 @@ export function mountCombo(box, me, draft, { empty, onChange }) {
   $('[data-play]').onclick = () => ring.combo(listOf(draft));
   draw();
   api('GET', '/api/me/combos').then((all) => { // 추천은 없어도 짤 수 있으므로 실패하면 안 보여 줌
-    tips = all.filter((c) => c.open && c.hits >= 3 && c.hits <= L.full).slice(0, 2).map((c) => c.ids);
+    tips = all.filter((c) => c.open && c.hits >= 3 && c.hits <= L.full).slice(0, 1).map((c) => c.ids);
     if (!draft.length && box.isConnected) draw();
   }).catch((e) => console.error(e));
 }
@@ -75,6 +87,7 @@ export function mountFightFinisher(box, me, pick = {}) {
       <label class="row switch-row" style="margin-top:12px"><span class="small grow">내 필살기로도 저장</span><input type="checkbox" class="switch" role="switch" data-save /></label></div>`;
   const $ = (q) => box.querySelector(q);
   const paint = () => {
+    box.closest('.sheet')?.classList.toggle('composing', !pick.mine);
     $('[data-own]')?.classList.toggle('hidden', !pick.mine); $('[data-new]').classList.toggle('hidden', pick.mine);
     box.querySelectorAll('[data-m]').forEach((b) => { const on = (b.dataset.m === 'own') === pick.mine; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   };
@@ -90,9 +103,10 @@ export function finisherModal(me) {
   const L = state.meta.finLen, draft = finisherOf(me)?.map((s) => s.id) || [];
   openModal(`
     <h3>필살기 콤보</h3>
-    <div class="muted small" style="margin-bottom:10px">경기 막판(3라운드 후반이나 둘 중 한 명이 지쳤을 때) 한 번 터져요. 첫 펀치가 맞으면 끝까지 들어가고, 나보다 센 상대일수록 더 세게 들어가요. 방어 동작 바로 다음 펀치도 더 세요. ${L.full + 1}번째 펀치부터는 갈수록 약해져요.</div>
+    <div class="muted small" style="margin-bottom:10px">경기 막판에 한 번 터져요. 피한 다음 펀치는 더 세고, 7번째 펀치부터는 약해져요.</div>
     <div id="c-combo"></div>
     <div class="row sheet-act"><button class="btn grow" id="x">닫기</button><button class="btn primary grow" id="ok">저장</button></div>`, (el) => {
+    el.classList.add('composing');
     const ok = el.querySelector('#ok');
     mountCombo(el.querySelector('#c-combo'), me, draft, { empty: '비우고 저장하면 해제돼요', onChange: () => { ok.disabled = draft.length > 0 && draft.length < L.min; } });
     el.querySelector('#x').onclick = closeModal;

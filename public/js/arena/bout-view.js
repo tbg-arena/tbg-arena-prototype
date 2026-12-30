@@ -152,7 +152,7 @@ export function boutView(root, arena, setup, { canDo, onFinish, onBreak, onTick,
   function hud() {
     $('#pfR').textContent = `${s.round}R`; $('#pfT').textContent = clock(Math.max(0, ROUND_SEC - Math.floor(s.t * ROUND_SEC / ROUND_TICKS)));
     for (const f of s.list) { const k = side[f.id], bar = $(`#hp-${k}`); bar.firstElementChild.style.width = `${Math.max(0, f.hp)}%`; bar.classList.toggle('low', f.hp <= 30); $(`#gas-${k} i`).style.width = `${f.gas}%`; $(`#dn-${k}`).textContent = '●'.repeat(Math.min(5, f.downs)); }
-    const fin = $('.pf-fin'), on = s.finReady(meId); fin.disabled = !on; fin.classList.toggle('on', on); fin.textContent = M.finUsed ? '필살기 씀' : M.finisher ? '필살기' : '필살기 없음';
+    const fin = $('.pf-fin'), on = s.phase === 'fight' && s.finReady(meId); fin.disabled = !on; fin.classList.toggle('on', on); fin.textContent = M.finUsed ? '필살기 씀' : M.finisher ? '필살기' : '필살기 없음';
     root.classList.toggle('counter', M.counter > 0);
     const tip = M.counter > 0 ? '지금 받아쳐요' : s.phase === 'down' ? '' : M.gas < 25 ? '숨이 차요. 잠깐 쉬어요' : on ? '필살기를 쓸 수 있어요' : M.same >= 2 ? '같은 펀치는 읽혀요' : '';
     if ($('#pfTip').textContent !== tip) $('#pfTip').textContent = tip;

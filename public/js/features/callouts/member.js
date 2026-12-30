@@ -120,11 +120,11 @@ function openAnswer(b, pick = {}) {
   const { accept: id, name, msg, ready, foe } = b.dataset;
   openModal(`
       <div class="row" style="margin-bottom:12px"><h3 class="grow" style="margin:0">${esc(name)} 님의 도전</h3><button class="notice-x" id="x" aria-label="닫기">✕</button></div>
-      ${msg ? `<div style="margin:0 0 12px">“${esc(msg)}”</div>` : ''}
-      ${ready ? `<div class="foe-ready"><b>${esc(name)} 님은 필살기 준비 완료</b><span class="small">무엇인지는 경기에서 드러나요</span></div>` : ''}
-      <button class="btn sm block" id="scout" style="margin-bottom:14px">상대 분석 보기</button>
+      ${msg ? `<div class="compose-hide" style="margin:0 0 12px">“${esc(msg)}”</div>` : ''}
+      ${ready ? `<div class="foe-ready compose-hide"><b>${esc(name)} 님은 필살기 준비 완료</b><span class="small">무엇인지는 경기에서 드러나요</span></div>` : ''}
+      <button class="btn sm block compose-hide" id="scout" style="margin-bottom:14px">상대 분석 보기</button>
       <div id="fin"></div>
-      <div class="muted small" style="margin-top:12px">수락하면 내가 직접 싸워요. 상대는 실력대로 움직이는 엔진이 대신 싸워요.</div>
+      <div class="muted small compose-hide" style="margin-top:12px">수락하면 내가 직접 싸워요. 상대는 실력대로 움직이는 엔진이 대신 싸워요.</div>
       <div class="row sheet-act"><button class="btn grow" id="no">거절</button><button class="btn primary grow" id="ok">수락하고 경기</button></div>`,
   (el) => {
     const fin = mountFightFinisher(el.querySelector('#fin'), state.me, pick);
@@ -142,9 +142,9 @@ export function bindCalloutActions() { // 선수 분석 화면의 콜아웃 버�
   document.querySelectorAll('[data-callout]').forEach((b) => (b.onclick = () => {
     openModal(`
       <h3>${esc(b.dataset.name)} 님에게 콜아웃</h3>
-      <div class="muted small" style="margin-bottom:10px">상대가 수락하면 상대는 직접, 나는 실력대로 엔진이 대신 싸워요. 같은 상대와는 하루 한 번이에요.</div>
-      <label class="field" for="msg">한마디 (선택)</label>
-      <input id="msg" maxlength="80" placeholder="예: 금요일 스파링 빚 갚으러 간다" style="margin-bottom:14px" />
+      <div class="muted small compose-hide" style="margin-bottom:10px">상대가 수락하면 상대는 직접, 나는 실력대로 엔진이 대신 싸워요. 같은 상대와는 하루 한 번이에요.</div>
+      <div class="compose-hide"><label class="field" for="msg">한마디 (선택)</label>
+      <input id="msg" maxlength="80" placeholder="예: 금요일 스파링 빚 갚으러 간다" style="margin-bottom:14px" /></div>
       <div id="fin"></div>
       <div class="row sheet-act"><button class="btn grow" id="cancel">닫기</button><button class="btn primary grow" id="send">도전장 보내기</button></div>`,
     (el) => {

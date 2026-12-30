@@ -24,7 +24,7 @@ canvas { display: block; image-rendering: pixelated; } [hidden] { display: none 
 .fighting .scene { padding: 0; display: block; } #fight { width: 100%; height: 100%; }
 #fight .pf { height: 100%; } #fight .pf-hud { padding: 6px 10px; }
 #fight .pf-touch { overflow: hidden; } #fight .pf-ring canvas { --w: clamp(62%, (100dvh - 510px) * 1.6, 145%); }
-#fight .pf-pad { grid-template-rows: 44px 66px; padding-bottom: calc(10px + var(--safe-b)); } #fight .drill .pf-guide.off { opacity: 1; } #fight .pf-guide { padding-bottom: 8px; } #fight .drill:not(.counter) .pf-tip { visibility: hidden; } /* 링 아래 터치 자리와 조작 안내 칸은 실제 경기와 같게, 훈련 중에는 안내가 안 사라짐 */ #fight .pf-guard { flex-direction: row; }
+#fight .pf-pad { grid-template-rows: 44px 66px; padding-bottom: calc(10px + var(--safe-b)); } #fight .drill .pf-guide.off { opacity: 1; } #fight .pf-guide { padding-bottom: 8px; } #fight .drill:not(.counter) .pf-tip { visibility: hidden; } /* 링 아래 터치 자리와 조작 안내 칸은 실제 경기와 같게, 훈련 중에는 안내가 안 사라짐 */ #fight .pf-guard { flex-direction: row; } #fight .nofin .pf-fin { visibility: hidden; } /* 아직 안 배운 필살기 단추는 숨김 (자리는 그대로) */
 #fight .lit { outline: 4px solid var(--yellow); outline-offset: 2px; z-index: 2; animation: lit .7s steps(2) infinite; } @keyframes lit { 50% { outline-color: #fffaf0; } }
 /* 손가락 그림: 어디를 어떻게 움직이는지 되풀이해서 보여 줌 */
 .finger { position: absolute; left: 50%; bottom: 72px; width: 40px; height: 40px; margin-left: -20px; border: 5px solid var(--yellow); background: rgba(255, 207, 107, .35); clip-path: polygon(20% 0, 80% 0, 80% 20%, 100% 20%, 100% 80%, 80% 80%, 80% 100%, 20% 100%, 20% 80%, 0 80%, 0 20%, 20% 20%); pointer-events: none; }

@@ -8,6 +8,7 @@ import { wardrobeLook, BASE } from './page-kit.js';
 const ME = 'me', FOE = 'foe';
 const skill = (move, name, cat, dmg, big = 0) => ({ id: move, move, name, cat, mastery: 50, dmg, big, low: cat === 'body' });
 const PUNCHES = [skill('jab', '잽', 'jab', 0.8), skill('straight', '스트레이트', 'jab', 0.8), skill('hook', '훅', 'hook', 1.15, 0.04), skill('uppercut', '어퍼컷', 'uppercut', 1.25, 0.03), skill('liver', '리버샷', 'body', 0.8)];
+const FIN = PUNCHES.slice(0, 4);
 const card = (id, v, attacks, finisher = null) => ({ id, stats: { power: v, speed: v, stamina: v, iq: v, chin: v }, style: '인파이팅', guard: '밸런스', focus: ['헤드', '바디'], attacks, evade: { id: 'slip', name: '슬립', move: 'slip', mastery: 50 }, finisher, finMult: 1.2 });
 
 const mine = (e) => e.act?.att === ME, landed = (e) => mine(e) && ['hit', 'big', 'guard'].includes(e.type);
@@ -43,7 +44,7 @@ export function mountFight(box, meta, on) {
     const root = box.querySelector('.pf');
     arena = new Arena(root.querySelector('#pfRing'), A, B);
     sparring = spar; read = 0;
-    const setup = { seed: Date.now() >>> 0, human: ME, a: card(FOE, spar ? 32 : 40, spar ? PUNCHES : []), b: card(ME, 45, PUNCHES, [PUNCHES[0], PUNCHES[1], PUNCHES[2], PUNCHES[3]]) };
+    const setup = { seed: Date.now() >>> 0, human: ME, a: card(FOE, spar ? 32 : 40, spar ? PUNCHES : []), b: card(ME, 45, PUNCHES, FIN) };
     view = boutView(root, arena, setup, { canDo: new Set(['jab', 'hook', 'uppercut', 'body']), onTick: spar ? null : tick, onBreak: () => { view.stop(); result(); }, onFinish: result });
   }
   function result() {
@@ -58,6 +59,7 @@ export function mountFight(box, meta, on) {
     s.t = 0; foe.gas = 100; foe.plan = null; foe.guardUp = false; foe.roundDowns = me.roundDowns = 0; // 시계는 안 가고, 상대는 막거나 피하지 않음
     if (s.phase === 'down') { if (s.down.id === ME) s.down.t = Math.min(s.down.t, 108); else s.down.up = 4; } // 훈련에서는 열을 다 세지 않음
     else { me.hp = drill.down && !finished ? 1 : 100; foe.hp = drill.fin ? 30 : 100; }
+    me.finisher = drill.fin ? FIN : null; // 필살기 훈련이 아닐 때는 체력이 낮아도 안 켜지게
     if (drill.fin && !finished) me.finUsed = false;
     if (!drill.breathe) me.gas = 100;
     foe.attacks = drill.foe && !(drill.down && finished) ? PUNCHES.filter((p) => p.move === drill.foe) : [];
@@ -80,7 +82,7 @@ export function mountFight(box, meta, on) {
       if (s.phase === 'down') { s.phase = 'fight'; s.down = null; me.hp = foe.hp = 100; view.raise(); }
       read = s.log.length; me.gas = drill.breathe ? 8 : 100; me.finUsed = false; foe.next = s.tick + 30; foe.act = null;
       root.querySelectorAll('.lit').forEach((x) => x.classList.remove('lit')); if (drill.on) root.querySelectorAll(drill.on).forEach((x) => x.classList.add('lit'));
-      root.querySelector('.finger')?.remove(); root.classList.toggle('drill', !drill.spar);
+      root.querySelector('.finger')?.remove(); root.classList.toggle('drill', !drill.spar); root.classList.toggle('nofin', !drill.fin && !drill.spar);
       if (drill.hint) root.querySelector('#pfTouch').insertAdjacentHTML('beforeend', `<i class="finger ${drill.hint}" aria-hidden="true"></i>`);
       if (drill.goal && !drill.breathe) on.progress(0, drill.goal);
     },
