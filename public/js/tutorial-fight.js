@@ -15,18 +15,18 @@ const punch = (move) => (e) => landed(e) && !e.act.finisher && e.act.move === mo
 // say 시키는 말 · done 해냈을 때 · goal 몇 번 · hit 센다 · hint 손가락 그림 · on 노란 테두리 · foe 상대가 치는 펀치 · late 맞았을 때
 export const DRILLS = [
   { title: '위쪽 막대 보기', on: '.pf-side.l', say: '왼쪽이 너야. 굵은 줄이 체력, 밑에 노란 줄이 숨. 체력이 바닥나면 쓰러지고, 숨이 차면 느려져.' },
-  { title: '잽', hint: 'tap-l', goal: 3, hit: punch('jab'), say: '화면 왼쪽을 톡! 앞손으로 가볍게 세 번만.', done: '그거야. 제일 빠르고 숨도 덜 차. 뭐 할지 모르겠으면 잽부터.' },
-  { title: '스트레이트', hint: 'tap-r', goal: 3, hit: punch('straight'), say: '이번엔 오른쪽을 톡! 뒷손으로 쭉 뻗어.', done: '왼쪽 톡, 오른쪽 톡. 이어서 치면 그게 원투야.' },
-  { title: '훅', hint: 'side', goal: 2, hit: punch('hook'), say: '옆으로 휙 밀어 봐. 왼쪽이든 오른쪽이든 상관없어.', done: '묵직하지? 대신 잽보다 느려. 상대 틈 보일 때 써.' },
-  { title: '어퍼컷', hint: 'up', goal: 2, hit: punch('uppercut'), say: '아래에서 위로 똑바로 올려 쳐.', done: '제일 아픈 대신 제일 느리고 숨도 많이 차. 막 쓰면 네가 먼저 지쳐.' },
-  { title: '바디', hint: 'diag', goal: 2, hit: punch('liver'), say: '비스듬히 위로! 옆구리에 푹 꽂는 거야.', done: '배 맞으면 숨이 차거든. 가드 올리고 버티는 애한테 특히 잘 들어가.' },
+  { title: '잽', hint: 'tap-l', on: '.pf-guide span:nth-child(1)', goal: 3, hit: punch('jab'), say: '화면 왼쪽을 톡. 앞손으로 가볍게 세 번만.', done: '그거야. 제일 빠르고 숨도 덜 차. 뭐 할지 모르겠으면 잽부터.' },
+  { title: '스트레이트', hint: 'tap-r', on: '.pf-guide span:nth-child(5)', goal: 3, hit: punch('straight'), say: '이번엔 오른쪽을 톡. 뒷손으로 쭉 뻗어.', done: '왼쪽 톡, 오른쪽 톡. 이어서 치면 그게 원투야.' },
+  { title: '훅', hint: 'side', on: '.pf-guide span:nth-child(2)', goal: 2, hit: punch('hook'), say: '옆으로 휙 밀어 봐. 왼쪽이든 오른쪽이든 상관없어.', done: '묵직하지? 대신 잽보다 느려. 상대 틈 보일 때 써.' },
+  { title: '어퍼컷', hint: 'up', on: '.pf-guide span:nth-child(3)', goal: 2, hit: punch('uppercut'), say: '아래에서 위로 똑바로 올려 쳐.', done: '제일 아픈 대신 제일 느리고 숨도 많이 차. 막 쓰면 네가 먼저 지쳐.' },
+  { title: '바디', hint: 'hold', on: '.pf-guide span:nth-child(4)', goal: 2, hit: punch('liver'), say: '꾹 누르고 있어 봐. 원이 다 차면 옆구리에 꽂혀.', done: '배 맞으면 숨이 차거든. 가드 올리고 버티는 애한테 특히 잘 들어가.' },
   { title: '섞어 치기', goal: 4, mix: true, say: '같은 것만 치면 다 읽혀. 매번 다른 걸로 네 번 이어서 맞혀 봐.', done: '이제 좀 복서 같네. 잽, 훅, 바디. 위아래로 흔들어.', late: '방금 거랑 똑같은 거 쳤어. 처음부터 다시.' },
   { title: '숨 고르기', on: '#gas-l', breathe: true, goal: 1, say: '봐, 노란 줄이 바닥이야. 이러면 느려지고 약해져. 손 떼고 가만히 있어 봐.', done: '찼지? 계속 두들기지 말고 치고 쉬고, 치고 쉬고.' },
-  { title: '가드', on: '.pf-guard', foe: 'jab', goal: 3, hit: (e) => e.type === 'guard' && !mine(e), say: '이제 내가 칠 거야. 가드를 꾹 누르고 세 번 막아.', done: '막아도 조금은 아파. 올리고만 있으면 숨도 천천히 차고.', late: '누르고 있어야지! 떼면 바로 내려가.' },
-  { title: '피하기', on: '.pf-dodge', foe: 'hook', slow: 6, goal: 3, hit: (e) => e.type === 'miss' && !mine(e), say: '머리 위에 노란 ! 보이면 피하기를 눌러. 양쪽 아무거나.', done: '눈 좋네. 막는 것보다 이게 나아. 하나도 안 아프거든.', late: '늦었어. ! 뜨면 바로 눌러.' },
-  { title: '받아치기', on: '.pf-dodge', foe: 'hook', slow: 6, goal: 2, hit: (e) => mine(e) && e.act.counter && e.type !== 'miss', say: '피하고 나서 바로 아무 펀치나 쳐! 테두리가 노래질 때야.', done: '이게 진짜야. 두 배로 아파. 센 상대는 이걸로 잡아.', late: '피한 다음 바로! 한 박자만 늦어도 날아가.' },
-  { title: '다운됐을 때', foe: 'hook', down: true, goal: 1, hit: (e) => e.type === 'up' && e.by === ME, say: '이번엔 그냥 맞아 봐. 쓰러지면 아무 데나 막 두드려서 일어나!', done: '열 세기 전에만 일어나면 돼. 한 라운드에 세 번 쓰러지면 끝이고.' },
-  { title: '필살기', on: '.pf-fin', fin: true, goal: 1, hit: (e) => mine(e) && e.act.finisher, say: '막판이거나 누가 지치면 불이 켜져. 지금 켰어, 눌러!', done: '한 경기에 딱 한 번이야. 앱에서 네가 배운 기술로 직접 짤 수 있어.' },
+  { title: '가드', on: '.pf-guard', foe: 'jab', goal: 3, hit: (e) => e.type === 'guard' && !mine(e), say: '이제 내가 칠 거야. 가드를 꾹 누르고 세 번 막아.', done: '막아도 조금은 아파. 올리고만 있으면 숨도 천천히 차고.', late: '누르고 있어야지. 떼면 바로 내려가.' },
+  { title: '피하기', on: '.pf-dodge', foe: 'hook', slow: 6, goal: 3, hit: (e) => e.type === 'miss' && !mine(e), say: '머리 위에 노란 느낌표가 뜨면 피하기를 눌러. 양쪽 아무거나.', done: '눈 좋네. 막는 것보다 이게 나아. 하나도 안 아프거든.', late: '늦었어. 느낌표가 뜨면 바로 눌러.' },
+  { title: '받아치기', on: '.pf-dodge', foe: 'hook', slow: 6, goal: 2, hit: (e) => mine(e) && e.act.counter && e.type !== 'miss', say: '피하고 나서 바로 아무 펀치나 쳐. 테두리가 노래질 때야.', done: '이게 진짜야. 두 배로 아파. 센 상대는 이걸로 잡아.', late: '피했으면 바로 쳐. 한 박자만 늦어도 날아가.' },
+  { title: '다운됐을 때', foe: 'hook', down: true, goal: 1, hit: (e) => e.type === 'up' && e.by === ME, say: '이번엔 그냥 맞아 봐. 쓰러지면 아무 데나 막 두드려서 일어나.', done: '열 세기 전에만 일어나면 돼. 한 라운드에 세 번 쓰러지면 끝이고.' },
+  { title: '필살기', on: '.pf-fin', fin: true, goal: 1, hit: (e) => mine(e) && e.act.finisher, say: '막판이거나 누가 지치면 불이 켜져. 지금 켰어, 눌러.', done: '한 경기에 딱 한 번이야. 앱에서 네가 배운 기술로 직접 짤 수 있어.' },
   { title: '한 라운드 뛰기', spar: true, say: '다 배웠네. 진짜로 한 라운드 뛰자. 봐주는 거 없다?' },
 ];
 
@@ -48,7 +48,7 @@ export function mountFight(box, meta, on) {
   }
   function result() {
     const { s, me, foe } = view, dodged = s.log.filter((e) => e.type === 'miss' && e.act.att === FOE).length, pct = me.thrown ? Math.round((me.hit / me.thrown) * 100) : 0;
-    const tip = me.thrown < 12 ? '더 많이 뻗어. 안 치면 못 이겨.' : dodged < 2 ? '맞고만 있지 말고 ! 뜰 때 피해 봐.' : pct < 45 ? '막 휘두르지 말고 섞어서 쳐.' : '이 정도면 바로 도전해도 되겠다.';
+    const tip = me.thrown < 12 ? '더 많이 뻗어. 안 치면 못 이겨.' : dodged < 2 ? '맞고만 있지 말고 느낌표가 뜰 때 피해 봐.' : pct < 45 ? '막 휘두르지 말고 섞어서 쳐.' : '이 정도면 바로 도전해도 되겠다.';
     finished = true; on.done(`${me.thrown}번 던져서 ${me.hit}번 맞혔고, 넌 ${foe.hit}번 맞았어. ${tip}`);
   }
   function complete() { finished = true; on.done(drill.done); }

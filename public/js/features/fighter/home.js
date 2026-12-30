@@ -22,7 +22,7 @@ memberTab({
   load: async () => ({ callouts: await api('GET', '/api/callouts') }),
   view: ({ me, callouts }) => homeView(me, callouts),
   bind: ({ me }) => {
-    mountGym(me.member);
+    mountGym(me.member, me.gym);
     bindCalloutActions();
     const strat = document.getElementById('editStrategy');
     if (strat) strat.onclick = () => strategyModal(me.member.strategy, me.recommend);

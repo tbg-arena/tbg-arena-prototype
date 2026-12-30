@@ -1,8 +1,8 @@
-// 로그인 배경: 해 질 녘 체육관 앞. 불 켜진 창 안에서 두 선수가 스파링하고 눈이 내린다. openDoor() 를 부르면 문이 열린다
+// 로그인 배경: 해 질 녘 체육관 앞. 불 켜진 창 안에서 두 선수가 경기 동작으로 스파링하고 눈이 내린다. openDoor() 를 부르면 문이 열린다
 // 폭 260칸 고정, 높이는 화면 비율대로. 땅(인도)은 아래 입력칸 바로 위에 맞춘다
 import { mkCanvas } from '../../arena/util.js';
-import { baseURL } from '../../arena/figure.js';
-import { pen, poly, load, poseSrc, canvasOf, person, bricks, still, RED_BRICK } from '../../arena/pixel-kit.js';
+import { dress, dressed, extra, sparring } from '../../arena/extras.js';
+import { pen, poly, load, poseSrc, canvasOf, bricks, still, RED_BRICK } from '../../arena/pixel-kit.js';
 import { renderBag } from '../room/art.js';
 
 const W = 260;
@@ -42,8 +42,8 @@ function backdrop(H, Y, logo, poses) {
 export async function mountStreet(cv, form, newCast) {
   const [logo, ...poses] = await Promise.all(['/logo.png', ...['F-bra-ponytail', 'M-bare-mohawk', 'M-tee'].map(poseSrc)].map(load));
   const bag = canvasOf(renderBag({ body: '#c73350', band: '#2c262c', surface: 'leather' }));
-  const dress = () => Promise.all(newCast().map((p) => load(baseURL(p))));
-  let cast = await dress(), back = null, H = 0, Y = 0, punch = 0, by = -1, count = 0, opened = 0;
+  const spar = sparring();
+  let cast = newCast(), next = null, back = null, H = 0, Y = 0, opened = 0, ticks = 0;
   const g = cv.getContext('2d'), f = pen(g);
   const fit = () => {
     const w = cv.clientWidth, h = Math.max(1, Math.round(cv.clientHeight / w * W)), y = h - Math.round(form.offsetHeight / w * W) - 20;
@@ -53,7 +53,7 @@ export async function mountStreet(cv, form, newCast) {
   function draw(now) {
     if (!cv.clientWidth) return;
     fit();
-    const calm = still(), el = now - punch, hit = by >= 0 && el < 240 && !calm, bob = calm ? 0 : Math.floor(now / 420) % 2;
+    const calm = still(), s = calm ? { pose: [['idle', 0], ['idle', 2]], move: [0, 0], hit: -1, n: 0 } : spar(now);
     g.imageSmoothingEnabled = false; g.drawImage(back, 0, 0);
     // 네온 ARENA (가끔 지직)
     const off = !calm && now % 6400 < 260 && Math.floor(now / 65) % 2;
@@ -64,8 +64,11 @@ export async function mountStreet(cv, form, newCast) {
     g.save(); g.beginPath(); g.rect(14, Y - 152, 162, 104); g.clip(); g.translate(14, Y - 152);
     bricks(g, 0, 0, 162, 70, ['#b56a4c', '#98553c', '#c27a59', '#a65f44']); f(0, 0, 162, 7, '#fff0c4'); f(0, 7, 162, 2, '#e0aa62'); f(0, 66, 162, 14, '#c2833f'); f(0, 66, 162, 1, '#f1d8a4'); f(0, 80, 162, 24, '#d8d4cd'); f(0, 80, 162, 2, '#85817b');
     g.drawImage(bag, 8, 12); f(22, 6, 1, 8, '#3a3634'); ['#faefe6', '#d12a48', '#faefe6'].forEach((k, i) => f(34, 40 + i * 12, 128, 1, k)); f(34, 34, 3, 48, '#2b2a29'); f(34, 34, 3, 4, '#d12a48');
-    cast.forEach((img, i) => person(g, img, (i ? 110 : 62) + (hit ? (by === i ? (i ? -12 : 12) : (i ? 6 : -6)) : 0), 101 + (bob + i) % 2, !i));
-    if (hit) { const x = by ? 90 : 118, y = count % 3 === 2 ? 62 : 38; f(x - 1, y - 7, 3, 15, '#fff8e8'); f(x - 7, y - 1, 15, 3, '#fff8e8'); f(x - 3, y - 3, 7, 7, '#fff8e8'); }
+    // 창 안은 가까이 보이니 두 배로. 맞는 순간엔 번쩍
+    const X = [66, 136], foot = 101;
+    for (const i of s.by === 0 ? [1, 0] : [0, 1]) extra(g, cast[i], X[i] + (i ? -1 : 1) * s.move[i] * 2, foot, s.pose[i], i === 1, 2);
+    if (s.hit >= 0) { const x = X[s.hit] + (s.hit ? -14 : 14), y = 36; f(x - 1, y - 8, 3, 17, '#fff8e8'); f(x - 8, y - 1, 17, 3, '#fff8e8'); f(x - 4, y - 4, 9, 9, '#ffd36b'); }
+    if (s.n && s.n % 12 === 0 && !next) next = newCast(); // 열두 번 주고받을 때마다 다른 두 사람으로 (옷을 다 입힌 뒤에 바꿈)
     poly(g, [[0, 0], [30, 0], [0, 40]], 'rgba(255,255,255,.12)'); poly(g, [[44, 0], [60, 0], [0, 80], [0, 58]], 'rgba(255,255,255,.08)');
     g.restore();
     f(54, Y - 152, 2, 104, '#1d1414'); f(120, Y - 152, 2, 104, '#1d1414'); f(14, Y - 126, 162, 2, '#1d1414');
@@ -80,9 +83,10 @@ export async function mountStreet(cv, form, newCast) {
   (function step() {
     if (!cv.isConnected) return;
     const now = performance.now();
-    if (!still() && now - punch > 1050) { punch = now; by = Math.random() < 0.5 ? 0 : 1; if (++count % 10 === 0) dress().then((next) => { cast = next; }); }
+    if (++ticks % 3 === 0 && !(next && document.activeElement?.tagName === 'INPUT')) dress(next || cast); // 옷 입히기는 잠깐 멈칫할 수 있어서, 번호를 적는 동안엔 사람을 안 바꿈
+    if (next && next.every(dressed)) { cast = next; next = null; }
     draw(now);
-    setTimeout(step, still() ? 1000 : 60);
+    setTimeout(step, still() && cast.every(dressed) ? 1000 : 50);
   })();
   return { openDoor: () => new Promise((done) => { opened = performance.now(); setTimeout(done, still() ? 0 : 560); }) };
 }

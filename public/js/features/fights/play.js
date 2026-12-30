@@ -35,7 +35,7 @@ async function renderPlay(id) {
 
   const canDo = new Set(state.me.skills.map((s) => s.category));
   over.innerHTML = `<div class="pf-card"><h2>${esc(them.name)}님과<br/>한 판</h2>
-    <ul><li><b>톡</b> 왼쪽은 잽, 오른쪽은 스트레이트 · 원투</li><li><b>밀기</b> 옆으로 훅, 위로 어퍼컷, 대각선 위로 바디</li><li><b>피하기</b> 머리 위 <em>!</em> 가 뜨면 누르고 받아치면 피해 두 배</li><li><b>가드</b> 누르고 있는 동안 막아요. 쓰러지면 <b>연타</b>해서 일어나요</li></ul>
+    <ul><li><b>톡</b> 왼쪽은 잽, 오른쪽은 스트레이트 · 원투</li><li><b>꾹</b> 누르고 있으면 바디</li><li><b>밀기</b> 옆으로 훅, 위로 어퍼컷</li><li><b>피하기</b> 머리 위에 느낌표가 뜨면 누르고 받아치면 피해 두 배</li><li><b>가드</b> 누르고 있는 동안 막아요. 쓰러지면 <b>연타</b>해서 일어나요</li></ul>
     <button class="btn primary block" id="pfGo">시작</button></div>`;
 
   $('#pfGo').onclick = async () => {

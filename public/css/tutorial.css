@@ -23,15 +23,15 @@ canvas { display: block; image-rendering: pixelated; } [hidden] { display: none 
 /* 훈련: 앱의 경기 화면. 높이는 남는 만큼만 */
 .fighting .scene { padding: 0; display: block; } #fight { width: 100%; height: 100%; }
 #fight .pf { height: 100%; } #fight .pf-hud { padding: 6px 10px; }
-#fight .pf-touch { overflow: hidden; } #fight .pf-ring canvas { --w: clamp(100%, (100dvh - 520px) * 1.6, 145%); }
-#fight .pf-pad { grid-template-rows: 44px 66px; padding-bottom: calc(10px + var(--safe-b)); } #fight .pf-guide, #fight .drill:not(.counter) .pf-tip { display: none; } #fight .pf-guard { flex-direction: row; }
+#fight .pf-touch { overflow: hidden; } #fight .pf-ring canvas { --w: clamp(62%, (100dvh - 510px) * 1.6, 145%); }
+#fight .pf-pad { grid-template-rows: 44px 66px; padding-bottom: calc(10px + var(--safe-b)); } #fight .drill .pf-guide.off { opacity: 1; } #fight .pf-guide { padding-bottom: 8px; } #fight .drill:not(.counter) .pf-tip { visibility: hidden; } /* 링 아래 터치 자리와 조작 안내 칸은 실제 경기와 같게, 훈련 중에는 안내가 안 사라짐 */ #fight .pf-guard { flex-direction: row; }
 #fight .lit { outline: 4px solid var(--yellow); outline-offset: 2px; z-index: 2; animation: lit .7s steps(2) infinite; } @keyframes lit { 50% { outline-color: #fffaf0; } }
 /* 손가락 그림: 어디를 어떻게 움직이는지 되풀이해서 보여 줌 */
-.finger { position: absolute; left: 50%; bottom: 14%; width: 40px; height: 40px; margin-left: -20px; border: 5px solid var(--yellow); background: rgba(255, 207, 107, .35); clip-path: polygon(20% 0, 80% 0, 80% 20%, 100% 20%, 100% 80%, 80% 80%, 80% 100%, 20% 100%, 20% 80%, 0 80%, 0 20%, 20% 20%); pointer-events: none; }
+.finger { position: absolute; left: 50%; bottom: 72px; width: 40px; height: 40px; margin-left: -20px; border: 5px solid var(--yellow); background: rgba(255, 207, 107, .35); clip-path: polygon(20% 0, 80% 0, 80% 20%, 100% 20%, 100% 80%, 80% 80%, 80% 100%, 20% 100%, 20% 80%, 0 80%, 0 20%, 20% 20%); pointer-events: none; }
 .finger.tap-l { left: 22%; animation: tap 1s steps(4) infinite; } .finger.tap-r { left: 78%; animation: tap 1s steps(4) infinite; } @keyframes tap { 0%, 100% { transform: scale(1.25); opacity: .5; } 45%, 65% { transform: scale(.8); opacity: 1; } }
 .finger.side { animation: side 1.3s ease-in infinite; } @keyframes side { 0% { transform: translateX(-80px); opacity: 0; } 25% { opacity: 1; } 75%, 100% { transform: translateX(80px); opacity: 0; } }
 .finger.up { animation: up2 1.3s ease-in infinite; } @keyframes up2 { 0% { transform: translateY(20px); opacity: 0; } 25% { opacity: 1; } 75%, 100% { transform: translateY(-110px); opacity: 0; } }
-.finger.diag { animation: diag 1.3s ease-in infinite; } @keyframes diag { 0% { transform: translate(-60px, 20px); opacity: 0; } 25% { opacity: 1; } 75%, 100% { transform: translate(50px, -90px); opacity: 0; } }
+.finger.hold { animation: hold 1.5s steps(6) infinite; } @keyframes hold { 0%, 15% { transform: scale(1.3); opacity: .4; box-shadow: none; } 30% { transform: scale(.85); opacity: 1; } 75% { transform: scale(.85); opacity: 1; background: var(--yellow); } 100% { transform: scale(1.3); opacity: 0; } }
 
 /* 질문 */
 .qa { width: 100%; align-self: end; display: grid; gap: 6px; }
@@ -46,8 +46,9 @@ canvas { display: block; image-rendering: pixelated; } [hidden] { display: none 
 .talk .row { grid-column: 1 / -1; display: grid; grid-template-columns: 72px 1fr 2fr; gap: 8px; }
 .talk .row button { min-height: 44px; font-weight: 700; background: var(--surface2); color: var(--ink); clip-path: var(--notch); box-shadow: var(--edge), inset 0 -8px 0 rgba(23, 18, 26, .16); } .talk .row #next.main { background: var(--red); color: var(--cream); font-weight: 800; box-shadow: var(--edge), inset 0 6px 0 rgba(255, 255, 255, .32), inset 0 -8px 0 rgba(23, 18, 26, .28); }
 #count { text-align: center; font: 700 14px/1 var(--pixel); color: var(--muted); } #count.good { color: var(--red-text); font-size: 16px; }
-.fighting .talk { margin: 4px 4px 8px; padding: 8px 10px; grid-template-columns: 64px minmax(0, 1fr); gap: 6px 10px; } .fighting .talk img { width: 64px; height: 64px; }
-.fighting .talk p { min-height: 63px; font-size: 15px; line-height: 21px; } .fighting .talk .row button { min-height: 40px; }
+.fighting .menu { display: none; }
+.fighting .talk { margin: 4px 4px 6px; padding: 8px 10px; grid-template-columns: 62px minmax(0, 1fr); gap: 6px 10px; } .fighting .talk img { width: 62px; height: 62px; }
+.fighting .talk p { min-height: 42px; font-size: 15px; line-height: 21px; } .fighting .talk .row button { min-height: 40px; }
 
 /* 키 작은 폰: 위 메뉴를 뺌 */
 @media (orientation: portrait) and (max-height: 660px) { .menu { display: none; } .qa button { min-height: 44px; } #fight .pf-pad { grid-template-rows: 40px 54px; } .fighting .talk .row button { min-height: 36px; } }

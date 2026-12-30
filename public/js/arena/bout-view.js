@@ -8,13 +8,10 @@ export const clock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padSta
 const vibrate = (p) => { try { navigator.vibrate?.(p); } catch {} };
 export const PUNCH_LABEL = { jab: '잽', hook: '훅', uppercut: '어퍼', body: '바디' };
 const KEY_OF = { jab: 'j', hook: 'h', uppercut: 'u', body: 'b' };
-// 손짓: 톡 = 잽 (화면 왼쪽) · 스트레이트 (오른쪽), 옆으로 밀기 = 훅, 대각선 위로 = 바디, 똑바로 위로 = 어퍼컷 (아래로는 아무것도 안 나감)
-const SWIPE = 12, HOLD_JAB = 240; // 이만큼(px) 움직이면 밀기 · 이만큼(ms) 안 움직이면 떼기 전이라도 잽
-const AIM = 18; // 위로 미는 동안은 이만큼 간 뒤에 정함: 대각선과 똑바로 위를 헷갈리지 않게
-const gesture = (dx, dy) => { // 옆에서 위까지 90도를 훅 28도 · 바디 34도 · 어퍼컷 28도로 나눔 (0.53 = tan 28도, 1.88 = tan 62도)
-  const x = Math.abs(dx), y = Math.abs(dy);
-  return dy >= 0 ? (y > x ? null : 'hook') : y < x * 0.53 ? 'hook' : y < x * 1.88 ? 'body' : 'uppercut';
-};
+// 손짓: 톡 = 잽 (화면 왼쪽) · 스트레이트 (오른쪽), 꾹 누르기 = 바디, 옆으로 밀기 = 훅, 위로 밀기 = 어퍼컷 (아래로는 아무것도 안 나감)
+// 바디를 대각선으로 두면 훅 · 어퍼컷 사이에 끼어 실제 폰에서 자꾸 다른 펀치로 나가서, 밀기는 두 방향만 쓴다
+const SWIPE = 12, HOLD = 250; // 이만큼(px) 움직이면 밀기 · 이만큼(ms) 누르고 있으면 바디 (떼기 전에 바로 나감)
+const gesture = (dx, dy) => (Math.abs(dx) >= Math.abs(dy) ? 'hook' : dy < 0 ? 'uppercut' : null);
 const ARROW = (d) => `<svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true" ${d < 0 ? '' : 'style="transform:scaleX(-1)"'}><path d="M4 0h1v2h4v5H5v2H4V8H3V7H2V6H1V5H0V4h1V3h1V2h1V1h1z"/></svg>`;
 const SHIELD = '<svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h9v5H8v2H6v1H5v1H4V8H3V7H1V5H0z"/></svg>';
 const KEYBOARD = { KeyJ: 'j', KeyU: 's', KeyK: 'h', KeyI: 'u', KeyL: 'b', KeyS: 'd', Space: 'f' }; // A 는 누르는 동안 가드
@@ -28,7 +25,7 @@ export function boutMarkup(l, r, bottom = '') {
     <div class="pf-hud">${corner(l, 'l')}<div class="pf-clock"><span id="pfR">1R</span><b id="pfT">${clock(ROUND_SEC)}</b></div>${corner(r, 'r')}</div>
     <div class="pf-touch" id="pfTouch"><div class="ring pf-ring"><canvas id="pfRing"></canvas></div>
       <div class="pf-tip" id="pfTip" aria-live="polite"></div>
-      <div class="pf-guide" id="pfGuide" aria-hidden="true"><span>톡<b>잽</b></span><span>↔<b>훅</b></span><span>↑<b>어퍼컷</b></span><span>↗<b>바디</b></span><span>톡<b>스트레이트</b></span></div>
+      <div class="pf-guide" id="pfGuide" aria-hidden="true"><span>톡<b>잽</b></span><span>↔<b>훅</b></span><span>↑<b>어퍼컷</b></span><span>꾹<b>바디</b></span><span>톡<b>스트레이트</b></span></div>
       <div class="pf-over" id="pfOver"></div></div>
     <div class="pf-pad" id="pfPad">
       <button class="pf-fin" data-key="f" disabled>필살기</button>
@@ -82,21 +79,21 @@ export function boutView(root, arena, setup, { canDo, onFinish, onBreak, onTick,
     e.preventDefault(); if (tap()) return;
     $('#pfGuide').classList.add('off');
     const [x, y] = at(e), p = { x, y, done: false };
-    p.t = setTimeout(() => { if (!p.done) { p.done = true; throwPunch(p.dir || 'jab', x, y); } }, HOLD_JAB);
+    p.ring = document.createElement('i'); p.ring.className = 'pf-hold'; p.ring.style.left = `${x}px`; p.ring.style.top = `${y}px`; zone.append(p.ring); // 차오르는 표시: 다 차면 바디
+    p.t = setTimeout(() => { p.ring.remove(); if (!p.done) { p.done = true; throwPunch('body', x, y); } }, HOLD);
     fingers.set(e.pointerId, p); try { zone.setPointerCapture(e.pointerId); } catch {}
   };
   zone.onpointermove = (e) => {
     const p = fingers.get(e.pointerId); if (!p || p.done) return;
     const [x, y] = at(e), dx = x - p.x, dy = y - p.y;
     if (Math.hypot(dx, dy) < SWIPE) return false;
-    if (dy < 0 && e.type === 'pointermove' && Math.hypot(dx, dy) < AIM) { p.dir = gesture(dx, dy); return false; } // 여기서 멈추면 이 방향으로
-    p.done = true; clearTimeout(p.t); throwPunch(gesture(dx, dy), p.x, p.y);
+    p.done = true; clearTimeout(p.t); p.ring.remove(); throwPunch(gesture(dx, dy), p.x, p.y);
     return true;
   };
   zone.onpointerup = zone.onpointercancel = (e) => {
     const p = fingers.get(e.pointerId); if (!p) return;
     const swiped = e.type === 'pointerup' && zone.onpointermove(e); // 15px 안쪽은 폰이 이동 신호를 안 줘서, 떼는 자리도 본다
-    clearTimeout(p.t); fingers.delete(e.pointerId);
+    clearTimeout(p.t); p.ring.remove(); fingers.delete(e.pointerId);
     if (!swiped && !p.done && e.type === 'pointerup') throwPunch('jab', p.x, p.y);
   };
   function onKey(e) {

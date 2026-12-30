@@ -13,11 +13,11 @@ import { customize, kitFromLook } from './hitman.js';
 // 앞 8줄은 체험판과 같은 순서(마이룸 scene.js 도 이 번호를 씀), 유료판에만 있는 동작은 그 뒤에 붙임
 // 월드(160×100)의 옛 캐릭터와 크기가 비슷해서 월드에 도트 그대로 그린다. 시트가 없으면 옛 캐릭터(sprite.js)
 // 선수마다 착용 장비대로 색 · 헤어 · 상의를 바꾼 시트를 만들어 쓴다 (hitman.js)
-const HW = 102, HH = 67;
-const HROW = { idle: [0, 6], jab1: [1, 4], jab2: [2, 4], dash: [3, 3], walk: [4, 8], block: [5, 2], hit: [6, 3], down: [7, 7],
+export const HW = 102, HH = 67; // 홈 체육관(fighter/gym.js)도 같은 시트를 씀
+export const HROW = { idle: [0, 6], jab1: [1, 4], jab2: [2, 4], dash: [3, 3], walk: [4, 8], block: [5, 2], hit: [6, 3], down: [7, 7],
   cross: [8, 5], upper: [9, 5], hook: [10, 5], overhand: [11, 5], backdash: [12, 3], backwalk: [13, 8], sway: [14, 4], duck: [15, 4],
   parry1: [16, 2], parry2: [17, 2], hitHead: [18, 3], hitUp: [19, 3], knockout: [20, 5], win: [21, 4] };
-const HIT = { ready: false, img: null, ax: HW / 2, ay: HH, koLift: 10, koHead: [0, -30], koTop: 20 };
+export const HIT = { ready: false, img: null, ax: HW / 2, ay: HH, koLift: 10, koHead: [0, -30], koTop: 20 };
 (() => {
   if (typeof Image === 'undefined') return;
   const img = new Image();
@@ -801,6 +801,7 @@ export class Arena {
     const px = H / 100; // 화면 기준 단위
 
     // 이름표
+    const tags = [];
     if (!this.demo) for (const f of this.fighters) {
       if (!f.name) continue;
       let [hx, hy] = this.headPos(f);
@@ -815,7 +816,13 @@ export class Arena {
       } else f.tag = null;
       const [sx, sy] = toS(hx, ny);
       c.font = `700 ${Math.round(5.2 * px)}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
-      const tw = c.measureText(f.name).width + 6 * px;
+      tags.push({ f, sx, sy, tw: c.measureText(f.name).width + 6 * px });
+    }
+    // 긴 이름 둘이 겹치면 양옆으로 벌리고, 링 밖으로 나가 잘리지 않게 안쪽으로 당김
+    tags.sort((a, b) => a.sx - b.sx);
+    if (tags.length === 2 && Math.abs(tags[0].sy - tags[1].sy) < 9 * px) { const over = (tags[0].tw + tags[1].tw) / 2 + 2 * px - (tags[1].sx - tags[0].sx); if (over > 0) { tags[0].sx -= over / 2; tags[1].sx += over / 2; } }
+    for (const { f, sx: x, sy, tw } of tags) {
+      const sx = Math.max(tw / 2 + px, Math.min(W - tw / 2 - px, x));
       c.fillStyle = 'rgba(0,0,0,.8)'; c.fillRect(Math.round(sx - tw / 2), Math.round(sy - 4 * px), Math.round(tw), Math.round(8 * px));
       c.fillStyle = f.st.tag; c.fillRect(Math.round(sx - tw / 2), Math.round(sy + 4 * px - px * 0.8), Math.round(tw), Math.max(1, Math.round(px * 0.8)));
       c.fillStyle = '#fff'; c.fillText(f.name, sx, sy);

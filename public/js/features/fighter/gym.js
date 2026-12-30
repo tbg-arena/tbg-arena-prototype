@@ -1,21 +1,23 @@
 // 홈의 체육관 장면: 260×226 도트 그림 + 누르는 자리 (샌드백 = 기록, 링 = 콜아웃, 화이트보드 = 필살기, 달력 = 출석, 문 = 마이룸, 코너 의자 = 전략)
-// 회원은 이미 있는 정면 그림(img/pose)만 쓴다. 뒤쪽 물건 · 다른 회원은 조금 어둡게, 내 선수만 제 색
+// 회원은 이미 있는 정면 그림(img/pose)만 쓴다. 뒤쪽 물건은 조금 어둡게.
+// 뒤에서는 코치(신 등급 회원)가 링에서 회원의 미트를 받아 주고, 다른 회원이 샌드백을 친다 (경기와 같은 옆모습 시트, 각자 입은 옷)
 import { mkCanvas } from '../../arena/util.js';
 import { baseURL } from '../../arena/figure.js';
+import { dress, extra, frameAt, HITS, lengthOf, rest } from '../../arena/extras.js';
 import { pen, poly, load, poseSrc, canvasOf, dim, person, loop, still } from '../../arena/pixel-kit.js';
 import { renderBag, renderFurniture } from '../room/art.js';
 
 const W = 260, H = 226, FLOOR = 122; // FLOOR = 벽과 바닥이 만나는 줄
 const RING = { x: 62, w: 128, y: 122 };
 
-let art = null; // 한 번만 준비: { logo, poster, people: [3명], bags, floor: [가구] }
+let art = null; // 한 번만 준비: { logo, poster, bags, floor: [가구] }
 const prepare = () => (art ||= (async () => {
-  const [logo, poster, ...people] = await Promise.all(['/logo.png', ...['F-bra-ponytail', 'M-tee-buzz', 'F-tee-bandana', 'F-tee-long'].map(poseSrc)].map(load));
+  const [logo, poster] = await Promise.all(['/logo.png', poseSrc('F-bra-ponytail')].map(load));
   const leather = (body, band, more) => dim(canvasOf(renderBag({ body, band, surface: 'leather', ...more })), 0.85);
   const furniture = (o) => dim(canvasOf(renderFurniture(o)), 0.8);
   return {
-    logo, poster, people: people.map((p) => p && dim(p, 0.8)),
-    bags: [[2, 58, leather('#9d3746', '#2c262c')], [36, 48, leather('#343237', '#c69942', { mark: 'champion', ink: '#d9ae49' })]],
+    logo, poster,
+    bags: [[44, 48, leather('#343237', '#c69942', { mark: 'champion', ink: '#d9ae49' })]],
     floor: [[2, 166, furniture({ style: 'weights', body: '#2f3336', accent: '#9d3746' })], [2, 199, furniture({ style: 'rower', body: '#2f3336', accent: '#9d3746' })], [194, 163, furniture({ style: 'sofa', body: '#6b4a3c' })]],
   };
 })());
@@ -90,16 +92,22 @@ function drawBack(a, attended) {
   return out;
 }
 
-function draw(g, a, back, me, tick) {
-  const f = pen(g), bob = (i) => (still() ? 0 : (tick + i) % 2), { x: L, w: RW, y: B } = RING;
+// ── 훈련하는 사람들이 되풀이하는 순서 (arena/extras.js 동작)
+const MITT = [...rest(700), ...HITS.jab, ...HITS.two, ...rest(900), ...HITS.jab, ...HITS.jab, ...HITS.two, ...HITS.hook, ...rest(1200), ...HITS.two, ...HITS.upper, ...rest(600)];
+const BAG = [...rest(500), ...HITS.jab, ...HITS.jab, ...HITS.two, ...rest(700), ...HITS.hook, ...HITS.two, ...rest(1000), ...HITS.jab, ...HITS.two, ...HITS.hook];
+const at = (script, t) => frameAt(script, t % lengthOf(script)) || script[0];
+
+function draw(g, a, back, me, cast, now) {
+  const f = pen(g), t = still() ? 0 : now, { x: L, w: RW, y: B } = RING, mitt = at(MITT, t), bag = at(BAG, t + 900);
   g.imageSmoothingEnabled = false; g.drawImage(back, 0, 0);
-  person(g, a.people[0], 82, B + 3 + bob(0), true); person(g, a.people[1], 128, B + 3 + bob(1));
+  extra(g, cast.mates[0], 104, B + 3, mitt);
+  extra(g, cast.coach, 150, B + 3 + (mitt[3] ? 0 : Math.floor(t / 420) % 2), ['parry1', mitt[3] ? 1 : 0], true);
   for (const x of [L, L + RW - 4]) { f(x, B - 42, 4, 50, '#2b2a29'); f(x, B - 42, 4, 4, '#b51d38'); }
   ['#d9cfc8', '#b51d38', '#d9cfc8'].forEach((k, i) => f(L + 4, B - 35 + i * 13, RW - 8, 1, k));
-  for (const [x, y, img] of a.bags) { f(x + 14, 10, 1, y - 8, '#6b6864'); g.drawImage(img, x, y); }
-  person(g, a.people[2], 30, 166 + bob(1), true);
+  for (const [x, y, img] of a.bags) { f(x + 14, 10, 1, y - 8, '#6b6864'); g.drawImage(img, x + (bag[3] && cast.mates[1] ? 2 : 0), y); }
+  extra(g, cast.mates[1], 24, 132, bag);
   for (const [x, y, img] of a.floor) g.drawImage(img, x, y);
-  person(g, me, 113, 215 + bob(0));
+  person(g, me, 113, 215 + Math.floor(t / 480) % 2);
 }
 
 // 누르는 자리 [이름, 자리, 버튼 속성, 빨간 점] — 이름표는 자리 아래 가운데, side 가 있으면 그쪽 끝에 (내 선수를 안 가리게)
@@ -107,7 +115,7 @@ const spot = ([label, [x, y, w, h], attr, dot, side = '']) => `<button class="gy
 export const gymScene = (m, pendingForMe) => {
   const canLog = m.attended && !m.workoutDone;
   return `<div class="gym"><canvas id="gymCv" width="${W}" height="${H}" aria-hidden="true"></canvas>${[
-    ['기록', [2, 58, 60, 62], `data-go="${canLog ? '#/workout' : '#/conditioning'}"`, canLog && !m.workout, 'l'],
+    ['기록', [2, 58, 62, 92], `data-go="${canLog ? '#/workout' : '#/conditioning'}"`, canLog && !m.workout, 'l'],
     ['콜아웃', [66, 78, 120, 70], 'data-go="#/callout"', pendingForMe, 'l'],
     ['필살기', [140, 11, 48, 42], 'data-go="#/combos"', false],
     ['출석', [187, 16, 24, 48], 'data-go="#/attend"', !m.attended],
@@ -117,12 +125,12 @@ export const gymScene = (m, pendingForMe) => {
 };
 
 let last = null; // 마지막으로 그린 체육관
-export async function mountGym(m) {
+export async function mountGym(m, cast = { coach: null, mates: [] }) {
   const cv = document.getElementById('gymCv');
   if (!cv) return;
   if (last) cv.getContext('2d').drawImage(last, 0, 0); // 다시 그릴 때 비지 않게 앞 장면부터
   const [a, me] = await Promise.all([prepare(), load(baseURL(m))]);
   if (!cv.isConnected) return; // 그 사이 다시 그렸거나 다른 화면으로 감
-  const back = drawBack(a, m.attended), g = cv.getContext('2d');
-  loop(cv, 480, (tick) => draw(g, a, back, me, tick)); last = cv;
+  const back = drawBack(a, m.attended), g = cv.getContext('2d'), all = [cast.coach, ...cast.mates];
+  loop(cv, 60, (tick) => { if (tick % 4 === 1) dress(all, 0.9); draw(g, a, back, me, cast, performance.now()); }); last = cv;
 }

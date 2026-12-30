@@ -35,7 +35,8 @@ export const avatar = (p, cls = '', side) => `<div class="avatar ${cls}"><img sr
 // ── 알림
 let toastTimer;
 export function toast(msg, err) {
-  $toast.textContent = msg;
+  // 문장이 남은 자리에 안 들어가면 통째로 다음 줄로 (base.css .toast span)
+  $toast.replaceChildren(...String(msg).split(/(?<=\S[.?!]) /).flatMap((t) => { const e = document.createElement('span'); e.textContent = t; return [e, ' ']; }));
   $toast.className = 'toast' + (err ? ' err' : '');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $toast.classList.add('hidden'), 2600);
