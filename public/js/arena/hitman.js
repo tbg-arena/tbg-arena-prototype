@@ -15,6 +15,51 @@ const shade = (c, t) => (Math.max(...c) < 64 ?c.map((v) => Math.round(v + (255 -
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const isTrim = (k) => k === P.g1 || k === P.g2, isGlove = (k) => k === P.glove || k === P.gloveD, isBlue = (k) => k === P.blue || k === P.navy;
 
+// 왼손 · 오른손은 몸이 반대로 돈다: 오른손(밝은 팔)은 가슴을 보이며 당겼다가 등을 보이며 치고, 왼손(어두운 팔)은 등을 보이며 당겼다가 가슴을 보이며 친다
+// 시트에는 펀치마다 한쪽 손뿐이라, 다른 줄의 몸통 · 팔 · 궤적을 겹쳐 없는 쪽을 만들어 시트 밑에 덧붙인다 (arena.js HROW 22~25)
+// 조각 = { from: [줄, 칸], box: [x0, y0, x1, y1], cut: 뺄 자리, part: 'trail' 흰 궤적만 | 'arm' 살 · 글러브만, tone: 'L' 밝은 팔 | 'D' 어두운 팔로, dx, dy, flip: 위아래 뒤집기(y → flip - y) }
+const RIGHT_REACH = [62, 24, 101, 37], LEFT_REACH = [61, 24, 101, 37];
+const PIECED = [
+  [ // 스트레이트(오른손)
+    [{ from: [11, 0] }], [{ from: [11, 1] }],
+    [{ from: [8, 2], part: 'trail', dx: -7, dy: -3 }, { from: [17, 0], cut: RIGHT_REACH }, { from: [8, 2], box: [67, 28, 101, 38], part: 'arm', tone: 'L', dx: -7, dy: -3 }],
+    [{ from: [8, 3], part: 'trail', dx: -6, dy: -2 }, { from: [17, 0], cut: RIGHT_REACH }, { from: [8, 3], box: [66, 28, 101, 38], part: 'arm', tone: 'L', dx: -6, dy: -2 }],
+    [{ from: [17, 1] }],
+  ],
+  [ // 왼손 훅
+    [{ from: [8, 0] }], [{ from: [8, 1] }],
+    [{ from: [10, 2], part: 'trail', dx: 4, dy: -3 }, { from: [16, 0] }], [{ from: [10, 3], part: 'trail', dx: 4, dy: -6 }, { from: [16, 1] }], [{ from: [16, 1] }],
+  ],
+  [ // 왼손 어퍼컷: 주먹을 아래로 당겼다가 올려 친다
+    [{ from: [8, 0], cut: [28, 24, 42, 37] }, { from: [8, 0], box: [28, 24, 42, 37], flip: 63 }], [{ from: [8, 1], cut: [28, 24, 43, 37] }, { from: [8, 1], box: [28, 24, 43, 37], flip: 63 }],
+    [{ from: [9, 2], part: 'trail' }, { from: [16, 0], cut: LEFT_REACH }, { from: [9, 2], box: [56, 14, 101, 25], part: 'arm', tone: 'D', dy: 2 }, { from: [9, 2], box: [61, 26, 101, 31], part: 'arm', tone: 'D', dy: 2 }],
+    [{ from: [9, 3], part: 'trail' }, { from: [16, 0], cut: LEFT_REACH }, { from: [9, 3], box: [59, 14, 101, 23], part: 'arm', tone: 'D', dy: 2 }, { from: [9, 3], box: [61, 24, 101, 30], part: 'arm', tone: 'D', dy: 2 }],
+    [{ from: [16, 1] }],
+  ],
+  // 오른손 훅: 원본에 팔은 밝은데 글러브만 어두운 칸이 있어 맞춤
+  [[24, 22, 40, 34], [24, 22, 41, 34], [58, 28, 72, 41], [58, 28, 72, 41], [57, 30, 72, 40]].map((box, i) => [{ from: [10, i] }, { from: [10, i], box, part: 'arm', tone: 'L' }]),
+];
+export function withHands(img) {
+  const W = img.width, c = document.createElement('canvas'); c.width = W; c.height = img.height + PIECED.length * CH;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const id = g.getImageData(0, 0, W, c.height), d = id.data, inBox = (b, x, y) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3];
+  const at = (row, cell, x, y) => { const i = ((row * CH + y) * W + cell * CW + x) * 4; return y < CH && d[i + 3] ? K(d[i], d[i + 1], d[i + 2]) : null; };
+  PIECED.forEach((cells, r) => cells.forEach((layers, cell) => {
+    for (const { from: [row, col], box, cut, part, tone, dx = 0, dy = 0, flip } of layers) for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+      let k = at(row, col, x, y);
+      if (!k || (box && !inBox(box, x, y)) || (cut && inBox(cut, x, y)) || (part === 'trail' && k !== P.white)) continue;
+      const cuff = isTrim(k), skin = SKIN.has(k);
+      if (part === 'arm' && !skin && !isGlove(k) && !cuff) continue;
+      if (tone === 'L') k = isGlove(k) ? P.glove : cuff ? P.g1 : k === P.skinD ? (at(row, col, x, y + 1) === P.skinD ? P.skinL : P.skinM) : k;
+      if (tone === 'D') k = isGlove(k) ? P.gloveD : cuff ? P.g2 : P.skinD;
+      const tx = x + dx, ty = (flip === undefined ? y : flip - y) + dy;
+      if (tx >= 0 && tx < CW && ty >= 0 && ty < CH) d.set([...k.split(',').map(Number), 255], (((img.height / CH + r) * CH + ty) * W + cell * CW + tx) * 4);
+    }
+  }));
+  g.putImageData(id, 0, 0);
+  return c;
+}
+
 // kit = { gloves, trunks, shoes, boxy?(박스핏 — 트렁크 밑단을 허벅지로 2줄 늘림), top?, topKind?: 'tank' | 'bra',
 //         cuff?(글러브 손목), accent?(투톤 글러브 두 번째 색), band?(트렁크 허리 밴드), trim?(트렁크 옆선 · 밑단), sole?(복싱화 밑창) — 없으면 히트맨 회색 그대로
 //         shoeH?: 'high' | 'mid' | 'low'(복싱화 높이), shoeAccent?(복싱화 사선), print?(상의 가슴 프린트), collar?(상의 목깃)

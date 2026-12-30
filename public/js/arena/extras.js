@@ -24,8 +24,8 @@ export function extra(g, p, x, y, [row, cell], left, scale = 1) {
 // 동작 = [줄, 칸, 시간(ms), 맞는 순간이면 1]
 export const rest = (ms) => [0, 1, 2, 3, 4, 5].map((i) => ['idle', i, ms / 6]);
 export const HITS = {
-  jab: [['jab1', 0, 60], ['jab1', 2, 120, 1], ['jab1', 0, 80]], two: [['cross', 1, 80], ['cross', 3, 140, 1], ['cross', 4, 110]],
-  hook: [['hook', 1, 120], ['hook', 2, 50], ['hook', 3, 120, 1], ['hook', 4, 110]], upper: [['upper', 1, 120], ['upper', 2, 120, 1], ['upper', 4, 120]],
+  jab: [['jab1', 0, 60], ['jab1', 2, 120, 1], ['jab1', 0, 80]], two: [['crossR', 1, 80], ['crossR', 3, 140, 1], ['crossR', 4, 110]],
+  hook: [['hookR', 1, 120], ['hookR', 2, 50], ['hookR', 3, 120, 1], ['hookR', 4, 110]], upper: [['upper', 1, 120], ['upper', 2, 120, 1], ['upper', 4, 120]],
 };
 export const frameAt = (script, t) => { let u = t; return script.find((x) => (u -= x[2]) < 0); };
 export const lengthOf = (script) => script.reduce((n, x) => n + x[2], 0);

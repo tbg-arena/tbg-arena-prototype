@@ -7,8 +7,7 @@ const { MOVES } = createRequire(import.meta.url)('../lib/fights/engine.js');
 const { hitmanFrame } = await import('../public/js/arena/arena.js');
 const { MOVE_FX, DODGE_LABEL } = await import('../public/js/arena/moves.js');
 const EVADE = ['defense', 'step'];
-const look = (kind) => JSON.stringify([0.05, 0.3, 0.5, 0.7, 0.95].map((p) => hitmanFrame({ lying: 0 }, { kind, p, hand: 0 }, 0)));
-const same = [['bodyhook', 'liver']]; // 같은 동작을 써도 되는 기술
+const look = (kind, hand = 0) => JSON.stringify([0.05, 0.3, 0.5, 0.7, 0.95].map((p) => hitmanFrame({ lying: 0 }, { kind, p, hand }, 0)));
 const seen = new Map();
 for (const [cat, list] of Object.entries(MOVES)) for (const [id] of list) {
   const fx = MOVE_FX[id];
@@ -16,9 +15,11 @@ for (const [cat, list] of Object.entries(MOVES)) for (const [id] of list) {
   const kinds = fx ? [...fx.seq.map(([k]) => k), fx.hit] : [id];
   for (const k of kinds) assert(!look(k).match(/\["idle",\d+\]/), `${id}: '${k}' 가 서기로 나옴`);
   const key = (fx ? fx.seq.map(([k]) => look(k)) : [look(id)]).join('|'), dup = seen.get(key);
-  assert(!dup || same.some((s) => s.includes(dup) && s.includes(id)), `${id}: ${dup} 와 같은 동작`);
+  assert(!dup, `${id}: ${dup} 와 같은 동작`);
   seen.set(key, id);
 }
+// 왼손 · 오른손이 다르게 보여야 하는 동작
+for (const k of ['jab', 'hook', 'shorthook', 'upper', 'shortupper', 'body', 'bodyhook', 'bodyupper']) assert.notEqual(look(k, 0), look(k, 1), `${k}: 왼손 · 오른손이 같은 동작`);
 // 기존 '바디 잽'(바디 스트레이트에 붙어 있던 것)은 새 동작으로, 바디 스트레이트는 그대로
 const { runMigrations } = createRequire(import.meta.url)('../lib/core/migrations.js');
 createRequire(import.meta.url)('../lib/lessons/migrate.js');

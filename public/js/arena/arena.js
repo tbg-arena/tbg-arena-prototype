@@ -5,8 +5,8 @@
 import { SFX } from './sfx.js';
 import { clamp01, bump, easeOut, lerp, hash, mkCanvas } from './util.js';
 import { SW, SH, OX, OY, SIDE, lookOf, drawSprite } from './sprite.js';
-import { STRIKES, boxingMove, comboMove, DODGE_LABEL, DODGE_DUR, DODGE_MOVE, keyK } from './moves.js';
-import { customize, kitFromLook } from './hitman.js';
+import { STRIKES, boxingMove, comboMove, DODGE_LABEL, DODGE_DUR, DODGE_MOVE, keyK, handOf } from './moves.js';
+import { customize, kitFromLook, withHands } from './hitman.js';
 
 // ── 히트맨 스프라이트 (Sayleok 'Hitman Stance Boxer' 유료판 v1.1, public/img/hitman/sheet.png — 재배포 금지라 git 제외)
 // 시트: 102×67 칸, 줄마다 동작 (서기 6 · 플리커 잽1 4 · 잽2 4 · 대시 3 · 걷기 8 · 블록 2 · 바디 맞기 3 · 다운 7), 오른쪽을 봄, 키 약 40점
@@ -16,16 +16,16 @@ import { customize, kitFromLook } from './hitman.js';
 export const HW = 102, HH = 67; // 홈 체육관(fighter/gym.js)도 같은 시트를 씀
 export const HROW = { idle: [0, 6], jab1: [1, 4], jab2: [2, 4], dash: [3, 3], walk: [4, 8], block: [5, 2], hit: [6, 3], down: [7, 7],
   cross: [8, 5], upper: [9, 5], hook: [10, 5], overhand: [11, 5], backdash: [12, 3], backwalk: [13, 8], sway: [14, 4], duck: [15, 4],
-  parry1: [16, 2], parry2: [17, 2], hitHead: [18, 3], hitUp: [19, 3], knockout: [20, 5], win: [21, 4] };
+  parry1: [16, 2], parry2: [17, 2], hitHead: [18, 3], hitUp: [19, 3], knockout: [20, 5], win: [21, 4],
+  crossR: [22, 5], hookL: [23, 5], upperL: [24, 5], hookR: [25, 5] }; // 이 네 줄은 시트에 없고 withHands 가 다른 줄의 몸통 · 팔을 겹쳐 덧붙임
 export const HIT = { ready: false, img: null, ax: HW / 2, ay: HH, koLift: 10, koHead: [0, -30], koTop: 20 };
 (() => {
   if (typeof Image === 'undefined') return;
   const img = new Image();
   img.onload = () => {
-    if (img.height < HH * Object.keys(HROW).length) return; // 예전 8줄 체험판 시트면 새 동작 칸이 비어 선수가 사라짐 → 옛 캐릭터로
-    const c = mkCanvas(img.width, img.height), g = c.getContext('2d');
-    g.drawImage(img, 0, 0);
-    const d = g.getImageData(0, 0, img.width, img.height), a = d.data, at = (x, y) => a[(y * img.width + x) * 4 + 3];
+    if (img.height < HH * HROW.crossR[0]) return; // 예전 8줄 체험판 시트면 새 동작 칸이 비어 선수가 사라짐 → 옛 캐릭터로
+    const c = withHands(img), g = c.getContext('2d');
+    const d = g.getImageData(0, 0, c.width, c.height), a = d.data, at = (x, y) => a[(y * img.width + x) * 4 + 3];
     // 발 기준점: 서기 첫 칸에서 그림이 있는 맨 아래 줄, 그 근처 칸들의 가로 가운데
     let by = 0; for (let y = 0; y < HH; y++) for (let x = 0; x < HW; x++) if (at(x, y)) by = y;
     let sx = 0, n = 0; for (let y = by - 3; y <= by; y++) for (let x = 0; x < HW; x++) if (at(x, y)) { sx += x; n++; }
@@ -44,17 +44,19 @@ export const HIT = { ready: false, img: null, ax: HW / 2, ay: HH, koLift: 10, ko
       for (let y = 0; y < HH; y++) for (let x = 0; x < HW; x++) { const p = ((r * HH + y) * img.width + i * HW + x) * 4; if (a[p + 3] && a[p] === 24 && a[p + 1] === 21 && a[p + 2] === 38) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); } }
       if (x1 >= 0) HIT.hair[r * 8 + i] = [x0, x1];
     }
-    HIT.img = img; HIT.ready = true; // 선수마다 장비대로 꾸민 시트는 처음 그릴 때 만든다 (hitman.js)
+    HIT.img = c; HIT.ready = true; // 선수마다 장비대로 꾸민 시트는 처음 그릴 때 만든다 (hitman.js)
   };
   img.src = '/img/hitman/sheet.png';
 })();
-// 동작 → 시트 줄(row) · 칸 순서(cells, 없으면 줄 전체) · 낮추기(low: 다리를 눌러 줄여 상체만 내리는 점 수) · 기울이기(lean: 발은 두고 위로 갈수록 밀어내는 비율, 앞쪽 +) · 앞뒤 이동(dx: [시작, 끝])
+// 동작 → 시트 줄(row) · 칸 순서(cells, 없으면 줄 전체) · 낮추기(low: 다리를 눌러 줄여 상체만 내리는 점 수) · 기울이기(lean: 발은 두고 위로 갈수록 밀어내는 비율, 앞쪽 +) · 앞뒤 이동(dx: [시작, 끝]) · 파고들기(step: 들어갔다 돌아오는 점 수) · 왼손으로 칠 때의 줄(left, 없으면 한 손으로만 치는 기술)
 // 시트에 없는 기술(바디샷 · 슬립 · 위빙 · 숄더롤 · 스텝 일부)은 가장 가까운 칸을 낮추거나 기울여 구분한다
 const H_MOVE = {
-  cross: { row: 'cross' }, hook: { row: 'hook' }, overhand: { row: 'overhand' }, upper: { row: 'upper' },
-  shorthook: { row: 'hook', cells: [1, 2, 3] }, shortupper: { row: 'upper', cells: [1, 2, 3] }, // 숏: 크게 당기지 않고 바로
-  body: { row: 'cross', low: 8 }, bodyhook: { row: 'hook', low: 8 }, bodyjab: { row: 'jab2', low: 8 },
-  bodyupper: { row: 'upper', cells: [0, 1, 4, 4, 4], low: 8 }, // 주먹이 머리 위로 솟는 칸(2 · 3)은 건너뛰고 배 높이에서 멈춤
+  cross: { row: 'crossR' }, hook: { row: 'hookR', left: 'hookL' }, overhand: { row: 'overhand' }, upper: { row: 'upper', left: 'upperL' },
+  shorthook: { row: 'hookR', left: 'hookL', cells: [2, 3, 4, 4], step: 8 }, shortupper: { row: 'upper', left: 'upperL', cells: [2, 3, 4, 4], low: 4, step: 8 }, // 숏: 당기지 않고 바짝 붙어 바로
+  checkhook: { row: 'hookL', lean: -0.2 }, // 뒤로 빠지며 앞손 훅
+  liver: { row: 'hookL', cells: [1, 2, 3, 4, 4], low: 10, lean: 0.15, step: 9 }, // 한 발 파고들며 낮게 앞손 훅
+  body: { row: 'crossR', left: 'cross', low: 8 }, bodyhook: { row: 'hookR', left: 'hookL', low: 8 }, bodyjab: { row: 'jab2', low: 8 },
+  bodyupper: { row: 'upper', left: 'upperL', cells: [0, 1, 4, 4, 4], low: 8 }, // 주먹이 머리 위로 솟는 칸(2 · 3)은 건너뛰고 배 높이에서 멈춤
   pin: { row: 'parry1' }, parry: { row: 'parry2' }, block: { row: 'block' }, clinch: { row: 'block' }, shoot: { row: 'dash' },
   sway: { row: 'sway' }, dodge: { row: 'sway', cells: [3] }, duck: { row: 'duck' },
   slip: { row: 'block', low: 6, lean: 0.4 }, weave: { row: 'duck', cells: [3, 0, 1, 2, 3], dx: [-6, 6] }, 
@@ -62,6 +64,10 @@ const H_MOVE = {
   walk: { row: 'walk' }, jump: { row: 'dash' }, back: { row: 'backdash' }, side: { row: 'backwalk' }, pivot: { row: 'walk', cells: [2, 3, 6, 7] },
   hit: { row: 'hitHead' }, hitSide: { row: 'hitHead' }, hitUp: { row: 'hitUp' }, hitBody: { row: 'hit' },
 };
+// 닿는 순간(p 0.45)에는 팔이 다 뻗어 있게: 당기는 칸은 앞 30% 안에 끝낸다 (늦으면 맞는 효과가 먼저 터지고, 멈칫하는 동안 당긴 모습으로 굳음)
+const PUNCH = /^(cross|hook|upper|overhand)/, strikeP = (p) => (p < 0.3 ? p / 0.3 * 0.4 : 0.4 + (p - 0.3) / 0.7 * 0.6);
+// 치는 손마다 다른 몸놀림: 왼손은 상체를 세우고, 오른손은 체중을 실어 앞으로 기울인다 (스트레이트는 팔이 길어 조금만)
+const BODY = [{ lean: 0.05, step: 9 }, { lean: 0.22, step: 9 }], REAR = { lean: 0.12, step: 3 };
 const H_WAIST = 40, H_LEG = 14; // 낮추기: 허리 아래 H_LEG 줄을 low 만큼 눌러 줄인다 (잘라 내면 뒷다리가 끊겨 보임)
 export function hitmanFrame(f, pose, t) {
   const p = Math.min(1, Math.max(0, pose.p ?? 0)), k = pose.kind;
@@ -73,7 +79,7 @@ export function hitmanFrame(f, pose, t) {
   // L 스텝: 뒤로 빠졌다가 옆으로 걸어 나감
   if (k === 'lstep') return p < 0.5 ? ['backdash', Math.floor(p * 5.99)] : ['walk', Math.floor((p - 0.5) * 7.99)];
   const m = H_MOVE[k];
-  if (m) { const cells = m.cells || [...Array(HROW[m.row][1]).keys()]; return [m.row, cells[Math.min(cells.length - 1, Math.floor(p * cells.length))], m]; }
+  if (m) { const q = PUNCH.test(m.row) ? strikeP(p) : p, cells = m.cells || [...Array(HROW[m.row][1]).keys()]; return [m.left && !pose.hand ? m.left : m.row, cells[Math.min(cells.length - 1, Math.floor(q * cells.length))], m]; }
   if (STRIKES.includes(k) || k === 'gnp') return [pose.hand ? 'jab2' : 'jab1', Math.floor(p * 3.99)]; // 잽 (예전 기록의 킥 · 니도)
   if (k === 'win') return ['win', Math.min(3, Math.floor(t * 6) % 8)];
   return ['idle', Math.floor(t * 8) % 6];
@@ -97,7 +103,8 @@ function drawHitman(w, f, pose, t) {
   w.scale(f.d, 1);
   if (f.ko && f.lying >= 0.15) { const k = Math.min(1, (f.lying - 0.15) / 0.85); w.translate(0, -HIT.koLift * k); w.rotate(-k * Math.PI / 2); } // 발을 축으로 뒤로 넘어가 대자로 (머리 위치는 headPos 가 같은 식으로)
   w.imageSmoothingEnabled = false; // 기울이거나 낮출 때 도트가 번지지 않게
-  const dx = m.dx ? Math.round(lerp(...m.dx, p)) : 0, lean = (m.lean || 0) * Math.min(1, bump(p) * 1.5); // 빨리 기울여 잠깐 머문다
+  const by = m.row === 'crossR' ? REAR : m.left ? BODY[pose.hand ? 1 : 0] : { lean: 0, step: 0 };
+  const dx = Math.round((m.dx ? lerp(...m.dx, p) : 0) + ((m.step || 0) + by.step) * Math.min(1, bump(p) * 1.5)), lean = ((m.lean || 0) + by.lean) * Math.min(1, bump(p) * 1.5); // 빨리 기울여 잠깐 머문다
   w.transform(1, 0, -lean, 1, dx, 0);
   const low = Math.round((m.low || 0) * Math.min(1, bump(p) * 2)); // 빨리 낮췄다가 끝에서 일어남
   if (f.flash > 0) w.filter = 'brightness(2)';
@@ -246,7 +253,7 @@ export class Arena {
       const ex = ++this.ex;
       att.attEx = ex;
       const live = (f) => ex === this.ex || f.attEx !== this.ex;
-      att.hand ^= 1;
+      att.hand = handOf(a, att.hand ^ 1);
       const mv = a.combo?.length > 1 || a.showcase ? comboMove(a.combo) : boxingMove(a);
       // 피하는 동작 연출: 라벨 + 몸 이동 (스텝은 앞뒤로 움직이고 점프는 뜀)
       const evade = (f, k) => { const m = DODGE_MOVE[k]; if (m?.kx) f.kx = f.d * m.kx; if (m?.vy) f.vy = m.vy; this.text(DODGE_LABEL[k], f, '#cfcfcf', 0.8, -12); };
@@ -268,6 +275,7 @@ export class Arena {
         lead += dur * 0.85; dur = d2;
         this.later(lead * 1000, () => {
           if (!live(att)) return;
+          if (!DODGE_LABEL[k2]) att.hand ^= 1; // 이어 칠 때는 손을 번갈아
           att.anim = { kind: k2, t0: this.gt, dur: d2, hand: att.hand, fin: !!a.finisher };
           if (DODGE_LABEL[k2]) return evade(att, k2); // 콤보 속 방어·스텝 동작
           this.whoosh(att, mv.trail); this.sfx('whoosh', 0);
@@ -596,7 +604,8 @@ export class Arena {
       w.fillRect(Math.round(sx - sw / 2 + 2), FLOOR + 1, Math.round(sw - 4), 1);
     }
     // 누운 선수 먼저
-    const fs = [...this.fighters].sort((p, q) => q.lying - p.lying);
+    const hitting = (f) => (f.anim?.hand === undefined ? -1 : f.anim.t0); // 치는 선수를 위에 그려 뻗은 팔이 상대 팔에 안 가리게
+    const fs = [...this.fighters].sort((p, q) => q.lying - p.lying || hitting(p) - hitting(q));
     for (const f of fs) this.drawFighter(w, f);
   }
 
@@ -688,12 +697,13 @@ export class Arena {
     let pose = { kind: 'idle', k: 0, hand: f.hand, face: f.blink < 0 ? 'blink' : 'normal' };
     const an = f.anim;
     if (an) {
-      const p = (t - an.t0) / an.dur;
-      if (p > 1) f.anim = null;
+      let p = (t - an.t0) / an.dur;
+      if (p < 0 && an.lead) { pose.kind = an.lead[0]; pose.hand = an.hand ^ 1; pose.p = 1 + (t - an.t0) / an.lead[1]; pose.k = bump(pose.p); } // 본 펀치 앞의 짧은 동작 (원투의 잽 …)
+      else if (p > 1) f.anim = null;
       else {
         pose.kind = an.kind; pose.hand = an.hand; pose.p = p; pose.fin = an.fin; pose.dur = an.dur;
         pose.k = keyK(an.kind, p) ?? (an.kind === 'shoot' ? Math.min(1, easeOut(p * 1.6)) * (p > 0.8 ? (1 - p) * 5 : 1) : bump(p));
-        if (['punch', 'kick', 'knee', 'elbow', 'gnp', 'jab', 'cross', 'hook', 'upper', 'body', 'shorthook', 'overhand', 'shortupper', 'bodyhook', 'bodyupper', 'bodyjab'].includes(an.kind)) pose.face = 'effort';
+        if (['punch', 'kick', 'knee', 'elbow', 'gnp', 'jab', 'cross', 'hook', 'upper', 'body', 'shorthook', 'overhand', 'shortupper', 'bodyhook', 'bodyupper', 'bodyjab', 'liver', 'checkhook'].includes(an.kind)) pose.face = 'effort';
       }
     }
     if (!f.anim && this.pos === 'clinch' && f.lying < 0.5) pose.kind = 'clinch';

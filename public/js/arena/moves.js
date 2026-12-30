@@ -12,13 +12,13 @@ export const MOVE_FX = {
   hook: { seq: [['hook', 0.38]], trail: 'arc', hit: 'hitSide', label: 'HOOK!' },
   shorthook: { seq: [['shorthook', 0.28]], trail: 'arc', hit: 'hitSide', label: 'SHORT HOOK' },
   overhand: { seq: [['overhand', 0.44]], trail: 'arc', hit: 'hitSide', label: 'OVERHAND!' },
-  checkhook: { seq: [['pivot', 0.2], ['hook', 0.34]], trail: 'arc', hit: 'hitSide', label: 'CHECK HOOK!' }, // 피벗으로 돌며 리드 훅
+  checkhook: { seq: [['pivot', 0.2], ['checkhook', 0.34]], trail: 'arc', hit: 'hitSide', label: 'CHECK HOOK!' }, // 피벗으로 돌며 리드 훅
   uppercut: { seq: [['upper', 0.42]], trail: 'up', hit: 'hitUp', label: 'UPPERCUT!', dy: 3 },
   shortupper: { seq: [['shortupper', 0.3]], trail: 'up', hit: 'hitUp', label: 'SHORT UPPER', dy: 4 },
   bodystraight: { seq: [['body', 0.34]], trail: 'low', hit: 'hitBody', label: 'BODY!', dy: 12 },
   bodyjab: { seq: [['bodyjab', 0.26]], trail: 'low', hit: 'hitBody', label: 'BODY JAB', dy: 12 },
   bodyhook: { seq: [['bodyhook', 0.38]], trail: 'low', hit: 'hitBody', label: 'BODY HOOK!', dy: 11 },
-  liver: { seq: [['bodyhook', 0.4]], trail: 'low', hit: 'hitBody', label: 'LIVER!', dy: 13 },
+  liver: { seq: [['liver', 0.4]], trail: 'low', hit: 'hitBody', label: 'LIVER!', dy: 13 },
   bodyupper: { seq: [['bodyupper', 0.36]], trail: 'up', hit: 'hitBody', label: 'BODY UPPER!', dy: 10 },
 };
 // 도트식 키프레임: 진행도 p(0..1)를 구간으로 끊어 포즈 세기 k 를 계단식으로 준다 (매끈한 bump 대신 딱딱 끊기는 맛)
@@ -36,6 +36,8 @@ export function guessMove(cat, name) {
   if (cat === 'body') return /리버/.test(n) ? 'liver' : /어퍼/.test(n) ? 'bodyupper' : /훅/.test(n) ? 'bodyhook' : /잽/.test(n) ? 'bodyjab' : 'bodystraight';
   return null;
 }
+// 치는 손 (0 왼손 · 1 오른손): 이름에 손이 적힌 기술은 그 손으로, 나머지는 hand 그대로
+export const handOf = (a, hand) => (/라이트|오른/.test(a.name) ? 1 : /레프트|왼/.test(a.name) ? 0 : hand);
 export const boxingMove = (a) => MOVE_FX[a.move] || MOVE_FX[guessMove(a.cat, a.name)] || null;
 // 피하는 동작 (디펜스 + 스텝): 라벨 · 시간 · 몸이 움직이는 거리(kx, 앞쪽 +) · 뜀(vy)
 export const DODGE_LABEL = { slip: 'SLIP', duck: 'DUCK', weave: 'WEAVE', roll: 'ROLL', block: 'BLOCK', parry: 'PARRY', back: 'BACKSTEP', sway: 'SWAY',

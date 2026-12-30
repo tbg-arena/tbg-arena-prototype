@@ -1,7 +1,7 @@
 // 직접 조작 경기의 화면과 조작: 경기 화면(features/fights/play.js)과 튜토리얼 훈련(js/tutorial.js)이 같이 쓴다
 // 규칙은 bout.mjs. 여기는 손짓 · 버튼 · 키보드를 받아 규칙에 넘기고, 규칙이 적은 기록을 링 위 움직임으로 보여 준다
 import { SFX } from './sfx.js';
-import { boxingMove, DODGE_MOVE } from './moves.js';
+import { boxingMove, DODGE_MOVE, handOf } from './moves.js';
 import { createBout, TPS, ROUNDS, ROUND_TICKS, ROUND_SEC, COUNT_TICKS } from './bout.mjs';
 
 export const clock = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
@@ -29,7 +29,7 @@ export function boutMarkup(l, r, bottom = '') {
       <div class="pf-over" id="pfOver"></div></div>
     <div class="pf-pad" id="pfPad">
       <button class="pf-fin" data-key="f" disabled>필살기</button>
-      <button class="pf-dodge" data-key="d" aria-label="왼쪽으로 피하기">${ARROW(-1)}피하기</button><button class="pf-guard" data-hold>${SHIELD}가드</button><button class="pf-dodge" data-key="d" aria-label="오른쪽으로 피하기">피하기${ARROW(1)}</button>
+      <button class="pf-dodge" data-key="d" data-side="0" aria-label="왼쪽으로 피하기">${ARROW(-1)}피하기</button><button class="pf-guard" data-hold>${SHIELD}가드</button><button class="pf-dodge" data-key="d" data-side="1" aria-label="오른쪽으로 피하기">피하기${ARROW(1)}</button>
     </div>${bottom}</div>`;
 }
 
@@ -48,22 +48,27 @@ export function boutView(root, arena, setup, { canDo, onFinish, onBreak, onTick,
   const pause = () => { paused = true; press('r'); };
   const resume = () => { paused = false; last = performance.now(); };
 
+  // 보이는 모습만 정한다 (맞고 피하는 셈은 규칙이). 훅은 주먹이 도는 방향대로 (오른쪽으로 밀면 왼손, 왼쪽으로 밀면 오른손), 어퍼컷 · 바디는 누른 쪽 손 · 키보드는 번갈아
+  let hand = null, dodgeSide = null; // 0 왼쪽 · 1 오른쪽
+  const BACK = ['sway', 'back', 'roll', 'lstep', 'jump', 'side'], FRONT = ['slip', 'duck', 'weave', 'walk', 'pivot'];
+  // 배운 회피가 누른 쪽으로 가는 동작이면 그대로, 아니면 왼쪽은 젖히기 · 오른쪽은 숙이기
+  const dodgeLook = (move) => (dodgeSide === null || (dodgeSide ? FRONT : BACK).includes(move) ? move : dodgeSide ? 'duck' : 'sway');
+
   // ── 버튼 · 키보드
   const tap = () => { if (s.phase === 'down' && s.down.id === meId) { press('t'); vibrate(8); return true; } return false; };
-  $('#pfPad').querySelectorAll('[data-key]').forEach((b) => (b.onpointerdown = (e) => { e.preventDefault(); if (!tap()) press(b.dataset.key); }));
+  $('#pfPad').querySelectorAll('[data-key]').forEach((b) => (b.onpointerdown = (e) => { e.preventDefault(); if (b.dataset.side) dodgeSide = +b.dataset.side; if (!tap()) press(b.dataset.key); }));
   const hold = $('[data-hold]'), up = () => { if (hold.classList.contains('on')) { hold.classList.remove('on'); press('r'); } };
   hold.onpointerdown = (e) => { e.preventDefault(); if (tap()) return; try { hold.setPointerCapture(e.pointerId); } catch {} hold.classList.add('on'); press('g'); };
   hold.onpointerup = hold.onpointercancel = up;
   root.addEventListener('contextmenu', (e) => e.preventDefault());
   // 링과 그 아래 전체가 손짓 판. 밀기는 손을 떼기 전에 바로 나가고, 손가락마다 따로 본다 (한 손 가드 + 한 손 펀치)
   const zone = $('#pfTouch'), fingers = new Map();
-  let jabHand = null; // 다음 잽을 칠 손 (0 왼손 · 1 오른손)
-  const throwPunch = (cat, x, y) => {
+  const throwPunch = (cat, x, y, dx = 0) => {
     if (!cat) return;
     const right = x > zone.clientWidth / 2;
     touched = [x, y]; vibrate(6);
     if (!canDo.has(cat)) return pop(`${PUNCH_LABEL[cat]} 아직 안 배움`, 'no');
-    if (cat === 'jab') jabHand = right ? 1 : 0;
+    hand = +(cat === 'hook' ? dx < 0 : right);
     press(cat === 'jab' && right ? 's' : KEY_OF[cat]);
   };
   let touched = [zone.clientWidth / 2, zone.clientHeight * 0.7];
@@ -87,7 +92,7 @@ export function boutView(root, arena, setup, { canDo, onFinish, onBreak, onTick,
     const p = fingers.get(e.pointerId); if (!p || p.done) return;
     const [x, y] = at(e), dx = x - p.x, dy = y - p.y;
     if (Math.hypot(dx, dy) < SWIPE) return false;
-    p.done = true; clearTimeout(p.t); p.ring.remove(); throwPunch(gesture(dx, dy), p.x, p.y);
+    p.done = true; clearTimeout(p.t); p.ring.remove(); throwPunch(gesture(dx, dy), p.x, p.y, dx);
     return true;
   };
   zone.onpointerup = zone.onpointercancel = (e) => {
@@ -109,16 +114,17 @@ export function boutView(root, arena, setup, { canDo, onFinish, onBreak, onTick,
     const f = s.F[fid], b = body[fid], x = f.act;
     if (x && x !== acts[fid]) {
       acts[fid] = x; x.shown = false;
-      if (x.kind === 'dodge') { b.anim = { kind: x.move, t0: arena.gt, dur: 0.5 }; const m = DODGE_MOVE[x.move]; if (m?.kx) b.kx = b.d * m.kx; if (m?.vy) b.vy = m.vy; }
+      if (x.kind === 'dodge') { const move = fid === meId ? dodgeLook(x.move) : x.move, m = DODGE_MOVE[move]; b.anim = { kind: move, t0: arena.gt, dur: 0.5 }; if (fid === meId) dodgeSide = null; if (m?.kx) b.kx = b.d * m.kx; if (m?.vy) b.vy = m.vy; }
       else if (fid === meId) { if (x.kind === 'punch') { // 내 펀치는 누르자마자 움직이기 시작해서, 닿는 순간(45%)만 규칙에 맞춘다
-        const [kind, d] = kindOf(x.skill).seq.at(-1); pop(x.skill.name);
-        b.hand = x.cat === 'jab' && jabHand !== null ? jabHand : b.hand ^ 1; b.anim = { kind, t0: arena.gt, dur: Math.max(d, x.wind / TPS / 0.45), hand: b.hand };
+        const { seq } = kindOf(x.skill), sec = x.wind / TPS, lead = seq.length > 1 ? sec * 0.4 : 0; // 두 동작짜리(원투 …)는 앞 동작을 닿기 전 40% 안에
+        b.hand = handOf(x.skill, x.cat === 'jab' || hand === null ? b.hand ^ 1 : hand); hand = null; pop(x.skill.name);
+        b.anim = { kind: seq.at(-1)[0], t0: arena.gt + lead, dur: Math.max(lead ? 0 : seq[0][1], (sec - lead) / 0.45), hand: b.hand, lead: lead && [seq[0][0], lead] };
       } }
       else arena.text('!', b, '#ffcf6b', x.kind === 'fin' ? 2.2 : 1.5, -13); // 예비 동작 신호
     }
     if (x && x.kind !== 'dodge' && !x.shown) { // 닿는 순간(동작의 45%)이 규칙의 wind 와 맞게 시작
-      const mv = x.kind === 'fin' ? null : kindOf(x.skill), kind = mv ? mv.seq[mv.seq.length - 1][0] : 'jab', dur = mv ? Math.max(0.26, mv.seq[mv.seq.length - 1][1]) : 0.3;
-      if (x.wind - x.t <= dur * 0.45 * TPS + 1 && x.kind !== 'fin') { x.shown = true; if (fid !== meId) { b.hand ^= 1; b.anim = { kind, t0: arena.gt, dur, hand: b.hand }; } arena.whoosh(b, mv.trail); arena.sfx('whoosh', 0); }
+      const mv = x.kind === 'fin' ? null : kindOf(x.skill), [kind, d] = mv ? mv.seq.at(-1) : ['jab', 0.3], dur = Math.max(0.26, d), pre = mv?.seq.length > 1 ? 0.12 : 0;
+      if (x.wind - x.t <= (dur * 0.45 + pre) * TPS + 1 && x.kind !== 'fin') { x.shown = true; if (fid !== meId) { const lead = Math.min(pre, Math.max(0, (x.wind - x.t) / TPS - dur * 0.45)); b.hand = handOf(x.skill, b.hand ^ 1); b.anim = { kind, t0: arena.gt + lead, dur, hand: b.hand, lead: lead && [mv.seq[0][0], lead] }; } arena.whoosh(b, mv.trail); arena.sfx('whoosh', 0); }
     }
     if (!x) acts[fid] = null;
     if (f.guardUp && !x && f.stun <= 0 && s.phase === 'fight') b.anim = { kind: 'block', t0: arena.gt - 0.12, dur: 0.35 };

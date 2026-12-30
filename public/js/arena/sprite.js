@@ -157,7 +157,7 @@ export function drawSprite(g, look, st, pose) {
     // ── 복싱: 공격
     case 'jab': ux = k * 2; fG = [8 + k * 15, -24]; bG = [6, -25]; break;
     case 'cross': ux = k * 4; bG = [8 + k * 17, -24]; fG = [6, -26]; bL = [-6 + k * 2, 0]; break;
-    case 'hook': case 'shorthook': { // 숏 훅: 팔을 짧게 접어 작은 궤적
+    case 'hook': case 'checkhook': case 'shorthook': { // 숏 훅: 팔을 짧게 접어 작은 궤적
       const p = pose.p ?? k, A = pose.kind === 'shorthook' ? 0.6 : 1;
       if (p < 0.3) { const w = p / 0.3 * A; ux = -w; fG = [8 - w * 5, -24, 3 - w * 2, -22]; }
       else { const s = Math.sin(Math.min(1, (p - 0.3) / 0.35) * Math.PI / 2) * (p > 0.7 ? 1 - (p - 0.7) / 0.3 : 1) * A; ux = s * 3; fG = [3 + s * 10, -24 - s * 3, 3 + s * 4, -22 - s * 5]; }
@@ -175,7 +175,7 @@ export function drawSprite(g, look, st, pose) {
       else { const s = Math.min(1, (p - 0.35) / 0.3), lift = s * (p > 0.75 ? 1 - (p - 0.75) / 0.25 : 1) * A; uy += Math.round(3 * A - lift * 5); ux = lift * 3; fG = [7 + lift * 5, -14 - lift * 16, 7 + lift * 3, -13 - lift * 5]; }
       bG = [6, -26]; break;
     }
-    case 'bodyhook': { // 무릎을 굽혀 옆구리로 휘두른다
+    case 'bodyhook': case 'liver': { // 무릎을 굽혀 옆구리로 휘두른다
       const p = pose.p ?? k, s = Math.sin(Math.PI * clamp01(p));
       uy += Math.round(s * 5); ux = s * 2; hdx = Math.round(s);
       fG = [3 + s * 11, -17 - s, 3 + s * 4, -17 - s * 3]; bG = [6, -25]; bL = [-6 - s * 2, 0]; fL = [4 + s * 2, 0]; break;
