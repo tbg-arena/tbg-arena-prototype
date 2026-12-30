@@ -14,7 +14,7 @@
 .lchip.moved { background: var(--well); color: var(--ink); border: 2px solid var(--ink); }
 .lchip.off { background: transparent; color: var(--dim); border: 1px dashed var(--line2); text-decoration: line-through; }
 .lchip.done { background: transparent; color: var(--muted); border: 1px solid var(--line2); }
-.lcta { position: sticky; bottom: calc(72px + var(--safe-b)); margin-top: 18px; padding: 10px 0 6px; background: rgba(26,29,31,.96); }
+.lcta { position: sticky; bottom: calc(72px + var(--safe-b)); margin-top: 18px; padding: 10px 0 6px; background: rgba(233,220,195,.96); }
 .lcta .small { margin-top: 6px; }
 .lstep .btn { width: 52px; height: 52px; font-size: 20px; padding: 0; }
 .lpick { height: 52px; border: 1px solid var(--ink); display: flex; align-items: center; justify-content: center; gap: 8px; }

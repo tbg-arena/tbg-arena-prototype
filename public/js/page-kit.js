@@ -29,4 +29,4 @@ export const run = (a, auto) => { if (a.running) return; a.running = true; a.las
 export const whenSeen = (el, seen, gone) => new IntersectionObserver((es) => (es.at(-1).isIntersecting ? seen() : gone?.()), { rootMargin: '120px' }).observe(el);
 
 // 문장마다 .s 로 감싸 넣음 (휴대폰에서 문장이 새 줄에서 시작하게, css .s)
-export const say = (el, text) => el.replaceChildren(...text.split(/(?<=\.) /).flatMap((s) => { const e = document.createElement('span'); e.className = 's'; e.textContent = s; return [e, ' ']; }));
+export const say = (el, text) => el.replaceChildren(...text.split(/(?<=[.?!]) /).flatMap((s) => { const e = document.createElement('span'); e.className = 's'; e.textContent = s; return [e, ' ']; }));

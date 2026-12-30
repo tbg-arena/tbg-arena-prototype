@@ -1,20 +1,20 @@
 // 마이룸 (싸이월드 미니룸 느낌): #/room = 내 방, #/room/<회원 id> = 다른 회원 방 구경 (읽기 전용)
 //   방 그림: 진열장(대회 트로피 — 코치가 등록한 실제 대회만) · 걸린 샌드백 · 내 캐릭터(누르면 섀도우) — scene.js
-//   아래 탭: [옷장] 가진 옷 입어 보기 · 착용 (features/shop/member.js 패널) · [트로피] 진열 고르기 · [꾸미기] 가진 배경 · 장식장 · 샌드백 · 가구 바꾸기
-//   사는 건 「상점」 버튼 → 상점 화면(#/shop, features/shop/member.js)에서만
+//   아래 탭: [꾸미기] 배경 · 장식장 · 샌드백 · 가구 · 네온 바꾸기와 사기 · [옷장] 가진 옷 입어 보기 · 착용 (features/shop/member.js 패널) · [트로피] 진열 고르기
+//   안 산 꾸미기 상품은 누르면 방에 놓아 볼 수 있고, 옮기고 돌려 본 그 자리 그대로 산다 (ctx.edit.buy). 옷 사기는 상점 화면(#/shop)
 import { state } from '../../core/state.js';
-import { $app, esc, toast, vibrate, openModal, closeModal } from '../../core/ui.js';
+import { $app, ask, esc, toast, vibrate, openModal, closeModal } from '../../core/ui.js';
 import { api, act } from '../../core/api.js';
 import { addPage, go } from '../../core/router.js';
 import { tierMark } from '../fighter/components.js';
 import { SFX } from '../../arena/sfx.js';
-import { mountRoom, trophyCanvas, decorCanvas, decorArtsOf, thumbURL, nearestSpot, spotBox, RW, RH } from './scene.js';
-import { roomHits, placeHits, bindHits, placedItems } from './furniture.js';
+import { mountRoom, trophyCanvas, decorCanvas, decorArtsOf, thumbURL, nearestSpot, isFree, spotBox, RW, RH } from './scene.js';
+import { roomHits, placeHits, bindHits, placedItems, NEON_SLOTS as MAX_NEON } from './furniture.js';
 import { resetWear, wearer, tryStrip, wardrobePanel, bindWardrobe, bindTryStrip } from '../shop/member.js';
 
-const TABS = [['wardrobe', '옷장'], ['trophy', '트로피'], ['decor', '꾸미기']];
-let tab = 'wardrobe';
-let decorKind = 'theme'; // 꾸미기에서 보고 있는 종류 (theme · cabinet · bag)
+const TABS = [['decor', '꾸미기'], ['wardrobe', '옷장'], ['trophy', '트로피']];
+let tab = 'decor';
+let decorKind = 'furniture'; // 꾸미기에서 보고 있는 종류
 let decorTry = {};       // 꾸미기에서 미리 바꿔 보는 것 { 종류: 상품 id } (화면에서만)
 let spotsTry = {};       // 배치 모드 동안의 자리 { 가구 id | 'bag' | 'cabinet': { x, floor, dir } } (모드를 켤 때 지금 자리로 채움)
 
@@ -39,14 +39,14 @@ async function renderRoom(id) {
   $app.innerHTML = `
     <div class="topbar"><span style="width:60px"></span>
       <div class="muted small ellipsis">${ctx.mine ? '마이룸' : `${esc(room.member.name)}님의 방`}</div>
-      ${ctx.mine ? `<span class="coin room-coin" aria-label="코인">COIN <b id="roomCoin">${room.coins}</b></span>` : '<span style="width:60px"></span>'}</div>
+      ${ctx.mine ? `<span class="coin room-coin" aria-label="코인"><i class="coin-ic"></i><b id="roomCoin">${room.coins}</b></span>` : '<span style="width:60px"></span>'}</div>
     <div class="page no-tabs room-page">
       ${stage()}
       <div id="editBar"></div>
       <div class="room-owner"><div class="grow" style="min-width:0"><b>${esc(room.member.name)}</b>${tierMark(room.member)}
           <span class="muted small">트로피 ${room.trophies.length}개</span>
           <div class="muted small">샌드백 · 캐릭터 · 가구를 눌러 보세요</div></div>
-        ${ctx.mine ? '<button class="btn room-arrange" id="arrange">배치</button><button class="btn primary room-shop" data-go="#/shop">상점 <span class="px">SHOP</span></button>' : ''}</div>
+        ${ctx.mine ? '<button class="btn room-arrange" id="arrange">배치</button><button class="btn room-shop" data-go="#/shop">옷 상점</button>' : ''}</div>
       ${ctx.mine ? `<div id="tryStrip"></div>
         <div class="seg room-tabs" role="tablist">${TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
       <div id="roomPanel"></div>
@@ -58,7 +58,7 @@ async function renderRoom(id) {
   ctx.scene = mountRoom(document.getElementById('roomCv'), sceneState(ctx));
   bindStage(ctx);
   if (ctx.mine) document.getElementById('arrange').onclick = () => startEdit(ctx);
-  if (ctx.mine) document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; paint(ctx); }));
+  if (ctx.mine) document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; endTry(ctx); }));
   paint(ctx);
   if (fresh) window.scrollTo(0, 0);
 }
@@ -106,8 +106,12 @@ function bindStage(ctx) {
     drop: () => {
       const { key, pos, bad } = ctx.edit.drag || {};
       ctx.edit.drag = null;
-      if (bad) toast('다른 것과 겹쳐서 놓을 수 없어요.', true); // 원래 자리로 돌아감
-      else if (key) { spotsTry[key] = pos; saveSpots(ctx); }
+      if (!key) return redraw();
+      // 겹친 자리에서 손을 떼면 가장 가까운 빈자리로 (빈자리가 없으면 원래 자리)
+      const all = placedItems(decorArts(ctx)), it = all.find((x) => x.key === key);
+      const to = bad ? nearestSpot(it.style, pos, all.filter((x) => x.key !== key)) : pos;
+      if (bad) toast(to ? '겹쳐서 가까운 빈자리에 놓았어요.' : '놓을 자리가 없어요.', !to);
+      if (to) { spotsTry[key] = to; saveSpots(ctx); }
       redraw();
     },
   });
@@ -125,16 +129,28 @@ function tapSlot(ctx, i) {
 //   켤 때 지금 보이는 자리를 모두 고정(spotsTry) — 하나를 옮겨도 아직 안 옮긴 가구가 따라 움직이지 않게
 const freeze = (ctx) => { spotsTry = Object.fromEntries(placedItems(decorArts(ctx)).map((x) => [x.key, x.pos])); };
 function startEdit(ctx, key = null) {
+  if (ctx.edit?.buy) ctx.edit = null; // 놓아 보던 것은 그만두고
   if (ctx.edit) return;
-  decorTry = {}; // 안 산 것 · 적용 안 한 것은 빼고 배치
+  decorTry = {}; spotsTry = {}; // 안 산 것 · 적용 안 한 것은 빼고 배치
   ctx.edit = { sel: key, drag: null };
   freeze(ctx); paint(ctx);
 }
+// 안 산 가구 · 네온 놓아 보기: 가장 가까운 빈자리에 놓고 바로 옮겨 볼 수 있게 (저장은 살 때 한 번에)
+function startTry(ctx, it) {
+  if (it.kind === 'neon' && ctx.room.decor.neon.length >= MAX_NEON) return toast(`네온은 ${MAX_NEON}개까지 걸 수 있어요. 하나를 떼고 걸어 보세요.`, true);
+  spotsTry = {}; decorTry = { [it.kind]: it.id };
+  const all = placedItems(decorArts(ctx)), me = all.find((x) => x.key === it.id);
+  if (!me || !isFree(me.style, me.pos, all.filter((x) => x.key !== it.id))) { decorTry = {}; paint(ctx); return toast('놓을 자리가 없어요. 하나를 치워 주세요.', true); }
+  ctx.edit = { sel: it.id, drag: null, buy: it };
+  freeze(ctx); paint(ctx);
+}
+function endTry(ctx) { ctx.edit = null; decorTry = {}; spotsTry = {}; paint(ctx); }
 function endEdit(ctx) { ctx.edit = null; paint(ctx); }
 // 저장은 순서대로 (빠르게 여러 번 옮겨도 마지막 자리가 남게). 실패하면 저장된 자리로 되돌림
 let saving = Promise.resolve();
 function saveSpots(ctx) {
   const spots = { ...spotsTry };
+  if (ctx.edit?.buy) delete spots[ctx.edit.buy.id]; // 아직 안 산 것은 살 때 같이 저장
   saving = saving.then(async () => {
     try { ctx.room = await api('PUT', '/api/room/spots', { spots }); }
     catch (e) { toast(e.message, true); spotsTry = {}; if (ctx.edit) freeze(ctx); if (ctx.scene && document.getElementById('roomPanel')) paint(ctx); }
@@ -158,8 +174,17 @@ const toggleFurniture = (ctx, id, on) => act(async () => {
 });
 function paintEdit(ctx) {
   const bar = document.getElementById('editBar'), it = selected(ctx);
-  document.querySelector('.room-page').classList.toggle('arranging', !!ctx.edit);
+  document.querySelector('.room-page').classList.toggle('arranging', !!ctx.edit && !ctx.edit.buy);
   if (!ctx.edit) { bar.innerHTML = ''; return; }
+  const buy = ctx.edit.buy;
+  if (buy) {
+    bar.innerHTML = `<div class="edit-bar try-bar"><div class="row"><b class="grow ellipsis">${esc(buy.name)}</b><button class="btn sm" data-cancel>취소</button>
+      ${buy.kind === 'furniture' ? '<button class="btn sm" data-rot>회전</button>' : ''}${buyButton(ctx, buy)}</div></div>`;
+    bar.querySelector('[data-cancel]').onclick = () => endTry(ctx);
+    bar.querySelector('[data-rot]')?.addEventListener('click', () => { ctx.edit.sel = buy.id; rotate(ctx); });
+    bar.querySelector('[data-buy-decor]')?.addEventListener('click', () => buyDecor(ctx, buy, placedItems(decorArts(ctx)).find((x) => x.key === buy.id).pos));
+    return;
+  }
   const furniture = it && !['bag', 'cabinet'].includes(it.key), neon = it?.style === 'neon'; // 가구 · 네온은 치우기(떼기), 돌리기는 바닥 가구만
   const away = ctx.room.items.filter((x) => (x.kind === 'furniture' || x.kind === 'neon') && x.owned && !x.using);
   bar.innerHTML = `<div class="edit-bar">
@@ -260,28 +285,44 @@ function bindTrophyPanel(root, ctx) {
   }));
 }
 
-// ── 꾸미기: 가진 배경 · 장식장 · 샌드백 (누르면 방에 미리 바꿔 봄 → 적용). 새 상품은 상점의 마이룸 꾸미기 칸에서
+// ── 꾸미기: 가진 것은 누르면 바로 놓기 · 치우기 (배경 · 장식장 · 샌드백은 바꿔 보고 적용), 안 산 것은 방에 놓아 보고 산다
+const lockText = (it) => it.require.filter((r) => !r.ok).map((r) => `${r.label} ${Math.min(r.have, r.need)}/${r.need}`).join(' · ');
+function buyButton(ctx, it) {
+  if (!it.unlocked) return `<button class="btn sm" disabled>${esc(lockText(it))}</button>`;
+  const short = it.price - ctx.room.coins;
+  return short > 0 ? `<button class="btn sm" disabled>${short}코인 부족</button>` : `<button class="btn sm primary" data-buy-decor><i class="coin-ic"></i>${it.price} 사기</button>`;
+}
+const buyDecor = (ctx, it, pos) => act(async () => {
+  if (!await ask(`${it.name}, ${it.price}코인에 살까요?`, { ok: '사기' })) return;
+  await saving; // 옮긴 다른 가구의 저장이 먼저 끝나야 자리가 어긋나지 않음
+  const next = await api('POST', '/api/room/buy', { itemId: it.id, ...(pos ? { pos } : {}) });
+  ctx.edit = null; decorTry = {}; spotsTry = {};
+  roomChanged(ctx, next); vibrate(40);
+  toast(next.full ? `${it.name} 구매! 벽이 꽉 차서 아직 걸지는 않았어요.` : `${it.name} 구매! 방에 놓았어요.`);
+});
 const kindName = (ctx, kind) => Object.fromEntries(ctx.room.kinds)[kind];
 const tried = (ctx) => Object.entries(decorTry).map(([kind, id]) => ctx.room.items.find((it) => it.id === id && it.kind === kind)).filter((it) => it && !it.using);
 function decorPanel(ctx) {
-  const mine = ctx.room.items.filter((it) => it.kind === decorKind && it.owned);
+  const items = ctx.room.items.filter((it) => it.kind === decorKind).sort((a, b) => b.owned - a.owned), multi = Array.isArray(ctx.room.decor[decorKind]);
   return `<div class="seg shop-cats" style="grid-template-columns:repeat(${ctx.room.kinds.length},1fr)">${ctx.room.kinds.map(([k, l]) => `<button data-kind="${k}" class="${decorKind === k ? 'on' : ''}" aria-pressed="${decorKind === k}">${esc(l)}</button>`).join('')}</div>
-    <div class="ward-grid">${mine.map((it) => {
+    <div class="ward-grid">${items.map((it) => {
       const trying = decorTry[it.kind] === it.id && !it.using;
-      return `<button class="ward-cell decor-cell ${decorKind} ${it.using ? 'on' : ''} ${trying ? 'try' : ''}" data-decor="${it.id}" aria-pressed="${it.using || trying}">
-        ${img(decorCanvas(it.kind, it.art), 1)}<span>${esc(it.name)}</span>${it.using ? '<i class="px">ON</i>' : ''}</button>`;
-    }).join('')}</div>
-    <div class="row" style="margin-top:10px"><span class="muted small grow">${!Array.isArray(ctx.room.decor[decorKind]) ? '눌러서 방에 바꿔 보고, 적용을 눌러 바꿔요.' : '눌러서 방에 놓거나 치워요. 옮기고 돌리는 건 위의 「배치」에서 해요.'} 새 ${esc(kindName(ctx, decorKind))} 상품은 상점에서.</span><button class="btn sm" data-go-shop>상점</button></div>`;
+      return `<button class="ward-cell decor-cell ${decorKind} ${it.using ? 'on' : ''} ${trying ? 'try' : ''} ${it.owned || it.unlocked ? '' : 'locked'}" data-decor="${it.id}" aria-pressed="${it.using || trying}">
+        ${img(decorCanvas(it.kind, it.art), 1)}<span>${esc(it.name)}</span>
+        <em>${it.using ? (multi ? '놓음' : '쓰는 중') : it.owned ? '보유' : it.unlocked ? `<i class="coin-ic"></i>${it.price}` : esc(lockText(it))}</em></button>`;
+    }).join('')}</div>`;
 }
 function decorStrip(ctx) {
-  const t = tried(ctx);
-  if (!t.length) return '';
+  const t = tried(ctx), one = t.find((it) => !it.owned);
+  if (!t.length || ctx.edit?.buy) return '';
+  if (one) return `<div class="try-strip"><b class="grow ellipsis">${esc(one.name)}</b><button class="btn sm" data-decor-off>취소</button>${buyButton(ctx, one)}</div>`;
   return `<div class="try-strip"><div class="grow" style="min-width:0"><div class="small muted">바꿔 보는 중 · ${t.length}개</div>
       <b class="small ellipsis" style="display:block">${t.map((it) => `${esc(kindName(ctx, it.kind))} ${esc(it.name)}`).join(' · ')}</b></div>
     <button class="btn sm" data-decor-off>되돌리기</button><button class="btn sm primary" data-decor-apply>적용</button></div>`;
 }
 function bindDecorStrip(root, ctx) {
   root.querySelector('[data-decor-off]')?.addEventListener('click', () => { decorTry = {}; paint(ctx); });
+  root.querySelector('[data-buy-decor]')?.addEventListener('click', () => buyDecor(ctx, tried(ctx).find((it) => !it.owned)));
   root.querySelector('[data-decor-apply]')?.addEventListener('click', () => act(async () => {
     let next = null;
     for (const it of tried(ctx)) next = await api('POST', '/api/room/use', { itemId: it.id });
@@ -291,14 +332,15 @@ function bindDecorStrip(root, ctx) {
   }));
 }
 function bindDecorPanel(root, ctx) {
-  root.querySelectorAll('[data-kind]').forEach((b) => (b.onclick = () => { decorKind = b.dataset.kind; paint(ctx); }));
+  root.querySelectorAll('[data-kind]').forEach((b) => (b.onclick = () => { decorKind = b.dataset.kind; endTry(ctx); }));
   root.querySelectorAll('[data-decor]').forEach((el) => (el.onclick = () => {
     const it = ctx.room.items.find((x) => x.id === el.dataset.decor);
-    if (Array.isArray(ctx.room.decor[it.kind])) { // 가구: 눌러서 바로 놓기 · 치우기
-      return act(async () => { roomChanged(ctx, await api('POST', '/api/room/use', { itemId: it.id })); toast(it.using ? `${it.name}을(를) 치웠어요.` : `${it.name}을(를) 놓았어요.`); });
+    if (ctx.edit?.buy) { const same = ctx.edit.buy.id === it.id; endTry(ctx); if (same) return; }
+    if (!it.owned && Array.isArray(ctx.room.decor[it.kind])) return startTry(ctx, it);
+    if (Array.isArray(ctx.room.decor[it.kind])) { // 가진 가구: 눌러서 바로 놓기 · 치우기
+      return act(async () => { roomChanged(ctx, await api('POST', '/api/room/use', { itemId: it.id })); toast(it.using ? `${it.name} 치웠어요.` : `${it.name} 놓았어요.`); });
     }
-    if (decorTry[it.kind] === it.id || it.using) delete decorTry[it.kind]; else decorTry[it.kind] = it.id;
+    decorTry = decorTry[it.kind] === it.id || it.using ? {} : { [it.kind]: it.id }; // 하나씩 바꿔 봄
     paint(ctx);
   }));
-  root.querySelector('[data-go-shop]')?.addEventListener('click', () => go('#/shop/room')); // 상점의 마이룸 꾸미기 칸으로
 }

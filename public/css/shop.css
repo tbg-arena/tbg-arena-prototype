@@ -10,7 +10,7 @@
 .shop-hero-top { display: flex; gap: 14px; align-items: center; }
 .shop-hero-act { display: flex; gap: 8px; margin-top: 12px; }
 .shop-coin { margin-top: 10px; font-size: 13px; color: var(--muted); }
-.shop-coin b { font-size: 22px; color: var(--yellow); margin-left: 4px; }
+.shop-coin b { font-size: 22px; color: var(--yellow-text); margin-left: 4px; }
 .shop-hero-act .btn:disabled { opacity: .45; }
 .shop-hero-act .grow { flex: 1; }
 .shop-wearing { font-size: 13px; font-weight: 700; line-height: 1.6; margin-top: 2px; }
@@ -19,7 +19,7 @@
 .shop-hero.trying .shop-wearing > div:not(.chg) { color: var(--muted); } /* 입어 보는 중: 바뀐 부위만 또렷하게 */
 .ward.try { border-color: var(--ink); color: var(--ink); background: var(--surface2); }
 .shop-item { display: flex; gap: 12px; align-items: center; cursor: pointer; }
-.shop-item.on { box-shadow: inset 0 0 0 1px var(--ink), 3px 3px 0 var(--red); }
+.shop-item.on { box-shadow: inset 0 0 0 1px var(--ink); }
 .shop-thumb { width: 66px; height: 66px; flex-shrink: 0; background: var(--ink); border: 1px solid var(--ink); display: grid; place-items: center; overflow: hidden; }
 .shop-thumb img { width: 64px; height: 64px; image-rendering: pixelated; display: block; }
 .shop-item .brand { font-size: 12px; font-weight: 700; letter-spacing: 1px; color: var(--red-text); }
@@ -29,16 +29,24 @@
 .req.ok { border-style: solid; border-color: var(--ink); color: var(--ink); }
 /* 신 등급 전용: 챔피언 벨트 금색 테두리 · 금빛 그림자, 썸네일 뒤는 어두운 링 조명 */
 .shop-item.god { border-color: var(--yellow); box-shadow: 3px 3px 0 rgba(217,174,73,.35); }
-.shop-item.god.on { box-shadow: inset 0 0 0 1px var(--yellow), 3px 3px 0 var(--red); }
-.shop-item.god .brand { color: var(--yellow); }
+.shop-item.god.on { box-shadow: inset 0 0 0 1px var(--yellow); }
+.shop-item.god .brand { color: var(--yellow-text); }
 .shop-item.god .shop-thumb { background: #2a2416; border-color: var(--yellow); }
 .req.god { border: 1px solid var(--yellow); background: var(--yellow); color: var(--on-neon); letter-spacing: .5px; }
 .shop-buy { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .shop-buy .price { font-size: 12px; font-weight: 700; }
 .wardrobe { display: flex; flex-wrap: wrap; gap: 6px; }
 .ward { display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--well); border: 1px solid var(--line2); font-size: 13px; font-weight: 700; color: var(--muted); }
-.ward.on { border-color: var(--ink); color: var(--ink); cursor: default; box-shadow: 2px 2px 0 var(--red); }
+.ward.on { border-color: var(--ink); color: var(--ink); cursor: default; box-shadow: none; }
 .ward .sw { height: 22px; width: auto; flex-shrink: 0; image-rendering: pixelated; }
 .shop-cats { margin-top: 4px; }
 .shop-cats button { padding: 9px 2px; font-size: 13px; }
 .ward .sw.face { background: var(--ink); border: 1px solid var(--ink); height: 24px; }
+
+/* 상품 칸: 그림 · 이름 · 값만 */
+.shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; margin-top: 10px; }
+.shop-cell { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 148px; padding: 12px 6px 10px; background: var(--surface); text-align: center; }
+.shop-cell .shop-thumb { background: none; border: 0; }
+.shop-cell b { flex: 1; font-size: 13px; line-height: 1.35; } .shop-cell em, .decor-cell em { font-style: normal; font: 700 12px/16px var(--pixel); color: var(--yellow-text); display: inline-flex; align-items: center; gap: 5px; }
+.shop-cell.own em, .shop-cell.locked em, .decor-cell.locked em { color: var(--dim); font-weight: 400; } .shop-cell.locked .shop-thumb, .decor-cell.locked img { opacity: .45; }
+.shop-cell.on { background: var(--surface2); box-shadow: inset 0 0 0 2px var(--yellow); }

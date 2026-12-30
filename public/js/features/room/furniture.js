@@ -3,7 +3,7 @@
 //   배치 모드: 누르면 고르고 바로 끌어서 옮김 · 방향키 4점씩. 못 놓는 자리는 bad 로 알려 줌
 // 이름표(key) = 가구 · 네온 상품 id | 'bag'(샌드백 + 캐릭터) | 'cabinet'. 네온은 벽에 걸려 상하좌우로 옮김 (톡 = 깜빡)
 import { LAYOUT, RW, RH, FURNITURE_STYLES, spotBox, fitSpot, isFree, CABINET_ORIGIN, BAG_X, roomOrder } from './scene.js';
-const NEON_SLOTS = 3; // 벽에 걸 수 있는 네온 수 (서버 lib/room/items.js MAX_PLACED.neon)
+export const NEON_SLOTS = 3; // 벽에 걸 수 있는 네온 수 (서버 lib/room/items.js MAX_PLACED.neon)
 
 const HOLD_MS = 400, SLOP = 8;
 const pct = (r) => `left:${(r.x / RW) * 100}%;top:${(r.y / RH) * 100}%;width:${(r.w / RW) * 100}%;height:${(r.h / RH) * 100}%;z-index:${r.z}`;

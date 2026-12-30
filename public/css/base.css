@@ -1,30 +1,34 @@
-/* TBG ARENA — 체육관 포스터
-   차콜 바탕 · 흰 글자 · 빨강 한 가지 포인트 · 모서리 없음 · 번짐 없는 빨간 그림자 · 숫자는 도트 서체
-   색 역할
-     빨강  #b51d38  주요 버튼 그림자 · 선택 · 활성 탭 · 도전장 · KO
-     금색  #d9ae49  코인 · 1위 · 최고 기록 · NEW            (적게)
-     초록  #7fb36a  오른 숫자 (+)                            (아주 적게)
-     파랑  #225c99  경기 화면의 블루 코너에만
-   상자는 줄이고 구분선과 여백으로 나눈다.
+/* TBG ARENA — 낮의 체육관
+   링 캔버스 같은 모래색 바탕 · 아이보리 카드 · 위아래 막대와 경기 화면은 체육관 나무 같은 짙은 갈색 · 모서리 없음 · 제목과 숫자는 도트 서체
+   색 역할 (뜻이 있을 때만)
+     빨강  지금 누를 버튼 · 새 소식 점 · 홍코너
+     노랑  코인 · 1위 · 승리 · 칸 제목 (밝은 면 위 글자는 --yellow-text)
+     갈색  고른 것     파랑  청코너 · 오른 점수 (빨강과 초록을 같이 쓰면 크리스마스 같아서 초록은 안 씀)
+     능력치는 색으로 나누지 않고 아이콘 + 이름으로 (fighter/components.js statIcon)
+   짙은 갈색 면은 아래 '짙은 면' 규칙이 같은 이름의 변수를 바꿔 끼운다 → 그 안에서도 var(--ink) 등을 그대로 쓰면 됨
    공용 스타일 (변수 · 버튼 · 카드 · 리스트 · 탭바 · 폼 · 모달). 기능별 스타일은 css/<기능>.css */
 :root {
-  --bg: #1a1d1f;              /* 철제 그레이 (링 기둥 · 체육관 철문 — 올드스쿨 톤) */
-  --surface: #23272a;
-  --surface2: #2c3134;
-  --well: #121416;          /* 입력창 · 카드 안 칸 */
-  --line: #33393d;
-  --line2: #4a5258;
-  --ink: #faefe6;             /* 따뜻한 미색 (순백 대신 오래된 종이 느낌) */
-  --on-ink: #1a1d1f;        /* 흰 면 위 글자 */
-  --muted: #a3abb0;         /* 바탕 대비 7:1 */
-  --dim: #8c959b;              /* 바탕 대비 5:1 이상 */
-  --red: #b51d38;            /* 히트맨 글러브 벽돌 빨강 */
-  --red-text: #e8657a;      /* 글자로 쓰는 빨강 (대비 5.5:1) */
-  --red-soft: rgba(181,29,56,.2);
-  --yellow: #d9ae49;         /* 챔피언 벨트 금색 */
-  --green: #7fb36a;
-  --blue: #225c99;          /* 경기 화면 블루 코너 전용 */
-  --on-neon: #1a1d1f;
+  --bg: #e9dcc3;
+  --surface: #fffaf0;
+  --surface2: #f2e7d0;
+  --well: #f8f0e0;          /* 입력창 · 카드 안 칸 */
+  --line: #d8c6a5;
+  --line2: #a88f69;
+  --ink: #2b1d17;
+  --on-ink: #fffaf0;        /* 짙은 면 위 글자 */
+  --muted: #574338;
+  --dim: #665042;
+  --red: #cf2a45;
+  --on-red: #fffaf0;        /* 빨간 면 위 글자 */
+  --red-text: #b31c39;      /* 글자로 쓰는 빨강 */
+  --red-soft: rgba(207,42,69,.16);
+  --yellow: #ffcf6b;
+  --yellow-text: #8a5200;   /* 글자 · 아이콘으로 쓰는 노랑 */
+  --green: #1c6480;
+  --teal: #b06c1f;
+  --deep: #4a2f25;          /* 고른 것 · 짙은 면 */
+  --blue: #3f7fd0;
+  --on-neon: #2b1d17;
   --radius: 0;
   --pixel: "Galmuri11", "Galmuri9", monospace;
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -32,8 +36,15 @@
   --topbar-h: 57px;
   --text: var(--ink);
   /* 하위 호환 (JS 인라인 스타일) */
-  --primary: var(--ink); --danger: var(--red); --gold: var(--yellow); --navy: var(--bg); --blue-text: var(--ink);
+  --primary: var(--ink); --danger: var(--red); --gold: var(--yellow-text); --navy: var(--bg); --blue-text: var(--ink);
 }
+/* 짙은 면: 위아래 막대 · 로그인 · 경기 (그 안의 글자 · 칸 색이 같이 뒤집힘) */
+.topbar, .tabbar, .backbar, .login, .dark, .pf, .gym, .band, .podium {
+  --bg: #4a2f25; --surface: #5c3c30; --surface2: #70493a; --well: #2e1c16; --line: #70493a; --line2: #a67c63;
+  --ink: #fffaf0; --on-ink: #2b1d17; --muted: #f0dfcf; --dim: #dcc3ae; --red-text: #ffd0c8; --yellow-text: #ffcf6b; --green: #a8e0f0; --text: var(--ink);
+  color: var(--ink);
+}
+.login, .dark { background: var(--bg); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
 body {
@@ -42,7 +53,7 @@ body {
   overscroll-behavior-y: none;
   word-break: keep-all; overflow-wrap: anywhere; /* 한글이 단어 중간에서 줄바꿈되지 않게 (긴 영문 · 숫자만 필요할 때 끊음) */
 }
-::selection { background: var(--red); color: var(--ink); }
+::selection { background: var(--red); color: var(--on-red); }
 button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; } /* 연달아 눌러도 확대되지 않게 */
 input, select, textarea {
   font: inherit; color: var(--ink); background: var(--well);
@@ -74,30 +85,30 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: non
 .logo img { height: 24px; display: block; }
 .logo .arena-tag { font-family: var(--pixel); font-weight: 700; font-size: 12px; letter-spacing: 2px; color: var(--on-ink); background: var(--ink); padding: 3px 5px 2px; }
 .logo .badge { align-self: center; }
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--topbar-h); padding: 6px 16px; white-space: nowrap; position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--topbar-h); padding: 6px 16px; white-space: nowrap; position: sticky; top: 0; z-index: 5; background: var(--well); border-bottom: 1px solid var(--line); }
 .topbar .top-right { display: flex; align-items: center; gap: 2px; }
 .link { min-height: 44px; background: none; color: var(--muted); padding: 10px 6px; font-size: 14px; font-weight: 600; }
 .link:hover { color: var(--ink); }
 /* 상단 코인 (눌러서 상점) */
 .coin { display: inline-flex; align-items: center; min-height: 44px; gap: 6px; padding: 6px 8px; background: transparent; color: var(--muted); font-family: var(--pixel); font-size: 12px; font-weight: 700; }
-.coin b { color: var(--yellow); font-size: 14px; font-variant-numeric: tabular-nums; }
+.coin b { color: var(--yellow-text); font-size: 14px; font-variant-numeric: tabular-nums; }
 .coin:active { opacity: .7; }
 
-/* ── 버튼: 흰 블록 + 빨간 그림자 (주요) / 선만 (보조) */
+/* ── 버튼: 빨간 면 (주요) / 선만 (보조) */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; border-radius: 0; padding: 12px 16px; font-weight: 800; background: transparent; border: 1px solid var(--line2); color: var(--ink); transition: transform .06s, box-shadow .06s, background .12s, border-color .12s; }
 .btn:hover { border-color: var(--ink); }
-.btn:active { transform: translate(2px, 2px); box-shadow: none !important; }
-.btn.primary { background: var(--ink); border-color: var(--ink); color: var(--on-ink); box-shadow: 3px 3px 0 var(--red); }
-.btn.primary:hover { background: #fff8f1; }
-.btn.navy, .btn.green, .btn.blue { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.btn:active { transform: translateY(1px); opacity: .85; }
+.btn.primary { background: var(--red); border-color: var(--red); color: #fff; }
+.btn.primary:hover { background: #e03a58; }
+.btn.navy, .btn.green, .btn.blue { color: var(--ink); }
 .btn.red { border-color: var(--red); color: var(--red-text); }
 .btn.outline { border-color: var(--ink); color: var(--ink); }
 .btn.outline:hover { background: var(--ink); color: var(--on-ink); }
 .btn.ghost { border-color: transparent; color: var(--muted); }
 .btn.block { width: 100%; padding: 16px; font-size: 16px; min-height: 52px; }
+.btn:not(.primary):not(.ghost):not(.danger) { background: var(--surface2); border-color: var(--line2); }
 .btn.sm { padding: 6px 12px; font-size: 14px; min-width: 44px; min-height: 44px; }
-.btn.sm.primary { box-shadow: 2px 2px 0 var(--red); }
-.btn.danger { background: var(--red); border-color: var(--red); color: var(--ink); }
+.btn.danger { background: var(--red); border-color: var(--red); color: var(--on-red); }
 /* 요청이 오래 걸리는 버튼 (core/api.js showBusy) */
 button.busy { opacity: .65; pointer-events: none; }
 button.btn.busy::after { content: "···"; font-family: var(--pixel); font-size: 12px; animation: blink .8s steps(1) infinite; }
@@ -107,8 +118,9 @@ button.btn.busy::after { content: "···"; font-family: var(--pixel); font-size
 .card { background: var(--surface); border: 0; border-radius: 0; padding: 16px; position: relative; }
 .card + .card { margin-top: 12px; }
 .card .card { background: var(--well); }
-.section-title { font-size: 16px; font-weight: 800; color: var(--ink); margin: 32px 0 14px; letter-spacing: -0.4px; display: flex; align-items: baseline; gap: 8px; }
-.section-title::after { content: ""; flex: 1; height: 1px; background: var(--line); align-self: center; min-width: 16px; } /* 포스터처럼 제목 뒤로 가는 선 */
+.section-title { font-family: var(--pixel); font-size: 12px; font-weight: 700; color: var(--yellow-text); margin: 28px 0 10px; letter-spacing: 0; display: flex; align-items: baseline; gap: 8px; }
+.section-title::after { content: ""; flex: 1; height: 1px; background: var(--line); align-self: center; min-width: 16px; visibility: hidden; } /* 제목 뒤 여백 (오른쪽 글자를 끝으로 밀기) */
+.section-title .muted, .section-title .link { font-family: Pretendard, sans-serif; }
 .section-title .muted { font-weight: 500; font-size: 13px; letter-spacing: -0.2px; white-space: nowrap; }
 .section-title .link { padding: 0; margin: -12px 0; font-size: 13px; }
 .empty { color: var(--muted); text-align: center; padding: 26px 8px; font-size: 14px; background: transparent; border: 1px dashed var(--line2); }
@@ -120,7 +132,7 @@ details.group > summary::-webkit-details-marker, details.member > summary::-webk
 /* ── 태그: 각진 작은 표, 테두리 없이 면으로 */
 .badge { display: inline-block; font-size: 13px; font-weight: 800; padding: 3px 6px; border-radius: 0; background: var(--surface2); border: 0; color: var(--ink); vertical-align: middle; letter-spacing: 0; line-height: 1.3; white-space: nowrap; }
 .badge.solid, .badge.blue, .badge.green { background: var(--ink); color: var(--on-ink); }
-.badge.red { background: var(--red); color: var(--ink); }
+.badge.red { background: var(--red); color: var(--on-red); }
 .badge.gold { background: var(--yellow); color: var(--on-neon); }
 .badge.line { background: transparent; box-shadow: inset 0 0 0 1px var(--line2); color: var(--muted); }
 
@@ -138,22 +150,22 @@ details.group > summary::-webkit-details-marker, details.member > summary::-webk
 .list-item[data-go]:hover { background: var(--surface2); }
 .list-item + .list-item { margin-top: 2px; }
 .list-item > .grow { flex: 1; min-width: 0; }
-.list-item.me { box-shadow: inset 0 0 0 1px var(--ink), 3px 3px 0 var(--red); position: relative; z-index: 1; }
+.list-item.me { background: var(--surface2); }
 
 /* ── 탭바 */
-.tabbar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding-bottom: var(--safe-b); z-index: 10; }
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--well); border-top: 1px solid var(--line); padding-bottom: var(--safe-b); z-index: 10; }
 /* 탭바 없는 하위 화면: 아래에 붙는 돌아가기 바 (sticky라 #app 너비를 따라감) */
-.backbar { position: sticky; bottom: 0; z-index: 5; padding: 0 16px var(--safe-b); background: var(--bg); border-top: 1px solid var(--line); }
+.backbar { position: sticky; bottom: 0; z-index: 5; padding: 0 16px var(--safe-b); background: var(--well); border-top: 1px solid var(--line); }
 .backbar .btn { display: flex; min-height: 44px; padding: 10px 16px; margin: 8px 0; } /* 8 + 44 + 8 = --tabbar-h(60): 홈 탭바와 같은 높이 */
 .tabbar .inner { max-width: 520px; margin: 0 auto; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
 .tabbar button { background: none; min-height: var(--tabbar-h); padding: 10px 0 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--dim); font-size: 12px; font-weight: 700; position: relative; }
-.tabbar svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
-.tabbar button.on { color: var(--ink); }
-.tabbar button.on::before { content: ""; position: absolute; top: -1px; left: 22%; right: 22%; height: 3px; background: var(--red); }
-.dot { position: absolute; top: 6px; left: 50%; margin-left: 6px; min-width: 16px; height: 15px; padding: 0 4px; background: var(--red); color: var(--ink); font-family: var(--pixel); font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+.tabbar svg.pix { width: 26px; height: 22px; stroke: none; fill: currentColor; }
+.tabbar svg:not(.pix) { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
+.tabbar button.on { color: var(--yellow-text); background: var(--bg); }
+.dot { position: absolute; top: 6px; left: 50%; margin-left: 6px; min-width: 16px; height: 15px; padding: 0 4px; background: var(--red); color: var(--on-red); font-family: var(--pixel); font-size: 12px; font-weight: 700; display: grid; place-items: center; }
 
 /* ── 배너: 흰 띠 (중계 보기) / 왼쪽 빨간 선 (도전장) */
-.banner { display: flex; align-items: center; gap: 10px; background: var(--ink); color: var(--on-ink); border-radius: 0; padding: 15px 16px; font-weight: 900; margin: 0 3px 12px 0; cursor: pointer; box-shadow: 3px 3px 0 var(--red); }
+.banner { display: flex; align-items: center; gap: 10px; background: var(--ink); color: var(--on-ink); border-radius: 0; padding: 15px 16px; font-weight: 900; margin: 0 3px 12px 0; cursor: pointer; }
 .banner > .grow { flex: 1; }
 .banner.blue { background: var(--surface); color: var(--ink); box-shadow: inset 4px 0 0 var(--red); padding-left: 20px; }
 .banner.blue b { color: var(--ink); }
@@ -163,7 +175,7 @@ details.group > summary::-webkit-details-marker, details.member > summary::-webk
 /* ── 폼 */
 .seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .seg button { min-height: 44px; padding: 10px 4px; border-radius: 0; background: var(--well); border: 0; font-weight: 700; font-size: 14px; color: var(--muted); }
-.seg button.on { background: var(--ink); color: var(--on-ink); }
+.seg button.on { background: var(--deep); color: var(--on-red); }
 .seg.two { grid-template-columns: repeat(2, 1fr); }
 .seg.four { grid-template-columns: repeat(4, 1fr); }
 .seg.four button { font-size: 13px; padding: 8px 2px; }
@@ -176,20 +188,20 @@ input[type=checkbox], input[type=radio] { accent-color: var(--red); }
 /* 켜기 · 끄기 스위치: <input type="checkbox" class="switch" role="switch"> — 각진 점 그림 모양, 켜짐 = 빨강. 줄 전체를 <label> 로 감싸 누르는 영역을 넓힌다 */
 input.switch { appearance: none; -webkit-appearance: none; flex-shrink: 0; position: relative; width: 40px; height: 22px; padding: 0; margin: 0; border: 0; background: var(--line2); cursor: pointer; transition: background .15s; }
 input.switch::before { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; background: var(--ink); transition: transform .15s; }
-input.switch:checked { background: var(--red); }
+input.switch:checked { background: var(--teal); }
 input.switch:checked::before { transform: translateX(18px); }
 input.switch:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 label.switch-row { min-height: 44px; cursor: pointer; }
 
 /* ── 모달 / 토스트 */
-.modal { position: fixed; inset: 0; background: rgba(10,12,13,.74); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+.modal { position: fixed; inset: 0; background: rgba(30,17,12,.72); z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
 .sheet { background: var(--surface); width: 100%; max-width: 520px; border-top: 3px solid var(--red); padding: 18px 18px calc(20px + var(--safe-b)); animation: up .2s ease-out; max-height: 90dvh; overflow: auto; overscroll-behavior: contain; }
 @keyframes up { from { transform: translateY(24px); opacity: 0; } }
 .sheet:focus { outline: none; }
 .sheet h3 { margin: 0 0 16px; font-size: 19px; letter-spacing: -0.6px; }
 /* 확인 창 (core/ui.js ask): 창 위에도 뜬다 */
 .ask { width: min(420px, calc(100vw - 32px)); padding: 20px 18px 18px; border: 0; border-top: 3px solid var(--red); background: var(--surface); color: var(--ink); }
-.ask::backdrop { background: rgba(10,12,13,.74); }
+.ask::backdrop { background: rgba(30,17,12,.72); }
 .ask p { margin: 0 0 16px; font-weight: 700; white-space: pre-line; }
 .ask input { margin-bottom: 12px; }
 /* 불러오는 중: 맨 위 막대 (0.3초 넘게 걸릴 때만) · 첫 화면 글자 · 실패 화면 */
@@ -197,8 +209,8 @@ body.loading::before { content: ""; position: fixed; top: 0; left: 0; width: 100
 @keyframes loadbar { from { transform: scaleX(0); } to { transform: scaleX(.9); } }
 #app:empty::before { content: "불러오는 중…"; margin: auto; color: var(--muted); }
 .load-fail { margin: auto; padding: 96px 24px; text-align: center; display: grid; gap: 12px; justify-items: center; }
-.toast { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--on-ink); padding: 12px 16px; font-weight: 800; z-index: 60; max-width: 90vw; box-shadow: 3px 3px 0 var(--red); font-size: 14px; }
-.toast.err { background: var(--surface2); color: var(--ink); box-shadow: inset 4px 0 0 var(--red), 3px 3px 0 #0c0e0f; padding-left: 20px; }
+.toast { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--on-ink); padding: 12px 16px; font-weight: 800; z-index: 60; max-width: 90vw;  font-size: 14px; }
+.toast.err { background: var(--surface2); color: var(--ink); box-shadow: inset 4px 0 0 var(--red); padding-left: 20px; }
 
 /* ── 숫자 줄 (전적 · 수강권 · 컨디셔닝 공통): 상자 없이 세로 선으로만 나눔 */
 .stats3, .stats4 { display: grid; gap: 0; background: none; border: 0; }
@@ -236,8 +248,16 @@ body.loading::before { content: ""; position: fixed; top: 0; left: 0; width: 100
 .badge.line { clip-path: none; }
 
 
+/* 코인: 도트 동전 */
+.coin-ic { display: inline-block; width: 12px; height: 12px; flex: none; background: var(--yellow); box-shadow: inset -2px -2px 0 #b97f24, inset 2px 2px 0 #fff0c4; clip-path: polygon(25% 0,75% 0,75% 8%,92% 8%,92% 25%,100% 25%,100% 75%,92% 75%,92% 92%,75% 92%,75% 100%,25% 100%,25% 92%,8% 92%,8% 75%,0 75%,0 25%,8% 25%,8% 8%,25% 8%); vertical-align: -1px; }
+/* 목록의 이름: 아래 설명과 확실히 구분 */
+.lname { font-size: 16px; font-weight: 800; line-height: 1.35; }
+.lname + .muted.small, .lname + .small { font-size: 13px; color: var(--dim); margin-top: 2px; }
+
 /* 얼굴 아바타 = 기본 캐릭터 얼굴 그림: 부드럽게 축소, 밝은 바탕 */
 /* 얼굴 사진 배경 = 상점 피팅룸 · 선수 분석과 같은 훈련장 그림의 콘크리트 벽만
    (그림 60칸 중 샌드백 · 사슬은 양옆 1~13 · 46~58칸 → 2.2배로 키워 가운데 약 27칸만 보이게) */
-.avatar { background: #2c3134 url(/img/gym-bg.png) center 30% / 220% auto no-repeat; box-shadow: inset 0 0 0 1px var(--line2); }
+.avatar { background: var(--teal); box-shadow: inset 0 0 0 1px #e3b06a; }
+.list-item:nth-child(3n+1) .avatar { background: #8a4038; box-shadow: inset 0 0 0 1px #c27a59; } /* 얼굴 바탕: 벽돌 · 황토 · 파랑이 번갈아 */
+.list-item:nth-child(3n) .avatar { background: #24508c; box-shadow: inset 0 0 0 1px #5d93d6; }
 .avatar img { image-rendering: auto; }

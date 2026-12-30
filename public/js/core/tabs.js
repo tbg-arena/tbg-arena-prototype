@@ -32,7 +32,7 @@ function shell(tabs, active, inner, opts = {}) {
       <div class="logo"><img src="/logo.png" alt="TBG" /><span class="arena-tag">${opts.coach ? 'COACH' : 'ARENA'}</span></div>
       <div class="top-right">
         ${opts.top || ''}
-        ${opts.coins != null ? `<button class="coin" data-go="#/shop" aria-label="코인 ${opts.coins} · 상점 열기">COIN <b>${opts.coins}</b></button>` : ''}
+        ${opts.coins != null ? `<button class="coin" data-go="#/shop" aria-label="코인 ${opts.coins} · 상점 열기"><i class="coin-ic"></i><b>${opts.coins}</b></button>` : ''}
         <button class="link" id="logout">로그아웃</button>
       </div>
     </div>

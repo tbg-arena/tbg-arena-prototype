@@ -35,7 +35,7 @@ export async function route() {
   const y = forward ? 0 : seenAt.get(to) || 0;
   here = to; forward = false;
   document.body.classList.add('loading');
-  try { await show(); if (moved && n === navs) window.scrollTo(0, y); } finally { if (n === navs) document.body.classList.remove('loading'); }
+  try { await show(); if (n === navs) document.body.dataset.view = location.hash.split('/')[1] || (state.role === 'coach' ? 'lessons' : 'home'); /* 칸 제목 색 (css/retro.css): 새 화면이 그려진 뒤에 바꿔야 앞 화면이 번쩍이지 않음 */ if (moved && n === navs) window.scrollTo(0, y); } finally { if (n === navs) document.body.classList.remove('loading'); }
 }
 async function show() {
   if (!state.meta) state.meta = await api('GET', '/api/meta').catch(() => null);

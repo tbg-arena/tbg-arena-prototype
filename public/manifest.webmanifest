@@ -3,8 +3,8 @@
   "short_name": "TBG ARENA",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#212121",
-  "theme_color": "#212121",
+  "background_color": "#83392f",
+  "theme_color": "#17121a",
   "icons": [
     { "src": "/icon.png", "sizes": "512x512", "type": "image/png" },
     { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }

@@ -1,6 +1,6 @@
-// 회원 홈 탭: 지금 할 일 하나(크게) + 나머지 할 일 · 내 선수 카드 · 바로가기(필살기 · 전략 · 마이룸 · 출석) · 내 기술
+// 회원 홈 탭: 체육관 장면(gym.js — 물건을 눌러 기록 · 콜아웃 · 필살기 · 출석 · 마이룸 · 전략으로) + 내 선수 줄 · 오늘 할 일 · 내 기술
 import { state } from '../../core/state.js';
-import { esc, svg, toast, openModal, closeModal } from '../../core/ui.js';
+import { esc, pixIcon, toast, openModal, closeModal } from '../../core/ui.js';
 import { api, act } from '../../core/api.js';
 import { route } from '../../core/router.js';
 import { memberTab } from '../../core/tabs.js';
@@ -9,7 +9,7 @@ import { skillGroups } from '../skills/components.js';
 import { dayLabel } from '../conditioning/components.js';
 import { answerButton, bindCalloutActions } from '../callouts/member.js';
 import { roundsText } from '../training/editor.js';
-import { finisherOf } from './finisher.js';
+import { gymScene, mountGym } from './gym.js';
 import { openAttendModal } from '../attendance/member.js';
 import { todayKST } from '../attendance/calendar.js';
 import { openEntryNotices, resetEntryNotices } from '../notices/notices.js';
@@ -18,10 +18,11 @@ let skillsOpen = false; // 펼쳐 둔 '내 기술' (4초 새로고침으로 다�
 
 memberTab({
   id: 'home', order: 10, label: '홈',
-  icon: svg('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>'),
+  icon: pixIcon(['............', '.##########.', '.####..####.', '.##########.', '...######...', '...######...', '...######...', '...#....#...', '...######...', '............']),
   load: async () => ({ callouts: await api('GET', '/api/callouts') }),
   view: ({ me, callouts }) => homeView(me, callouts),
   bind: ({ me }) => {
+    mountGym(me.member);
     bindCalloutActions();
     const strat = document.getElementById('editStrategy');
     if (strat) strat.onclick = () => strategyModal(me.member.strategy, me.recommend);
@@ -37,46 +38,39 @@ memberTab({
   },
 });
 
-// 지금 할 일: 중요한 순서대로. 맨 앞 하나만 크게, 나머지는 한 줄씩. btn(cls) = 버튼 (큰 카드 · 줄에서 모양만 다름)
+// 지금 할 일: 중요한 순서대로. 맨 앞 하나만 빨간 버튼. btn(cls) = 버튼
 function todoList(me, callouts) {
   const m = me.member, unseen = me.unseenFights;
   const pending = (callouts || []).filter((c) => c.opponentId === m.id && c.status === 'pending_opponent');
   const first = pending.at(-1); // 먼저 온 것부터 하나만: 답하면 다음 도전장이 같은 자리에 뜬다
   const link = (to, text) => (cls) => `<button class="btn sm ${cls}" data-go="${to}">${text}</button>`;
   const list = [];
-  if (!m.attended) list.push({ tag: '오늘 할 일', title: '체육관에 도착했나요?', btn: (cls) => `<button class="btn sm ${cls}" id="attendNow">출석하기</button>` });
-  if (unseen.length) list.push({ tag: unseen.length > 1 ? `안 본 경기 ${unseen.length}개` : '새 경기 결과', title: `${esc(unseen[0].name)}님과의 경기`, btn: link(`#/fight/${unseen[0].id}`, '경기 보기') });
-  if (first) list.push({ tag: pending.length > 1 ? `받은 도전 ${pending.length}건` : '받은 도전', title: `${esc(first.challenger)}님의 도전`, btn: (cls) => answerButton(first, cls) });
-  if (m.attended && !m.workout && !m.workoutDone) list.push({ tag: '오늘 할 일', title: '오늘 한 운동을 적어요', btn: link('#/workout', '운동 기록') });
+  if (!m.attended) list.push({ title: '체육관에 도착했나요?', btn: (cls) => `<button class="btn sm ${cls}" id="attendNow">출석하기</button>` });
+  if (unseen.length) list.push({ title: `${esc(unseen[0].name)}님과의 경기`, btn: link(`#/fight/${unseen[0].id}`, '경기 보기') });
+  const play = (callouts || []).find((c) => c.opponentId === m.id && c.status === 'playing');
+  if (play) list.push({ title: `${esc(play.challenger)}님과 싸울 차례`, btn: link(`#/play/${play.id}`, '싸우기') });
+  if (first) list.push({ title: `${esc(first.challenger)}님의 도전`, btn: (cls) => answerButton(first, cls) });
+  if (m.attended && !m.workout && !m.workoutDone) list.push({ title: '오늘 한 운동을 적어요', btn: link('#/workout', '운동 기록') });
   // 도전 권유: 보낸 도전장이 답을 기다리는 중이거나 오늘 경기를 했으면 안 띄운다 (거절 · 취소된 것은 안 침). 기술이 없으면 콜아웃을 못 함
-  const engaged = (callouts || []).some((c) => (c.status === 'pending_opponent' && c.challengerId === m.id) || (c.status === 'done' && todayKST(c.createdAt) === todayKST()));
-  if (me.skills.length && !engaged) list.push({ tag: '다음 할 일', title: '상대를 골라 도전해요', btn: link('#/callout', '상대 고르기') });
+  const engaged = (callouts || []).some((c) => (['pending_opponent', 'playing'].includes(c.status) && c.challengerId === m.id) || (c.status === 'done' && todayKST(c.createdAt) === todayKST()));
+  if (me.skills.length && !engaged) list.push({ title: '상대를 골라 도전해요', btn: link('#/callout', '상대 고르기') });
   return list;
 }
 
 function homeView(me, callouts) {
-  const m = me.member, [top, ...rest] = todoList(me, callouts), fin = finisherOf(me);
+  const m = me.member, todo = todoList(me, callouts), today = todayRow(m);
   return `
-    ${top ? `<div class="todo-main"><div class="grow"><small>${top.tag}</small><b>${top.title}</b></div>${top.btn('')}</div>` : ''}
-    ${rest.map((t) => `<div class="todo-row"><span class="grow ellipsis">${t.title}</span>${t.btn('ghost')}</div>`).join('')}
-    ${todayRow(m)}
-    ${m.feedback ? `<div class="banner blue fb-news"><div class="grow"><div class="muted small">코치 확인 ✓ · ${dayLabel(m.feedback.day)}</div>${m.feedback.text ? `<div>${esc(m.feedback.text)}</div>` : ''}${gainChips(m.feedback.gain) ? `<div class="ts-gains">${gainChips(m.feedback.gain)}</div>` : ''}</div><button class="btn sm" id="fbSeen">확인</button></div>` : ''}
+    ${gymScene(m, me.pendingForMe)}
     ${fighterCard(m)}
-    <div class="prep">
-      ${prepTile('data-go="#/attend"', 'GYM', '출석 기록', `누적 ${m.attendCount}회`, m.attended ? '<span class="badge solid">오늘 완료</span>' : '<span class="badge">미출석</span>')}
-      ${prepTile('data-go="#/combos"', 'FIN', '필살기', fin ? fin.map((x) => esc(x.name)).join(' · ') : m.comboOpen ? `추천 콤비 ${m.comboOpen}개 열림` : '막판 한 방', fin ? `<span class="badge solid">${fin.length}개 연결</span>` : '<span class="badge gold">만들기</span>')}
-      ${prepTile('id="editStrategy"', 'STR', '기본 전략', `${esc(m.strategy.guard)} · ${esc(m.strategy.style)}`, '<span class="badge">바꾸기</span>')}
-      ${prepTile('data-go="#/room"', 'ROOM', '마이룸', '방 꾸미기 · 옷장', `<span class="badge gold">COIN ${m.coins ?? 0}</span>`)}
-    </div>
+    ${m.feedback ? `<div class="banner blue fb-news"><div class="grow"><div class="muted small">코치 확인 · ${dayLabel(m.feedback.day)}</div>${m.feedback.text ? `<div>${esc(m.feedback.text)}</div>` : ''}${gainChips(m.feedback.gain) ? `<div class="ts-gains">${gainChips(m.feedback.gain)}</div>` : ''}</div><button class="btn sm" id="fbSeen">확인</button></div>` : ''}
+    ${todo.length || today ? `<div class="section-title">오늘 할 일</div><div class="todo">
+      ${todo.map((t, i) => `<div class="todo-row"><span class="grow ellipsis">${t.title}</span>${t.btn(i ? '' : 'primary')}</div>`).join('')}
+      ${today}</div>` : ''}
     <details class="home-skills" ${skillsOpen ? 'open' : ''}><summary class="todo-row"><span class="grow">내 기술 ${me.skills.length}개</span><span class="muted chev">▸</span></summary>
       ${skillGroups(me.skills)}
       <div class="muted small" style="margin:10px 2px">숫자는 숙련도예요. 숙련이 높을수록 경기에서 자주 나오고 잘 들어가요. 코치가 수업에서 본 실력대로 조정하고, 경기에서 성공하면 조금씩 올라요. 같은 기술로 ${state.meta.finishTitleAt}번 피니시하면 칭호가 붙어요.</div>
     </details>`;
 }
-
-// 바로가기 타일: 도트 약어 + 상태 칩 (오른쪽 위) + 이름 + 한 줄 설명. 약어는 배경에도 크게 흐리게 (fighter.css .prep-tile)
-const prepTile = (attr, code, title, sub, chip) => `<button class="prep-tile" data-code="${code}" ${attr}>
-    <span class="prep-top"><span class="prep-code px">${code}</span>${chip}</span><b>${title}</b><span class="prep-sub ellipsis">${sub}</span></button>`;
 
 // 오늘 체육관에서 한 것 + 그걸로 오른 능력치 (m.growth = 서버 fighter/growth.js). 적은 운동도 오른 능력치도 없으면 안 보임
 function todayRow(m) {

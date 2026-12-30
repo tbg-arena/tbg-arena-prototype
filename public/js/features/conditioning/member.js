@@ -2,8 +2,9 @@
 // · 컨디셔닝 요약 · 최고 기록 · 날짜별 하루 카드(출석 · 배운 주차 · 운동 · 오른 능력치)
 // 수업은 코치가, 운동(복싱 · 컨디셔닝)은 회원이 홈에서 적는다 (training/page.js). 여기선 보기만.
 // 탭 id 는 예전 그대로 'conditioning' (홈 '오늘' 띠가 #/conditioning 으로 들어옴)
+import { bandView, mountBand } from '../fighter/bands.js';
 import { state } from '../../core/state.js';
-import { esc, svg } from '../../core/ui.js';
+import { esc, pixIcon } from '../../core/ui.js';
 import { api } from '../../core/api.js';
 import { memberTab, renderMember } from '../../core/tabs.js';
 import { historyList, kgText, amountText, setText, dayLabel } from './components.js';
@@ -15,7 +16,7 @@ let filter = null; // 최고 기록 칩을 누르면 그 종목 기록만
 
 memberTab({
   id: 'conditioning', order: 25, label: '기록', // 콜아웃(20)과 랭킹(30) 사이 = 탭 가운데
-  icon: svg('<rect x="4" y="4" width="16" height="17"/><path d="M8 2v4M16 2v4M4 10h16M8 14h3M8 17h6"/>'),
+  icon: pixIcon(['............', '..########..', '......#.....', '......#.....', '...#..####..', '...#..#.....', '...#..#.....', '...#..#.....', '.##########.', '............']),
   load: async () => {
     // 커리큘럼(주차 이름)은 잘 안 바뀌어서 한 번만 받아 둔다
     const [cd, log, att, weeks] = await Promise.all([
@@ -28,7 +29,8 @@ memberTab({
     return { cd, log, days: att.days || [], weeks };
   },
   view: (d) => recordView(d),
-  bind: () => {
+  bind: ({ me }) => {
+    mountBand('record', [me.member]);
     document.querySelectorAll('[data-cdpr]').forEach((b) => (b.onclick = () => {
       filter = filter === b.dataset.cdpr ? null : b.dataset.cdpr;
       renderMember('conditioning');
@@ -43,6 +45,7 @@ function recordView({ me, cd, log, days, weeks }) {
   if (filter && !cd.entries.some((e) => e.exercise === filter)) filter = null;
   const w = cd.week, week = gainChips(me.member.growth?.week);
   return `
+    ${bandView()}
     ${trainingCard(me, days, weeks)}
     <div class="section-title">이번 주 오른 능력치</div>
     <div class="card rec-gain">${week ? `<div class="ts-gains" style="margin:0">${week}</div>` : '<span class="muted small">수업을 듣거나 기록한 운동을 코치가 확인하면 여기 쌓여요</span>'}</div>

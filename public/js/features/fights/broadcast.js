@@ -47,8 +47,10 @@ async function renderFight(id) {
       <div class="scoreboard"><span id="rnd">1R</span><b id="clk">${clock(f.roundSec || 300)}</b><span id="pos" class="badge" style="display:none"></span></div>
       <div class="ring"><canvas id="ring"></canvas>${entrance([L, R])}${f.taunt ? `<div class="taunt hidden" id="taunt"><span>도전장</span><b>${esc(nameOf(f.taunt.by))}</b><p>“${esc(f.taunt.text)}”</p></div>` : ''}</div>
       <div id="result"></div>
-      <div class="feed" id="feed"></div>
-      <div class="row" id="ctrl"><button class="btn grow" id="spd">▶ ${speed}x</button><button class="btn primary grow" id="skip">결과 바로 보기</button></div>
+      <div class="rounds" id="rounds" aria-hidden="true"></div>
+      <div class="caption" id="caption" aria-live="polite"></div>
+      <div class="feed hidden" id="feed"></div>
+      <div class="row" id="ctrl"><button class="btn" id="spd">${speed}배속</button><button class="btn" id="log" aria-expanded="false">전체 문구</button><button class="btn primary grow" id="skip">결과 보기</button></div>
     </div></div>`;
   const arena = state.arena = new Arena(document.getElementById('ring'), L, R);
   arena.speed = speed;
@@ -60,10 +62,14 @@ async function renderFight(id) {
   const sndLabel = () => { const on = SFX.enabled; $snd.classList.toggle('on', !!on); $snd.innerHTML = on ? '♪ ON' : '♪ OFF'; };
   sndLabel();
   $snd.onclick = () => { SFX.toggle(); sndLabel(); vibrate(15); };
-  document.getElementById('spd').onclick = (e) => { speed = speed === 1 ? 3 : speed === 3 ? 8 : 1; localStorage.setItem('tbg_speed', speed); e.target.textContent = `▶ ${speed}x`; if (arena) arena.speed = speed; };
+  document.getElementById('spd').onclick = (e) => { speed = speed === 1 ? 3 : speed === 3 ? 8 : 1; localStorage.setItem('tbg_speed', speed); e.target.textContent = `${speed}배속`; if (arena) arena.speed = speed; };
   document.getElementById('skip').onclick = () => { clearTimeout(state.playTimer); document.getElementById('entrance')?.remove(); document.getElementById('taunt')?.remove(); while (i < f.events.length) show(f.events[i++], true); if (arena) arena.silent = true; arena?.snap(f.events[f.events.length - 1], f.result); end(); document.getElementById('result').scrollIntoView({ block: 'nearest' }); };
 
-  const $feed = document.getElementById('feed');
+  const $feed = document.getElementById('feed'), $cap = document.getElementById('caption'), $rounds = document.getElementById('rounds');
+  document.getElementById('log').onclick = (ev) => { const open = $feed.classList.toggle('hidden') === false; $cap.classList.toggle('hidden', open); ev.target.textContent = open ? '접기' : '전체 문구'; ev.target.setAttribute('aria-expanded', open); };
+  // 라운드 진행 막대 + 다운된 때 표시
+  const maxR = Math.max(3, ...f.events.map((e) => e.r)), len = f.roundSec || 300;
+  $rounds.innerHTML = Array.from({ length: maxR }, () => '<s><i></i></s>').join('');
   function show(e, silent) {
     if (!silent) arena?.play(e, prevHp, f.result);
     prevHp = e.hp;
@@ -81,18 +87,22 @@ async function renderFight(id) {
     posEl.className = 'badge ' + (e.pos === 'ground' ? 'solid' : e.pos === 'clinch' ? 'red' : '');
     const side = e.by ? (e.by === L.id ? 'l' : 'r') : 'c';
     $feed.insertAdjacentHTML('afterbegin', `<div class="ev ${e.type} ${side}"><span class="t">${e.type === 'round' ? '' : `${e.r}R ${clock(Math.max(0, (f.roundSec || 300) - e.t))}`}</span>${esc(e.text)}</div>`);
+    $cap.textContent = e.text;
+    $cap.className = `caption ${['big', 'down', 'finish', 'sub'].includes(e.type) || e.act?.finisher ? 'key' : ''} ${$feed.classList.contains('hidden') ? '' : 'hidden'}`;
+    $rounds.querySelectorAll('i').forEach((el, k) => { el.style.width = `${k + 1 < e.r ? 100 : k + 1 === e.r ? Math.min(100, (e.t / len) * 100) : 0}%`; });
+    if (e.type === 'down') $rounds.insertAdjacentHTML('beforeend', `<b class="${side}" style="left:${((e.r - 1 + Math.min(1, e.t / len)) / maxR) * 100}%"></b>`);
     if (!silent && ['big', 'down', 'finish', 'sub'].includes(e.type)) {
       vibrate(e.type === 'finish' ? [120, 60, 200] : 50);
       $app.querySelector('.fighters').classList.remove('flash'); void $app.offsetWidth; $app.querySelector('.fighters').classList.add('flash');
     }
   }
   function end() {
-    document.getElementById('ctrl').remove();
+    document.getElementById('ctrl').remove(); $cap.remove(); $feed.classList.remove('hidden');
     const r = f.result;
     const isPlayer = myId === f.a || myId === f.b;
     const win = r.winnerId === myId;
     const wname = r.winnerId ? (r.winnerId === f.a ? f.aName : f.bName) : null;
-    const text = !r.winnerId ? 'DRAW' : isPlayer ? (win ? 'YOU WIN' : 'YOU LOSE') : `${esc(wname)} WIN`;
+    const text = !r.winnerId ? '무승부' : isPlayer ? `${/KO/.test(r.method) ? `${esc(r.method)} ` : ''}${win ? '승' : '패'}` : `${esc(wname)} 승`;
     const d = isPlayer ? f.delta?.[myId] : null;
     const coin = isPlayer ? f.coins?.[myId] : null; // 이 경기에서 받은 코인 (상점)
     const next = isPlayer ? state.me?.unseenFights?.find((x) => x.id !== f.id) : null;
@@ -103,7 +113,7 @@ async function renderFight(id) {
         <div class="big ${isPlayer && !win && r.winnerId ? 'lose' : 'win'}">${text}</div>
         <div style="margin-top:6px;font-weight:800">${esc(r.method)}${r.skill ? ` · ${esc(r.skill)}` : ''}${r.detail ? ` (${esc(r.detail)})` : ''}</div>
         <div class="muted small">${r.round}R ${clock(r.time)}${cards ? ` · 채점 ${cards}` : ''}</div>
-        ${d != null ? `<div class="${d >= 0 ? 'delta-up' : 'delta-down'}" style="margin-top:8px;font-weight:800">RANK PTS ${d >= 0 ? '+' : ''}${d}${coin ? ` · COIN +${coin}` : ''}</div>` : ''}
+        ${d != null ? `<div class="${d >= 0 ? 'delta-up' : 'delta-down'}" style="margin-top:8px;font-weight:800">랭킹 점수 ${d >= 0 ? '+' : ''}${d}${coin ? ` · 코인 +${coin}` : ''}</div>` : ''}
         ${isPlayer ? '<button class="btn block" style="margin-top:14px" id="story">결과 이미지 저장</button>' : ''}
         ${isPlayer ? `<button class="btn block" style="margin-top:8px" id="again">${esc(nameOf(oppId))}에게 다시 도전</button>` : ''}
         ${next ? `<button class="btn primary block" style="margin-top:8px" id="next">다음 경기 보기 · ${esc(next.name)}</button>` : ''}

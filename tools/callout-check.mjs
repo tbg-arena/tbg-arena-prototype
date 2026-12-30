@@ -24,6 +24,9 @@ async function call(token, method, url, body) { // 토큰 = 회원 id
 const callout = (from, to) => call(from, 'POST', '/api/callouts', { opponentId: to });
 const respond = (who, id, accept) => call(who, 'POST', `/api/callouts/${id}/respond`, { accept });
 
+// 수락한 회원이 시작만 하고 바로 맡기면 (leftAt 0) 엔진이 끝까지 싸운다
+const play = async (who, id) => { assert.equal((await call(who, 'POST', `/api/callouts/${id}/bout/start`)).status, 200); return call(who, 'POST', `/api/callouts/${id}/bout`, { inputs: [], leftAt: 0 }); };
+
 const { data: c } = await callout(A, B);
 assert.equal(c.status, 'pending_opponent');
 assert.equal((await callout(B, A)).status, 409);                 // 대기 중이면 반대 방향도 안 됨
@@ -32,7 +35,8 @@ assert.equal((await respond(C, c.id, true)).status, 404);        // 남도 못 �
 assert.equal(saved.fights.length, 0);
 assert.equal((await call(B, 'GET', '/api/me')).data.pendingForMe, 1);
 const done = await respond(B, c.id, true);
-assert.equal(done.data.status, 'done'); assert.equal(saved.fights.length, 1);
+assert.equal(done.data.status, 'playing'); assert.equal(saved.fights.length, 0); // 수락하면 직접 싸울 준비
+assert.equal((await play(B, c.id)).status, 200); assert.equal(saved.fights.length, 1);
 assert.equal((await respond(B, c.id, true)).status, 409);        // 두 번 수락해도 경기는 한 번
 assert.equal((await callout(B, A)).status, 409);                 // 같은 날 다시 못 함
 
@@ -65,10 +69,12 @@ assert.equal((await call(B, 'POST', `/api/callouts/${g.id}/respond`, { accept: t
 assert.equal(saved.callouts.find((x) => x.id === g.id).status, 'pending_opponent'); // 잘못 보내면 경기가 안 치러짐
 let a = 0, b = 0;
 await call(B, 'POST', `/api/callouts/${g.id}/respond`, { accept: true, finisher: [sk(B)], saveFinisher: true });
+await play(B, g.id);
 assert.deepEqual(saved.members[1].finisher, [sk(B)]);
 for (let i = 0; i < 12; i++) { // 필살기는 가끔 안 터지므로 여러 번: A 는 고른 것이 나오고, B 는 '없이'를 고르면 저장된 게 있어도 안 나옴
   old(); const { data: x } = await send(A, B, { finisher: [sk(A)] });
   await call(B, 'POST', `/api/callouts/${x.id}/respond`, { accept: true, finisher: null });
+  await play(B, x.id);
   const f = saved.fights.at(-1); a += used(f, A); b += used(f, B);
 }
 assert.ok(a > 0); assert.equal(b, 0);

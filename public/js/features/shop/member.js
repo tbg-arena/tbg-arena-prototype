@@ -9,8 +9,6 @@ import { addPage, go } from '../../core/router.js';
 import { nickTicket, bindNickTicket } from '../nickname/nickname.js';
 import { gearArtURL } from '../../arena/gear-art.js';
 import { figureURL, bustURL } from '../../arena/figure.js';
-import { mountRoom, decorCanvas, decorArtsOf, thumbURL, RW, RH } from '../room/scene.js';
-import { roomHits, placeHits, bindHits } from '../room/furniture.js';
 
 // 입어 보는 중: { 부위: 아이템 id } (화면에서만, 저장 안 함) · 마이룸 옷장에서 보고 있는 부위
 export const wear = { preview: {}, category: null };
@@ -30,7 +28,6 @@ const itemImage = (member, it, scale) => (it.art ? gearArtURL(it.art, scale) : b
 // 입어 보는 것 중 지금 장비와 다른 것 / 그중 이미 가진 것 (= 한 번에 착용할 수 있는 것)
 const tried = (shop) => Object.values(wear.preview).map((id) => itemOf(shop, id)).filter((it) => it && shop.equipped[it.slot] !== it.id);
 const wearable = (shop) => tried(shop).filter((it) => it.owned);
-const reqChips = (req) => (req.length ? `<div class="reqs">${req.map((r) => `<span class="req ${r.ok ? 'ok' : ''}">${r.ok ? '✓ ' : ''}${esc(r.label)} ${Math.min(r.have, r.need)}/${r.need}</span>`).join('')}</div>` : '');
 
 // ── 마이룸 [옷장] 탭 ───────────────────────────────────────────────
 
@@ -89,17 +86,13 @@ export function bindWardrobe(root, member, shop, on) {
 // ── 상점 화면 (#/shop) ─────────────────────────────────────────────
 
 // 상점은 두 칸으로 나눠 보인다: [옷 · 장비] (글러브 · 상의 · 트렁크 · 복싱화 · 헤어) / [마이룸 꾸미기] (배경 · 장식장 · 샌드백 — 서버 lib/room/items.js)
-const GROUPS = [['wear', '옷 · 장비'], ['room', '마이룸 꾸미기']];
-let group = 'wear';     // 보고 있는 칸
 let shopCat = null;     // [옷 · 장비] 에서 보고 있는 부위
-let roomKind = 'theme'; // [마이룸 꾸미기] 에서 보고 있는 종류
-let decorTry = {};      // 방에 미리 바꿔 보는 것 { 종류: 상품 id }
 let backTo = 'room';     // 돌아갈 곳: 위쪽 COIN 버튼으로 온 탭, 그 밖엔 마이룸
 
 addPage('shop', renderShop, { needsId: false });
 
-// #/shop = 옷 · 장비, #/shop/room = 마이룸 꾸미기 (마이룸 꾸미기 탭의 상점 버튼)
-async function renderShop(id) {
+// 옷 · 장비만 판다. 방 꾸미기 상품은 마이룸 [꾸미기]에서 놓아 보고 산다
+async function renderShop() {
   if (state.role === 'coach') return go('#/');
   const fresh = state.tab !== 'shop'; // 다른 화면에서 들어왔으면 입어 보기 · 걸어 보기 없이 맨 위부터
   if (fresh) backTo = ['home', 'callout', 'conditioning', 'rank', 'career'].includes(state.tab) ? state.tab : 'room';
@@ -109,12 +102,11 @@ async function renderShop(id) {
   try { [shop, room] = await Promise.all([api('GET', '/api/shop'), api('GET', '/api/room')]); }
   catch (e) { toast(e.message, true); return go('#/room'); }
   if (seq !== state.seq) return; // 그 사이 다른 화면으로 이동함
-  if (fresh) { resetWear(); decorTry = {}; group = 'wear'; }
-  if (GROUPS.some(([g]) => g === id)) group = id;
+  if (fresh) resetWear();
   const ctx = { shop, room, member: room.member };
   $app.innerHTML = `
     <div class="topbar"><span style="width:60px"></span><div class="muted small">상점</div>
-      <span class="coin room-coin" aria-label="코인">COIN <b id="shopCoin">${shop.coins}</b></span></div>
+      <span class="coin room-coin" aria-label="코인"><i class="coin-ic"></i><b id="shopCoin">${shop.coins}</b></span></div>
     <div class="page no-tabs shop-page" id="shopPage"></div>
     <div class="backbar"><button class="btn block" id="back">← ${backTo === 'room' ? '마이룸' : '돌아가기'}</button></div>`;
   document.getElementById('back').onclick = () => go(`#/${backTo}`);
@@ -127,26 +119,20 @@ function paintShop(ctx) {
   if (!shop.slots.some(([id]) => id === shopCat)) shopCat = shop.slots[0][0];
   for (const [slot, id] of Object.entries(wear.preview)) if (!itemOf(shop, id)) delete wear.preview[slot];
   const r = shop.coinRules;
-  if (!room.kinds.some(([k]) => k === roomKind)) roomKind = room.kinds[0][0];
-  const list = group === 'room'
-    ? room.items.filter((it) => it.kind === roomKind).map((it) => decorCard(ctx, it)).join('')
-    : (shop.items.filter((it) => !it.basic && it.slot === shopCat).map((it) => itemCard(ctx, it)).join('') || '<div class="card empty">이 부위는 아직 파는 상품이 없어요.</div>');
+  const list = shop.items.filter((it) => !it.basic && it.slot === shopCat).map((it) => itemCard(ctx, it)).join('');
   document.getElementById('shopPage').innerHTML = `
-    <div class="seg two shop-group" role="tablist">${GROUPS.map(([g, l]) => `<button role="tab" data-group="${g}" aria-selected="${group === g}" class="${group === g ? 'on' : ''}">${l}</button>`).join('')}</div>
     ${heroView(ctx)}
-    ${group === 'wear' ? segBar(shop.slots, shopCat) : `<div class="seg shop-cats" style="grid-template-columns:repeat(${room.kinds.length},1fr)">${room.kinds.map(([k, l]) => `<button data-kind="${k}" class="${roomKind === k ? 'on' : ''}" aria-pressed="${roomKind === k}">${esc(l)}</button>`).join('')}</div>`}
-    ${list}
+    ${segBar(shop.slots, shopCat)}
+    ${list ? `<div class="shop-grid">${list}</div>` : '<div class="card empty">이 부위는 아직 파는 상품이 없어요.</div>'}
     ${nickTicket(room.member.name, shop.coins)}
-    <div class="muted small" style="margin:10px 2px">코인은 경기(승 ${r.win} · 패 ${r.lose}, KO/TKO 승 +${r.finish})와 출석(+${r.attend})으로 모여요. ${group === 'wear' ? '옷을 누르면 위에서 입어 보고, 산 옷은 마이룸 옷장에서 바꿔 입어요.' : '상품을 누르면 위 방에서 바꿔 보고, 산 것은 마이룸 꾸미기에서 바꿔요.'} 꾸미기 전용이라 능력치에는 영향이 없어요.</div>`;
+    <div class="muted small" style="margin:10px 2px">코인은 경기(승 ${r.win} · 패 ${r.lose}, KO/TKO 승 +${r.finish})와 출석(+${r.attend})으로 모여요. 꾸미기 전용이라 능력치에는 영향이 없어요.</div>`;
   document.getElementById('shopCoin').textContent = shop.coins;
-  if (group === 'room') mountPreview(ctx);
   bindShop(ctx);
 }
 
-// 위쪽 카드: 옷이면 입어 보는 전신 + 부위별 장비, 마이룸 꾸미기면 내 방(roomHero). 버튼 줄은 늘 있어서 높이가 그대로
+// 위쪽 카드: 옷이면 입어 보는 전신 + 부위별 장비. 버튼 줄은 늘 있어서 높이가 그대로
 function heroView(ctx) {
-  const { shop, room } = ctx;
-  if (group === 'room') return roomHero(ctx);
+  const { shop } = ctx;
   const t = tried(shop), w = wearable(shop);
   const wearing = shop.slots.map(([slot, label]) => {
     const id = wear.preview[slot] || shop.equipped[slot];
@@ -154,8 +140,8 @@ function heroView(ctx) {
   }).join('');
   const one = t.length === 1 && !t[0].owned ? t[0] : null; // 안 산 옷 하나만 입어 보는 중이면 여기서 바로 구매
   const main = w.length ? `<button class="btn sm primary grow" data-wear-all>${w.length}개 한 번에 착용</button>`
-    : one && one.unlocked && shop.coins >= one.price ? `<button class="btn sm primary grow" data-buy="${one.id}">${one.price} COIN 구매</button>`
-    : `<button class="btn sm grow" disabled>${t.length ? '산 것만 착용할 수 있어요' : '상품을 눌러 입어 보세요'}</button>`;
+    : one && one.unlocked && shop.coins >= one.price ? `<button class="btn sm primary grow" data-buy="${one.id}"><i class="coin-ic"></i>${one.price} 사기</button>`
+    : `<button class="btn sm grow" disabled>${one ? (one.unlocked ? `${one.price - shop.coins}코인 부족` : esc(one.require.filter((r) => !r.ok).map((r) => `${r.label} ${Math.min(r.have, r.need)}/${r.need}`).join(' · ') || '신 등급 전용')) : t.length ? '산 것만 착용할 수 있어요' : '눌러서 입어 보세요'}</button>`;
   return `<div class="card shop-hero ${t.length ? 'trying' : ''}">
       <div class="shop-hero-top">
         <div class="fig-box" role="button" tabindex="0" data-figure aria-label="전신 크게 보기"><img src="${figureURL(wearer(ctx.member, shop))}" alt="입어 보는 모습" /></div>
@@ -170,70 +156,11 @@ function heroView(ctx) {
 
 function itemCard(ctx, it) {
   const { shop } = ctx;
-  const slot = Object.fromEntries(shop.slots)[it.slot];
-  const short = shop.coins < it.price;
-  const action = it.owned
-    ? (it.equipped ? '<span class="badge solid">착용 중</span>' : `<button class="btn sm" data-equip="${it.id}">착용</button>`)
-    : !it.unlocked ? '<button class="btn sm" disabled>잠김</button>'
-    : `<button class="btn sm primary" data-buy="${it.id}" ${short ? 'disabled' : ''}>${short ? '코인 부족' : '구매'}</button>`;
-  return `
-    <div class="card shop-item ${wear.preview[it.slot] === it.id ? 'on' : ''} ${it.god ? 'god' : ''}" data-preview="${it.id}" role="button" tabindex="0" aria-pressed="${wear.preview[it.slot] === it.id}">
-      <div class="shop-thumb"><img src="${itemImage(ctx.member, it, 2)}" alt="" /></div>
-      <div class="grow" style="min-width:0">
-        ${it.brand ? `<div class="brand px">${esc(it.brand)}</div>` : ''}
-        <div class="iname">${esc(it.name)} <span class="muted small">· ${esc(slot)}</span></div>
-        ${it.desc ? `<div class="muted small">${esc(it.desc)}</div>` : ''}
-        ${it.god ? '<div class="reqs"><span class="req god">신 등급 전용</span></div>' : ''}
-        ${reqChips(it.require)}
-      </div>
-      <div class="shop-buy"><div class="price px">${it.owned ? '보유' : `${it.price} COIN`}</div>${action}</div>
-    </div>`;
-}
-
-// ── [마이룸 꾸미기]: 위 카드 = 내 방 그대로 (바꿔 보는 것만 바뀜, 샌드백도 쳐 볼 수 있음)
-const triedDecor = (room) => Object.entries(decorTry).map(([kind, id]) => room.items.find((it) => it.id === id && it.kind === kind)).filter((it) => it && !it.using);
-const kindName = (room, kind) => Object.fromEntries(room.kinds)[kind];
-function roomHero(ctx) {
-  const { shop, room } = ctx, t = triedDecor(room);
-  const one = t.length === 1 ? t[0] : null, mine = t.filter((it) => it.owned);
-  const main = mine.length ? `<button class="btn sm primary grow" data-decor-use>${mine.length > 1 ? `${mine.length}개 ` : ''}적용</button>`
-    : one && one.unlocked && shop.coins >= one.price ? `<button class="btn sm primary grow" data-decorbuy="${one.id}">${one.price} COIN 구매</button>`
-    : `<button class="btn sm grow" disabled>${one ? (one.unlocked ? '코인 부족' : '아직 조건을 못 채웠어요') : t.length ? '하나씩 사요' : '상품을 눌러 방에서 바꿔 보세요'}</button>`;
-  return `<div class="card shop-hero room-hero ${t.length ? 'trying' : ''}">
-      <div class="room-stage" id="shopStage"><canvas id="shopRoomCv" class="room-cv" width="${RW}" height="${RH}" aria-label="내 방 미리보기"></canvas>
-        ${roomHits()}</div>
-      <div class="small muted" style="margin-top:10px">${t.length ? `바꿔 보는 중 · ${t.map((it) => `${esc(kindName(room, it.kind))} ${esc(it.name)}`).join(' · ')}` : '지금 내 방'}</div>
-      <div class="shop-hero-act"><button class="btn sm" data-decor-off ${t.length ? '' : 'disabled'}>되돌리기</button>${main}</div>
-    </div>`;
-}
-const previewDecor = (ctx) => decorArtsOf(ctx.room.decor, ctx.room.items, decorTry); // 바꿔 보는 가구는 빈자리에 놓아 보여 줌 (옮기기 · 돌리기는 마이룸 「배치」에서)
-function mountPreview(ctx) {
-  const { room, shop } = ctx, arts = previewDecor(ctx), stage = document.getElementById('shopStage');
-  const by = new Map(room.trophies.map((tr) => [tr.id, tr]));
-  ctx.scene = mountRoom(document.getElementById('shopRoomCv'), { who: wearer(ctx.member, shop, {}), decor: arts, shelf: room.shelf.map((id) => (id && by.get(id)) || null), combo: room.combo });
-  placeHits(stage, arts);
-  bindHits(stage, { arts: () => arts, tap: (kind, b) => (kind === 'bag' ? ctx.scene.punch() : kind === 'char' ? ctx.scene.shadow() : kind === 'neon' ? ctx.scene.flick(arts.neon[Number(b.dataset.neon)]?.id) : ctx.scene.poke(b.dataset.furniture)) });
-}
-
-const decorThumb = (it) => { const cv = decorCanvas(it.kind, it.art); return `<img src="${thumbURL(cv, 1)}" width="${cv.width}" height="${cv.height}" alt="" />`; };
-function decorCard(ctx, it) {
-  const { shop } = ctx;
-  const short = shop.coins < it.price;
-  const action = it.owned
-    ? (it.using ? `<span class="badge solid">${it.kind === 'furniture' ? '놓여 있음' : '쓰는 중'}</span>` : `<button class="btn sm" data-decor-apply="${it.id}">${it.kind === 'furniture' ? '놓기' : '적용'}</button>`)
-    : !it.unlocked ? '<button class="btn sm" disabled>잠김</button>'
-    : `<button class="btn sm primary" data-decorbuy="${it.id}" ${short ? 'disabled' : ''}>${short ? '코인 부족' : '구매'}</button>`;
-  const on = decorTry[it.kind] === it.id || (!decorTry[it.kind] && it.using);
-  return `<div class="card shop-item decor-item ${on ? 'on' : ''} ${it.god ? 'god' : ''}" data-decortry="${it.id}" role="button" tabindex="0" aria-pressed="${on}">
-      <div class="shop-thumb decor-thumb ${it.kind}">${decorThumb(it)}</div>
-      <div class="grow" style="min-width:0">
-        <div class="iname">${esc(it.name)}</div>
-        ${it.desc ? `<div class="muted small">${esc(it.desc)}</div>` : ''}
-        ${it.god ? '<div class="reqs"><span class="req god">신 등급 전용</span></div>' : ''}
-        ${reqChips(it.require)}
-      </div>
-      <div class="shop-buy"><div class="price px">${it.owned ? '보유' : `${it.price} COIN`}</div>${action}</div>
-    </div>`;
+  const on = wear.preview[it.slot] === it.id;
+  // 칸에는 그림 · 이름 · 값만. 사기 · 착용 · 조건은 고르면 위쪽 카드에
+  const state = it.equipped ? '착용 중' : it.owned ? '보유' : it.unlocked ? `<i class="coin-ic"></i>${it.price}` : `잠김 · ${it.price}`;
+  return `<button class="shop-cell ${on ? 'on' : ''} ${it.owned ? 'own' : ''} ${it.god ? 'god' : ''} ${it.owned || it.unlocked ? '' : 'locked'}" data-preview="${it.id}" aria-pressed="${on}">
+      <span class="shop-thumb"><img src="${itemImage(ctx.member, it, 2)}" alt="" /></span><b>${esc(it.name)}</b><em>${state}</em></button>`;
 }
 
 function bindShop(ctx) {
@@ -241,14 +168,9 @@ function bindShop(ctx) {
   const repaint = () => paintShop(ctx);
   bindNickTicket(() => renderShop());
   const shopChanged = (next) => { ctx.shop = next; ctx.room.coins = next.coins; repaint(); };
-  const roomChanged = (next) => { ctx.room = next; ctx.shop.coins = next.coins; repaint(); };
-  root.querySelectorAll('[data-group]').forEach((b) => (b.onclick = () => { group = b.dataset.group; repaint(); }));
   root.querySelectorAll('[data-cat]').forEach((b) => (b.onclick = () => { shopCat = b.dataset.cat; repaint(); }));
   // 옷: 입어 보기 · 되돌리기 · 착용 · 구매
-  root.querySelectorAll('[data-preview]').forEach((el) => {
-    const fn = () => { toggleWear(shop, el.dataset.preview); repaint(); };
-    el.onclick = fn; onKey(el, fn);
-  });
+  root.querySelectorAll('[data-preview]').forEach((el) => (el.onclick = () => { toggleWear(shop, el.dataset.preview); repaint(); }));
   root.querySelector('[data-figure]')?.addEventListener('click', () => figureModal(ctx.member, shop));
   root.querySelector('[data-wear-off]')?.addEventListener('click', () => { resetWear(); repaint(); });
   root.querySelector('[data-wear-all]')?.addEventListener('click', () => act(async () => {
@@ -257,32 +179,10 @@ function bindShop(ctx) {
     for (const it of items) delete wear.preview[it.slot]; // 안 산 것은 계속 입어 보는 중으로 남김
     toast(items.length > 1 ? `${items.length}개 한 번에 착용!` : `${fullName(items[0])} 착용!`); shopChanged(next);
   }));
-  root.querySelectorAll('[data-equip]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); act(async () => {
-    const it = itemOf(shop, b.dataset.equip);
-    const next = await api('POST', '/api/shop/equip', { itemIds: [it.id] });
-    delete wear.preview[it.slot]; toast(`${fullName(it)} 착용!`); shopChanged(next);
-  }); }));
   root.querySelectorAll('[data-buy]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); act(async () => {
     const it = itemOf(shop, b.dataset.buy);
     if (!await ask(`${fullName(it)}을(를) ${it.price}코인에 살까요?`, { ok: '구매' })) return;
     const next = await api('POST', '/api/shop/buy', { itemId: it.id });
     delete wear.preview[it.slot]; vibrate(40); toast(`${fullName(it)} 구매! 바로 착용했어요.`); shopChanged(next);
-  }); }));
-  // 마이룸 꾸미기: 방에서 바꿔 보기 · 되돌리기 · 적용 · 구매 (사면 바로 방에 적용)
-  root.querySelectorAll('[data-kind]').forEach((b) => (b.onclick = () => { roomKind = b.dataset.kind; repaint(); }));
-  root.querySelectorAll('[data-decortry]').forEach((el) => {
-    const fn = () => { const it = ctx.room.items.find((x) => x.id === el.dataset.decortry); if (decorTry[it.kind] === it.id || it.using) delete decorTry[it.kind]; else decorTry[it.kind] = it.id; repaint(); };
-    el.onclick = fn; onKey(el, fn);
-  });
-  root.querySelector('[data-decor-off]')?.addEventListener('click', () => { decorTry = {}; repaint(); });
-  const use = (ids) => act(async () => { let next; for (const id of ids) next = await api('POST', '/api/room/use', { itemId: id }); for (const k of Object.keys(decorTry)) if (ids.includes(decorTry[k])) delete decorTry[k]; roomChanged(next); toast('마이룸을 바꿨어요.'); });
-  root.querySelector('[data-decor-use]')?.addEventListener('click', () => use(triedDecor(ctx.room).filter((it) => it.owned).map((it) => it.id)));
-  root.querySelectorAll('[data-decor-apply]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); use([b.dataset.decorApply]); }));
-  root.querySelectorAll('[data-decorbuy]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); act(async () => {
-    const it = ctx.room.items.find((x) => x.id === b.dataset.decorbuy);
-    if (!await ask(`${it.name}을(를) ${it.price}코인에 살까요?`, { ok: '구매' })) return;
-    const next = await api('POST', '/api/room/buy', { itemId: it.id });
-    delete decorTry[it.kind]; roomChanged(next); vibrate(40);
-    toast(next.full ? `${it.name} 구매! 벽이 꽉 차서 아직 걸지는 않았어요. 마이룸 「배치」에서 하나를 떼고 걸어 주세요.` : `${it.name} 구매! 마이룸에 바로 적용했어요.`); // full = 네온 3개가 이미 걸려 있음
   }); }));
 }
