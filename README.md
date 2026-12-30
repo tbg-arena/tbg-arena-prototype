@@ -25,6 +25,7 @@ npm start                 # http://localhost:3000
 COACH_PIN=9876 npm start  # 코치 PIN 지정 (기본값 1234 → 운영 시 꼭 변경)
 ```
 
+- `LOGIN_ONLY=이름,이름` 을 넣으면 그 실명의 회원만 로그인 가능, 나머지는 로그인 · 가입 신청 모두 COMING SOON (이미 로그인한 다른 회원도 막힘, 코치는 그대로). 지우고 다시 배포하면 모두 가능
 - 환경변수는 프로젝트 폴더의 `.env` 에 적어 둬도 됨 (gitignore, Node 20.12+ 에서 자동으로 읽음). 예: `KAKAO_JS_KEY=...`
 
 - 로컬 파일 저장만 쓰면 `npm install` 없이 실행됨 (Node.js 18.12+)
