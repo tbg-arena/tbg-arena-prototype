@@ -1,5 +1,8 @@
 /* ── 콜아웃 (js/features/callouts) */
 /* 진행 순서: 상자 없이 한 줄 */
-.steps { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--muted); }
-.steps i { font-style: normal; color: var(--dim); }
-.steps b { color: var(--ink); }
+
+/* 상대 목록 오른쪽: 전투력 + 나와 견준 말 */
+.pow { flex-shrink: 0; text-align: right; }
+.pow b { display: block; font-size: 18px; line-height: 1.2; }
+.pow span { font-size: 13px; font-weight: 700; color: var(--dim); }
+.pow .danger { color: var(--red-text); } .pow .edge { color: var(--green); }

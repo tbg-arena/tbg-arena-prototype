@@ -48,7 +48,11 @@ assert.equal((await nick(A, '사자', true)).status, 400);                    //
 
 // 회원에게는 어디서도 실명이 안 나가고, 코치에게는 둘 다 나간다
 const { data: c } = await call(A, 'POST', '/api/callouts', { opponentId: B });
-const { data: done } = await call(B, 'POST', `/api/callouts/${c.id}/respond`, { accept: true });
+await call(B, 'POST', `/api/callouts/${c.id}/respond`, { accept: true });
+// 직접 조작 경기: 시작할 때 받는 선수 정보에도 실명 · 전화번호가 없어야 함
+const { data: bout } = await call(B, 'POST', `/api/callouts/${c.id}/bout/start`);
+for (const m of saved.members) assert.ok(!JSON.stringify(bout).includes(m.name) && !JSON.stringify(bout).includes(m.phone));
+const { data: done } = await call(B, 'POST', `/api/callouts/${c.id}/bout`, { inputs: [], leftAt: 0 });
 const urls = ['/api/members', `/api/members/${B}`, `/api/room/${B}`, '/api/fights', '/api/fights/old', `/api/fights/${done.fightId}`];
 for (const url of [...urls, '/api/me', '/api/callouts', '/api/shop', '/api/room', '/api/notices']) {
   const r = await call(A, 'GET', url); assert.equal(r.status, 200, url);

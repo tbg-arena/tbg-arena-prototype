@@ -30,6 +30,8 @@ import './features/combos/member.js';
 import './features/fights/career.js';
 import './features/fights/coach.js';
 import './features/fights/broadcast.js';
+// 직접 조작 경기 (#/play/<콜아웃 id>): 도전을 수락한 회원이 싸우는 화면. 규칙은 arena/bout.mjs (서버와 같은 파일)
+import './features/fights/play.js';
 // 마이룸: 회원 방 화면 (#/room 내 방 · #/room/<id> 남의 방 구경, 홈에서 들어감) — 트로피 진열장 · 가진 샌드백 걸기 · 옷장(features/shop 패널)
 import './features/room/member.js';
 // 상점: 옷 · 샌드백 사는 화면 (#/shop, 마이룸 「상점」 버튼 · 위쪽 COIN 버튼으로 들어감)

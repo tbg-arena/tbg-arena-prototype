@@ -16,3 +16,8 @@
 .fb-say { margin-top: 12px; gap: 8px; }
 .fb-say input { min-width: 0; padding: 10px; font-size: 16px; }
 .fb-say .btn { flex-shrink: 0; min-height: 44px; }
+
+/* 라운드 = 바를 정 자 */
+.tn-stats { display: flex; gap: 8px; margin-top: 2px; font-size: 13px; color: var(--muted); } .tn-stats span { display: inline-flex; align-items: center; gap: 4px; }
+.tally { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 78px; }
+.tally svg { width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 3.2; stroke-linecap: square; } .tally .full { stroke: var(--yellow-text); }

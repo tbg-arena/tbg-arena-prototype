@@ -41,7 +41,7 @@ export function trainingCard(me, days, weeks) {
 
       ${total ? `<div class="tr-block">
         <div class="row tr-head"><b>커리큘럼</b><span class="grow"></span><span class="px tr-num">${done ? `${done}<small>주째</small>` : '<small>시작 전</small>'}</span>${m.laps ? `<span class="badge red">완주 ×${m.laps}</span>` : ''}</div>
-        ${next ? `<div class="small"><span class="muted">다음 수업</span> <b>${next.week}주 · ${esc(next.title || '')}</b>${next.skill ? ` <span class="muted">— ${esc(next.skill)} 배워요</span>` : ''}</div>` : ''}
+        ${next ? `<div class="small"><span class="muted">다음 수업</span> <b>${next.week}주 · ${esc(next.title || '')}</b>${next.skill ? ` <span class="muted">· ${esc(next.skill)}</span>` : ''}</div>` : ''}
       </div>` : ''}
 
       <div class="tr-block">

@@ -118,12 +118,12 @@ function drawHitman(w, f, pose, t) {
 const LW = 160, LH = 100;          // 월드(도트) 해상도
 const FLOOR = 76, CX = LW / 2;     // 발 위치, 링 중앙
 const FONT = 'Galmuri11, "Galmuri11", monospace';
-// 링 · 배경 색 = 경기 캐릭터(히트맨) 11색 계열 — 외곽선 · 망점 없이 평평한 면으로
+// 링 · 배경 색 = 무채색 + 빨강 하나 (선수가 먼저 보이게) — 외곽선 · 망점 없이 평평한 면으로
 const ST = {
-  night: '#181526', crowdBack: '#231f3d', crowdFront: '#1e2370', beam: '#ffce93',
-  mat: '#b9d3d6', matEdge: '#87a0ae', matSide: '#a7c1c6',
-  red: '#b51d38', white: '#faefe6', post: '#225c99', postTop: '#1e2370', pad: '#87a0ae',
-  apron: '#225c99', apronDash: '#1e2370',
+  night: '#111111', crowdBack: '#262524', crowdFront: '#1b1a1a', beam: '#faefe6',
+  mat: '#cfccc7', matEdge: '#85817b', matSide: '#bebab4',
+  red: '#b51d38', white: '#faefe6', post: '#2b2a29', postTop: '#2b2a29', pad: '#85817b',
+  apron: '#1b1a1a', apronDash: '#333130',
 };
 
 const logoImg = new Image(); logoImg.src = '/logo.png';

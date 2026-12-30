@@ -25,6 +25,8 @@ export const ago = (t) => {
 export const record = (m) => `${m.wins}승 ${m.losses}패${m.draws ? ` ${m.draws}무` : ''}`;
 
 // ── 아이콘 · 캐릭터 이미지
+// 탭 아이콘 (12×10 도트, 글자색을 따라감): rows = '#' 이 칠한 점
+export const pixIcon = (rows) => `<svg class="pix" viewBox="0 0 12 10" shape-rendering="crispEdges" aria-hidden="true"><path d="${rows.flatMap((row, y) => [...row].map((c, x) => (c === '#' ? `M${x} ${y}h1v1h-1z` : ''))).join('')}"/></svg>`;
 export const svg = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`; // 탭 아이콘 (24×24 선 아이콘)
 export const sprite = (p, opts) => spriteURL(p, opts);
 // 얼굴 아바타 = 기본 캐릭터 얼굴 그림 (성별). side 는 예전 코너 색 아바타용 — 지금은 안 씀

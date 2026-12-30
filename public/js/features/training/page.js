@@ -17,7 +17,7 @@ async function renderWorkout() {
   $app.innerHTML = `
     <div class="topbar"><span style="width:60px"></span><div class="muted small">오늘 운동 기록</div><span style="width:60px"></span></div>
     <div class="page no-tabs">
-      <div class="muted small">실제로 한 만큼만 적어 주세요. 코치가 확인하면 능력치가 올라요.<br/>능력치 하나는 하루 +1까지 오르니 골고루 하면 더 좋아요.</div>
+      <div class="muted small">실제로 한 만큼만 적어요. 코치가 확인하면 능력치가 올라요.</div>
       <div id="ed"></div>
     </div>
     <div class="backbar"><div class="row"><button class="btn" id="back">← 나가기</button><button class="btn primary grow" id="save" style="justify-content:center">저장</button></div></div>`;

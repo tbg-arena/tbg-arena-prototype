@@ -1,21 +1,25 @@
-/* 게임 소개 페이지 (/intro) — 단색 벽에 창을 뚫고 게임 화면을 통째로 보여 준다. 색은 링 · 글러브 · 매트에서 가져옴 */
+/* 게임 소개 페이지 (/intro): 앱(css/retro.css)과 같은 오락실 도트 게임. 구역마다 다른 스테이지 색 + 검은 도트 테두리, 게임 화면을 통째로 보여 준다 */
 :root {
-  --wall: #a3182f; --night: #181526; --iron: #1a1d1f; --mat: #b9d3d6; --post: #225c99; --cream: #faefe6;
-  --ink: var(--cream); --line: #33393d; --red-text: #ff9aa9;
-  --pad: clamp(20px, 5vw, 88px); --gap: clamp(20px, 3vw, 48px);
-  --pixel: "Galmuri11", monospace;
+  --black: #17121a; --cream: #fffaf0; --ink: #17121a; --muted: #2a1a1f; --yellow: #ffd23f; --red: #d6243c; --red-text: #ab1030;
+  --night: var(--black); --iron: var(--black); --line: #3d3143; --line2: #17121a; --surface: #fffaf0; --surface2: #ffeec2; --well: #f6ecd8;
+  --pad: clamp(20px, 5vw, 88px); --gap: clamp(20px, 3vw, 48px); --pixel: "Galmuri11", monospace; --edge: inset 0 0 0 3px var(--black);
+  --notch: polygon(0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px));
 }
+/* 스테이지 색: 앱의 화면 색과 같은 여섯 가지 */
+section { --stage: #f7ac48; --stage2: #f3a33c; }
+.moves, .ask { --stage: #74c8f2; --stage2: #6cc2ed; } .day { --stage: #6ed3c0; --stage2: #66ccb9; } .bout { --stage: #f9d455; --stage2: #f5ce48; }
+.dress { --stage: #f695a9; --stage2: #f28da2; } .myroom { --stage: #f88f6b; --stage2: #f48762; }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; background: var(--wall); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; } /* 바탕 = 아이폰에서 맨 위 · 아래를 더 당겼을 때 보이는 색 */
-body { margin: 0; background: var(--night); color: var(--cream); font: 400 17px/1.65 Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
+html { scroll-behavior: smooth; background: var(--black); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; } /* 바탕 = 아이폰에서 맨 위 · 아래를 더 당겼을 때 보이는 색 */
+body { margin: 0; background: var(--black); color: var(--ink); font: 400 17px/1.65 Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere; }
 h1, h2, p, dl, dd, ol { margin: 0; padding: 0; }
 h1, h2 { font-weight: 800; letter-spacing: -.03em; line-height: 1.16; text-wrap: balance; }
 h1 { font-size: clamp(2.35rem, 4.7vw, 5rem); }
 h2 { font-size: clamp(1.9rem, 3.6vw, 3.6rem); }
-section { padding: clamp(72px, 10vw, 152px) var(--pad); }
+section { padding: clamp(48px, 6vw, 92px) var(--pad); border-bottom: 6px solid var(--black); background: var(--stage) conic-gradient(var(--stage2) 25%, transparent 0 50%, var(--stage2) 0 75%, transparent 0) 0 0 / 24px 24px; }
 canvas, img { display: block; }
-:focus-visible { outline: 3px solid var(--cream); outline-offset: 3px; }
-.note { font-size: 15px; opacity: .78; }
+:focus-visible { outline: 3px solid var(--black); outline-offset: 3px; }
+.note { font-size: 15px; font-weight: 600; color: var(--muted); }
 
 /* 누르는 것: 게임과 같은 각진 블록 */
 .go { display: inline-flex; align-items: center; justify-content: center; min-height: 60px; padding: 0 34px; background: var(--cream); color: var(--night); font-size: 19px; font-weight: 800; text-decoration: none; box-shadow: 4px 4px 0 var(--night); }
@@ -31,7 +35,7 @@ canvas, img { display: block; }
 .window canvas { width: 100%; aspect-ratio: 160 / 100; image-rendering: pixelated; }
 
 /* 첫 화면 */
-.open { background: var(--wall); min-height: 100svh; padding-block: clamp(18px, 2.4vw, 32px) clamp(36px, 5vw, 72px); display: grid; gap: clamp(20px, 2.2vw, 36px) var(--gap); grid-template: "menu menu" auto "title show" 1fr "context show" 1fr / minmax(0, 1fr) minmax(0, 1.45fr); }
+.open { background: var(--black); min-height: 100svh; padding-block: clamp(18px, 2.4vw, 32px) clamp(36px, 5vw, 72px); display: grid; gap: clamp(20px, 2.2vw, 36px) var(--gap); grid-template: "menu menu" auto "title show" 1fr "context show" 1fr / minmax(0, 1fr) minmax(0, 1.45fr); }
 .menu { grid-area: menu; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .menu a { color: inherit; text-decoration: none; }
 .links { display: flex; gap: clamp(14px, 2.4vw, 32px); }
@@ -52,7 +56,7 @@ canvas, img { display: block; }
 #moveSay { font-size: 20px; line-height: 1.5; min-height: 3em; }
 
 /* 하루: 링 매트 색 위의 기록지 */
-.day { background: var(--mat); color: var(--night); display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; }
+.day { background: var(--stage); color: var(--night); display: grid; gap: var(--gap); grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; }
 .day-say { display: grid; gap: 22px; }
 .day-say p { font-size: 18px; max-width: 28em; }
 .day .choices button { background: rgba(24, 21, 38, .1); }
@@ -74,7 +78,7 @@ canvas, img { display: block; }
 .bout span { max-width: 32em; opacity: .85; }
 
 /* 선수 꾸미기 */
-.dress { background: var(--post); padding-bottom: 0; display: grid; gap: 24px var(--gap); grid-template: "f h" auto "f p" 1fr / minmax(0, .8fr) minmax(0, 1fr); }
+.dress { background: var(--stage); padding-bottom: 0; display: grid; gap: 24px var(--gap); grid-template: "f h" auto "f p" 1fr / minmax(0, .8fr) minmax(0, 1fr); }
 .dress h2 { grid-area: h; align-self: end; }
 .dress .pick { grid-area: p; align-content: start; padding-bottom: clamp(56px, 8vw, 120px); }
 .figure { grid-area: f; display: grid; place-items: end center; }
@@ -87,14 +91,14 @@ canvas, img { display: block; }
 .myroom .room-stage { margin: 8px 0; width: min(100%, 1040px); box-shadow: none; }
 
 /* 묻고 답하기 · 시작 */
-.ask { background: var(--mat); color: var(--night); display: grid; gap: var(--gap); grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+.ask { background: var(--stage); color: var(--night); display: grid; gap: var(--gap); grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
 .ask dl { display: grid; gap: 30px; }
 .ask dt { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
-.start { background: var(--wall); display: grid; gap: 24px; justify-items: start; }
+.start { background: var(--black); display: grid; gap: 24px; justify-items: start; }
 .start .quiet { justify-self: start; display: inline-flex; align-items: center; }
 .start p { max-width: 34em; font-size: 18px; }
 /* 로그인 화면 맨 아래(auth.css .foot)와 같은 글씨 · 양옆 짧은 선 */
-footer { margin-top: -1px; background: var(--wall); padding: 0 var(--pad) calc(36px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: center; gap: 10px; font-family: var(--pixel); font-size: 12px; letter-spacing: 2px; }
+footer { margin-top: -1px; background: var(--black); padding: 0 var(--pad) calc(36px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: center; gap: 10px; font-family: var(--pixel); font-size: 12px; letter-spacing: 2px; }
 footer::before, footer::after { content: ""; width: 18px; height: 3px; background: currentColor; }
 
 /* 휴대폰: 아이폰 18 프로(402×874, Safari 에서 처음 보이는 높이 약 714) 기준으로 구역 하나가 한 화면에 들어오게. 나머지 폰은 같은 규칙으로 늘고 줄어듦 */
@@ -139,3 +143,30 @@ footer::before, footer::after { content: ""; width: 18px; height: 3px; backgroun
 }
 @media (max-width: 360px) { .links a:nth-child(2) { display: none; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* ── 오락실 옷 입히기: 앱과 같은 단추 · 창 · 띠 */
+.open, .moves, .day, .bout, .dress, .myroom, .ask, .start { background: var(--stage) conic-gradient(var(--stage2) 25%, transparent 0 50%, var(--stage2) 0 75%, transparent 0) 0 0 / 24px 24px; color: var(--ink); }
+.open { padding-top: 0; }
+.menu { margin: 0 calc(var(--pad) * -1); padding: 2px var(--pad); background: var(--black); color: var(--cream); border-bottom: 4px solid var(--stage); box-shadow: 0 4px 0 var(--black); }
+.menu a:hover { color: var(--yellow); }
+.go { background: var(--red); color: #fff; clip-path: var(--notch); box-shadow: var(--edge), inset 0 8px 0 rgba(255, 255, 255, .32), inset 0 -10px 0 rgba(23, 18, 26, .28); } .go:hover { background: #e2324a; } .go:active { transform: translateY(2px); box-shadow: var(--edge), inset 0 10px 0 rgba(23, 18, 26, .28); }
+.choices button, .day .choices button { background: var(--surface); color: var(--ink); clip-path: var(--notch); box-shadow: var(--edge), inset 0 -8px 0 rgba(23, 18, 26, .12); }
+.choices button[aria-pressed=true], .day .choices button[aria-pressed=true] { background: var(--black); color: var(--yellow); box-shadow: var(--edge); }
+@media (hover: hover) { .choices button:hover, .day .choices button:hover { background: var(--surface2); } .quiet:hover { background: none; } .choices button[aria-pressed=true]:hover, .day .choices button[aria-pressed=true]:hover { background: var(--black); } }
+.go:focus-visible, .choices button:focus-visible { clip-path: none; }
+.window, .moves .window, .myroom .room-stage { background: var(--black); box-shadow: 0 0 0 5px var(--black), 0 0 0 9px var(--cream), 0 0 0 14px var(--black); }
+/* 말 · 숫자 · 순서는 아이보리 창 안에 */
+.pick #moveSay, .sheet-paper, .bout li, .ask dl div { padding: 16px 18px; background: var(--surface); box-shadow: var(--edge); clip-path: var(--notch); }
+.pick #moveSay { min-height: calc(3em + 32px); font-size: 18px; font-weight: 600; }
+.sheet-paper { padding: clamp(18px, 2.4vw, 34px); } .sheet-paper dl div + div { border-top: 2px solid #e6d9c2; } .sheet-paper dd.up { color: #0b5f86; }
+.bout { gap: 24px; } .bout ol { margin-left: 0; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); counter-reset: r; } .bout li { align-content: start; counter-increment: r; } .bout li::before { content: "R" counter(r); justify-self: start; padding: 4px 9px; background: var(--black); color: var(--yellow); font: 700 18px/1.2 var(--pixel); } .bout li b { font-size: 1.4rem; } .bout span { opacity: 1; }
+.figure { background: linear-gradient(#7a4a26 0 4%, #c2833f 4% 62%, #f1e4cc 62% 64%, #b4774c 64%); box-shadow: 0 0 0 5px var(--black), 0 0 0 9px var(--cream), 0 0 0 14px var(--black); } .figure img { margin-bottom: 14px; }
+.dress { padding-bottom: clamp(48px, 6vw, 92px); align-items: center; } .dress .pick { padding-bottom: 0; }
+.ask { gap: 24px var(--gap); } .ask dl { gap: 10px; } .ask dt { font-size: 18px; }
+footer { padding-top: 24px; background: var(--black); color: var(--cream); }
+@media (max-width: 820px) {
+  section { padding-block: 40px; } .open { padding-top: 0; }
+  .menu { grid-area: menu; } .open .window, .moves .window { box-shadow: none; border-block: 5px solid var(--black); }
+  .bout ol { grid-template-columns: minmax(0, 1fr); gap: 10px; } .figure { justify-self: center; width: min(100%, 260px); } .dress { padding-bottom: 40px; }
+  .myroom .room-stage { box-shadow: 0 0 0 5px var(--black); }
+}

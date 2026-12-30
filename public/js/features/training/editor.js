@@ -1,7 +1,7 @@
 // 오늘 운동 입력칸: 복싱(라운드) + 컨디셔닝(종목 × 양 × 세트). 회원 기록 화면(page.js) · 코치 수정 창(coach.js)이 같이 쓴다
 import { state } from '../../core/state.js';
 import { esc, toast } from '../../core/ui.js';
-import { STAT_LABEL } from '../fighter/components.js';
+import { STAT_LABEL, statIcon } from '../fighter/components.js';
 import { PRESETS, parsePreset } from '../conditioning/presets.js';
 import { dayLabel } from '../conditioning/components.js';
 
@@ -13,6 +13,10 @@ const T = () => state.meta.trainings;
 // '샌드백 3R · 미트 2R'
 export const roundsText = (rounds) => T().filter((t) => rounds[t.id]).map((t) => `${t.label} ${rounds[t.id]}R`).join(' · ');
 export const roundSum = (rounds) => Object.values(rounds).reduce((a, b) => a + b, 0);
+
+// 라운드 수를 바를 정(正) 자로: 한 획 = 1라운드
+const STROKES = ['M4 5H32', 'M18 5V31', 'M18 17H29', 'M9 15V31', 'M2 31H34'];
+const tally = (v) => Array.from({ length: Math.ceil(v / 5) }, (_, k) => `<svg viewBox="0 0 36 36" class="${v - k * 5 > 4 ? 'full' : ''}">${STROKES.slice(0, v - k * 5).map((d) => `<path d="${d}"/>`).join('')}</svg>`).join('');
 
 const blank = () => ({ exercise: '', kg: '', amount: '', unit: 'rep', sets: '3' });
 const secText = (n) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`;
@@ -31,7 +35,8 @@ export function mountEditor(box, { rounds = {}, items = [], last = null }) {
   const order = PRESETS.map((p, i) => i).sort((a, b) => did.has(PRESETS[b][0]) - did.has(PRESETS[a][0]));
   box.innerHTML = `<div class="section-title">복싱 <span class="muted" id="tnSum"></span></div>
     ${T().map((t) => `<div class="tn-row" data-t="${t.id}">
-      <div class="grow"><b>${t.label}</b><div class="muted small">${Object.keys(t.stats).map((k) => STAT_LABEL[k][1]).join(' · ')}</div></div>
+      <div class="grow"><b>${t.label}</b><div class="tn-stats">${Object.keys(t.stats).map((k) => `<span>${statIcon(k)}${STAT_LABEL[k][1]}</span>`).join('')}</div></div>
+      <span class="tally" aria-hidden="true"></span>
       <button type="button" class="btn sm" data-d="-1" aria-label="${t.label} 한 라운드 빼기">−</button>
       <output class="px" aria-label="${t.label} 라운드"></output>
       <button type="button" class="btn sm" data-d="1" aria-label="${t.label} 한 라운드 더하기">+</button></div>`).join('')}
@@ -50,7 +55,7 @@ export function mountEditor(box, { rounds = {}, items = [], last = null }) {
   const drawRounds = () => {
     box.querySelectorAll('.tn-row').forEach((r) => {
       const v = n[r.dataset.t] || 0;
-      r.querySelector('output').textContent = v; r.classList.toggle('on', v > 0);
+      r.querySelector('output').textContent = v; r.querySelector('.tally').innerHTML = tally(v); r.classList.toggle('on', v > 0);
       r.querySelector('[data-d="-1"]').disabled = !v; r.querySelector('[data-d="1"]').disabled = v >= maxRounds;
     });
     const sum = roundSum(n);

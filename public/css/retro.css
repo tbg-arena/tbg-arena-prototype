@@ -1,0 +1,89 @@
+/* 오락실 복싱 게임기: 검은 점수판 + 두꺼운 도트 테두리 + 벽돌 벽 위에 화면마다 다른 강조색 (맨 마지막에 불러와 위에 덮음)
+   색은 '장소'를 뜻한다: 칸 제목과 아래 탭의 그림이 그 화면 색. 한 화면 안에서 항목마다 색을 나누지 않는다 (능력치 아이콘은 계속 한 색)
+   body[data-view] 는 core/router.js 가 주소에 맞춰 붙인다 */
+:root {
+  --notch: polygon(0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px));
+  --black: #17121a; --stage: #f7ac48;
+  --bg: #83392f; --surface: #fffaf0; --surface2: #ffeec2; --well: #f6ecd8; --line: #d9c9ad; --line2: #17121a;
+  --ink: #17121a; --on-ink: #fffaf0; --muted: #45353a; --dim: #55434a; --red: #d6243c; --red-text: #ab1030; --yellow: #ffd23f; --yellow-text: #8a4b00; --green: #0b5f86; --teal: #18a08c; --deep: #17121a; --blue: #2f7be0; --on-neon: #17121a;
+  --edge: inset 0 0 0 3px var(--black);
+}
+/* 스테이지: 홈 · 방 = 주황, 콜아웃 · 상대 분석 = 하늘, 기록 · 운동 · 출석 = 청록, 랭킹 = 분홍, 커리어 · 공지 = 노랑, 필살기 · 상점 = 산호. 코치 탭도 같은 색을 나눠 씀 */
+[data-view=callout], [data-view=fighter], [data-view=members] { --stage: #74c8f2; }
+[data-view=conditioning], [data-view=workout], [data-view=attend], [data-view=feedback] { --stage: #6ed3c0; }
+[data-view=rank], [data-view=approve] { --stage: #f695a9; }
+[data-view=career], [data-view=notices], [data-view=fights] { --stage: #f9d455; }
+[data-view=combos], [data-view=shop] { --stage: #f88f6b; }
+/* 바탕은 모든 화면이 같은 체육관 벽돌 벽 (화면마다 바뀌면 어지러움, 단색은 밋밋함). 화면 색은 칸 제목 글자 · 아래 탭 · 창 윗줄에만 */
+html, body { background: #83392f url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2296%22%20height%3D%2296%22%20viewBox%3D%220%200%2032%2032%22%20shape-rendering%3D%22crispEdges%22%3E%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2232%22%20height%3D%2232%22%20fill%3D%22%235a2622%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%220%22%20width%3D%2215%22%20height%3D%227%22%20fill%3D%22%2383392f%22%2F%3E%3Crect%20x%3D%2216%22%20y%3D%220%22%20width%3D%2215%22%20height%3D%227%22%20fill%3D%22%2383392f%22%2F%3E%3Crect%20x%3D%2232%22%20y%3D%220%22%20width%3D%2215%22%20height%3D%227%22%20fill%3D%22%2383392f%22%2F%3E%3Crect%20x%3D%22-8%22%20y%3D%228%22%20width%3D%2215%22%20height%3D%227%22%20fill%3D%22%2378332b%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%228%22%20width%3D%2215%22%20height%3D%227%22%20fill%3D%22%2383392f%22%2F%3E%3Crect%20x%3D%2224%22%20y%3D%228%22%20width%3D%2215%22%20height%3D%227%22%20fill%3D%22%2383392f%22%2F%3E%3Crect%20x%3D%220%22%20y%3D%2216%22%20width%3D%2215%22%20height%3D%227%22%20fill%3D%22%238f4236%22%2F%3E%3Crect%20x%3D%2216%22%20y%3D%2216%22%20width%3D%2215%22%20height%3D%227%22%20fill%3D%22%2378332b%22%2F%3E%3Crect%20x%3D%2232%22%20y%3D%2216%22%20width%3D%2215%22%20height%3D%227%22%20fill%3D%22%2383392f%22%2F%3E%3Crect%20x%3D%22-8%22%20y%3D%2224%22%20width%3D%2215%22%20height%3D%227%22%20fill%3D%22%2383392f%22%2F%3E%3Crect%20x%3D%228%22%20y%3D%2224%22%20width%3D%2215%22%20height%3D%227%22%20fill%3D%22%2383392f%22%2F%3E%3Crect%20x%3D%2224%22%20y%3D%2224%22%20width%3D%2215%22%20height%3D%227%22%20fill%3D%22%238f4236%22%2F%3E%3C%2Fsvg%3E") 0 0 / auto; }
+
+/* 검은 점수판: 위아래 막대 · 시상대 · 홈의 내 선수 */
+.topbar, .tabbar, .backbar, .podium, .gym, .band, .gym + .profile, .mybar {
+  --bg: #17121a; --surface: #2b2230; --surface2: #3d3143; --well: #17121a; --line: #3d3143; --line2: #6b5a70;
+  --ink: #fffaf0; --on-ink: #17121a; --muted: #e9dfe4; --dim: #c9bac2; --red-text: #ff9aa6; --yellow-text: #ffd23f; --green: #7fe0f5; color: var(--ink);
+}
+/* 경기장: 포도주색 (로그인 뒤 창 · 중계 · 직접 조작) */
+.login, .dark, .pf {
+  --bg: #5c1830; --surface: #7a2341; --surface2: #96305a; --well: #17121a; --line: #96305a; --line2: #17121a;
+  --ink: #fffaf0; --on-ink: #17121a; --muted: #ffe1e2; --dim: #f7c9cf; --red-text: #ffc6cb; --yellow-text: #ffd23f; --green: #9deeff; color: var(--ink);
+}
+.topbar { border-bottom: 0; } .tabbar { border-top: 0; box-shadow: 0 -4px 0 var(--black); } .backbar { border-top: 0; }
+
+/* 아래 탭: 그림이 각자 그 화면 색, 지금 탭은 그 색으로 채움 */
+.tabbar button { --c: #f5a742; color: #fffaf0; } .tabbar button svg { color: var(--c); }
+.tabbar [data-tab=callout], .tabbar [data-tab=members] { --c: #74c8f2; } .tabbar [data-tab=conditioning], .tabbar [data-tab=feedback] { --c: #6ed3c0; }
+.tabbar [data-tab=rank], .tabbar [data-tab=approve] { --c: #f695a9; } .tabbar [data-tab=career], .tabbar [data-tab=fights] { --c: #f9d455; }
+.tabbar button.on { background: var(--c); color: var(--black); } .tabbar button.on svg { color: var(--black); }
+
+/* 칸 제목: 검은 띠에 노란 도트 글자 */
+.section-title { align-items: center; margin: 24px 0 8px; padding: 6px 10px; background: var(--black); color: var(--stage); font-size: 14px; clip-path: var(--notch); }
+.section-title .muted, .section-title .link { color: #f0e6ea; }
+.sheet .section-title, .card .section-title { margin-top: 16px; }
+
+/* 창 · 카드 · 목록: 검은 도트 테두리 */
+.card:not(.profile), .list-item, .empty, .cd-day, .todo, .shop-cell, .ward-cell, .tr-skill, .try-strip { box-shadow: var(--edge); clip-path: var(--notch); border: 0; }
+.list-item + .list-item { margin-top: 5px; } .list-item.me { background: var(--yellow); }
+.card .card, .card .empty { box-shadow: inset 0 0 0 2px var(--line); }
+.todo { padding: 3px 14px; background: var(--surface); } .home-skills > summary.todo-row { margin-top: 10px; padding: 0 14px; background: var(--surface); box-shadow: var(--edge); clip-path: var(--notch); }
+.ward-cell, .shop-cell { background: var(--surface); } .shop-cell.on, .ward-cell.on, .ward-cell.try, .decor-cell.on, .decor-cell.try { background: var(--surface2); box-shadow: var(--edge), inset 0 0 0 6px var(--yellow); border: 0; }
+.banner { box-shadow: var(--edge); clip-path: var(--notch); }
+.sheet, .ask { background: var(--surface); border-top: 0; box-shadow: 0 -4px 0 var(--black), inset 0 6px 0 var(--stage); } .ask { box-shadow: 0 0 0 4px var(--black), inset 0 6px 0 var(--stage); }
+.toast { box-shadow: 0 0 0 3px var(--yellow); }
+
+/* 단추: 위는 밝고 아래는 어두운 오락실 단추 */
+.btn, .btn:not(.primary):not(.ghost):not(.danger) { border: 0; clip-path: var(--notch); box-shadow: var(--edge), inset 0 6px 0 rgba(255, 255, 255, .55), inset 0 -8px 0 rgba(23, 18, 26, .16); }
+.btn.primary, .btn.danger { background: var(--red); color: #fff; box-shadow: var(--edge), inset 0 6px 0 rgba(255, 255, 255, .32), inset 0 -8px 0 rgba(23, 18, 26, .28); } .btn.primary:hover { background: #ec3d52; }
+.btn:active { transform: translateY(2px); opacity: 1; box-shadow: var(--edge), inset 0 8px 0 rgba(23, 18, 26, .22); }
+.btn.ghost { box-shadow: none; } .btn:focus-visible { clip-path: none; }
+:is(.backbar, .dark, .pf, .login) .btn:not(.primary):not(.ghost):not(.danger) { --edge: inset 0 0 0 3px var(--black); background: #ffd23f; color: var(--black); }
+.mybar .btn.sm.primary { background: var(--yellow); color: var(--black); }
+.seg button { background: var(--surface); color: var(--ink); box-shadow: var(--edge); } .seg button.on { background: var(--black); color: #ffd23f; }
+input:not([type=range]):not([type=checkbox]):not([type=radio]), select, textarea { border: 3px solid var(--black); }
+
+/* 홈의 내 선수: 점수판 */
+.page > .gym + .profile { background: var(--black); border-bottom: 4px solid var(--black); } .gym + .profile .cp b { color: #ffd23f; font-size: 30px; }
+.gym + .profile .p-stats { gap: 4px; padding: 4px 10px 12px; } .gym + .profile .p-stats > div { padding: 6px 0; background: var(--surface); }
+.gym-spot span { background: var(--black); }
+.mybar { background: var(--black); box-shadow: inset 0 0 0 3px var(--yellow); margin-right: 0; } .mybar-no { color: var(--yellow); } .mybar .muted { color: var(--muted); }
+.avatar, .list-item .avatar, .list-item:nth-child(3n) .avatar, .list-item:nth-child(3n+1) .avatar { box-shadow: 0 0 0 2px var(--black); }
+.avatar { background: #f5a742; } .list-item:nth-child(3n+1) .avatar { background: #f695a9; } .list-item:nth-child(3n) .avatar { background: #74c8f2; }
+
+/* 경기: 점수판은 검게, 단추는 오락기 색 */
+.pf-hud { background: var(--black); } .dark .arena { background: none; } .pf-card { box-shadow: 0 0 0 4px var(--black), 0 0 0 8px var(--yellow); }
+.pf-pad button { box-shadow: var(--edge), inset 0 7px 0 rgba(255, 255, 255, .32), inset 0 -9px 0 rgba(23, 18, 26, .28); clip-path: var(--notch); } .pf-dodge { background: #f08a1d; color: var(--black); } .pf-guard { background: #2f7be0; } .pf-fin:not(.on) { background: #7a2341; }
+.pf-pad button:active, .pf-pad .on:not(.pf-fin) { box-shadow: var(--edge), inset 0 10px 0 rgba(23, 18, 26, .3); }
+.scoreboard, .hp { border-color: var(--black); }
+
+/* 벽돌 위에 바로 쓰는 글자는 밝게, 아이보리 칸 안에서는 다시 짙게 */
+.page { --ink: #fffaf0; --muted: #fff1e4; --dim: #f3e2d6; --yellow-text: #ffd23f; --red-text: #ffc0c5; --green: #a5ecff; color: var(--ink); } .page > .muted, .page .room-owner .muted, #ed > .muted { font-weight: 600; }
+.sheet, .home-skills > summary, .page :is(.card, .list-item, .todo, .weapon, .plan-cell, .cd-day, .shop-cell, .ward-cell, .tn-row, .seg, .badge, .btn, .empty, .banner, .try-strip, .tr-skill, .edit-bar, .lsearch, .cd-presets, input, select, textarea) { --ink: #17121a; --muted: #45353a; --dim: #55434a; --yellow-text: #8a4b00; --red-text: #ab1030; --green: #0b5f86; color: var(--ink); }
+.page :is(.btn.primary, .btn.danger, .badge.red, .badge.solid, .badge.blue, .badge.green, .seg button.on) { color: #fff; } .page .lchip { background: var(--black); color: #ffd23f; } .page .lchip:is(.off, .moved) { background: #f6ecd8; color: #45353a; } .page .seg button.on { color: #ffd23f; } .page .muted { color: var(--muted); }
+.gym + .profile, .podium, .mybar, .page > .gym + .profile { --ink: #fffaf0; --yellow-text: #ffd23f; color: var(--ink); }
+.gym + .profile, .podium, .mybar { --muted: #e9dfe4; --dim: #c9bac2; }
+.tn-row { margin: 0 0 5px; padding: 6px 12px; border: 0; background: var(--surface); box-shadow: var(--edge); clip-path: var(--notch); }
+/* 안쪽 면이 테두리를 덮는 카드는 테두리를 맨 위에 다시 그림 */
+.training::after, .cd-presets::after, .notice::after { content: ""; position: absolute; inset: 0; box-shadow: var(--edge); pointer-events: none; } .cd-presets { position: relative; clip-path: var(--notch); }
+.lsearch { border: 3px solid var(--black); } .lsearch input:not([type=range]):not([type=checkbox]):not([type=radio]) { border: 0; } .lcta { background: var(--bg); }
+.edit-bar { padding: 10px; background: var(--surface); box-shadow: var(--edge); clip-path: var(--notch); }
+.pf-hp { box-shadow: 0 0 0 2px #fffaf0; }
+.weapon, .plan-cell { box-shadow: var(--edge); clip-path: var(--notch); }

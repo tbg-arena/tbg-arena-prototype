@@ -1,24 +1,25 @@
 // 회원 콜아웃 탭: 받은/보낸 콜아웃 · 상대 지목 · 지난 콜아웃
-import { ask, esc, svg, ago, avatar, record, toast, vibrate, openModal, closeModal } from '../../core/ui.js';
+import { ask, esc, svg, pixIcon, ago, avatar, record, toast, vibrate, openModal, closeModal } from '../../core/ui.js';
 import { state } from '../../core/state.js';
 import { api, act } from '../../core/api.js';
 import { route, go } from '../../core/router.js';
 import { memberTab } from '../../core/tabs.js';
 import { statusBadge as st } from './status.js';
 import { tierMark, verdict } from '../fighter/components.js';
+import { bandView, mountBand } from '../fighter/bands.js';
 import { mountFightFinisher } from '../fighter/finisher.js';
 import { todayKST } from '../attendance/calendar.js';
 
 memberTab({
   id: 'callout', order: 20, label: '콜아웃',
-  icon: svg('<path d="M3 10v4h3l7 4V6L6 10H3z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>'),
+  icon: pixIcon(['.......##...', '.....####..#', '..#######.#.', '.########...', '.########.##', '.########...', '..#######.#.', '...######..#', '...##..##...', '...###......']),
   dot: ({ me }) => me.pendingForMe,
   load: async () => {
     const [members, callouts] = await Promise.all([api('GET', '/api/members'), api('GET', '/api/callouts')]);
     return { members, callouts };
   },
   view: ({ me, members, callouts }) => calloutView(me, members, callouts),
-  bind: () => { bindCalloutActions(); bindSearch(); },
+  bind: ({ me, members, callouts }) => { bindCalloutActions(); bindSearch(); mountBand('callout', [me.member, bandFoe(me, members, callouts)]); },
 });
 
 // 콜아웃을 보낼 수 없는 이유 (보낼 수 있으면 null). 서버 callouts/routes.js 의 검사와 같은 조건 — 한마디까지 쓰고 나서 막히지 않게
@@ -26,6 +27,7 @@ memberTab({
 export function calloutBlock(me, o, callouts) {
   const between = callouts.filter((c) => c.opponentId === o.id || c.challengerId === o.id);
   const wait = between.find((c) => c.status === 'pending_opponent');
+  if (between.some((c) => c.status === 'playing')) return '경기 준비 · 상대가 싸울 차례';
   if (wait) return wait.challengerId === o.id ? '도전 받음 · 콜아웃 탭에서 답하기' : '보냄 · 수락 대기';
   if (between.some((c) => c.status !== 'cancelled' && todayKST(c.createdAt) === todayKST())) return '내일 다시 · 하루 한 번';
   if (!o.hasNick) return '닉네임 정하기 전';
@@ -36,6 +38,13 @@ export function calloutBlock(me, o, callouts) {
 // 받은 도전장에 답하는 버튼. 동작은 bindCalloutActions. 홈은 창을 여는 '답하기' 하나만 (창 안에 거절 · 수락), 콜아웃 탭은 거절 · 수락 둘 다
 export const answerButton = (c, cls, text = '답하기') => `<button class="btn sm ${cls}" data-accept="${c.id}" data-name="${esc(c.challenger)}" data-msg="${esc(c.message)}" data-foe="${c.challengerId}" ${c.ready ? 'data-ready="1"' : ''}>${text}</button>`;
 const answerButtons = (c, cls = '') => `<button class="btn sm ${cls}" data-decline="${c.id}" data-name="${esc(c.challenger)}">거절</button>${answerButton(c, `primary ${cls}`, '수락')}`;
+
+// 그림 띠의 홍코너: 나에게 도전한 회원, 없으면 전투력이 가장 비슷한 회원
+const byPower = (me, members) => members.filter((x) => x.id !== me.member.id).sort((a, b) => Math.abs(a.power - me.member.power) - Math.abs(b.power - me.member.power));
+function bandFoe(me, members, callouts) {
+  const c = callouts.find((x) => x.opponentId === me.member.id && x.status === 'pending_opponent');
+  return members.find((x) => x.id === c?.challengerId) || byPower(me, members)[0];
+}
 
 let query = ''; // 상대 검색어 (다시 그려도 유지)
 function bindSearch() {
@@ -55,17 +64,17 @@ function calloutView(me, members, callouts) {
   const myId = me.member.id;
   const open = (c) => c.status === 'pending_opponent';
   const incoming = callouts.filter((c) => c.opponentId === myId && open(c));
-  const outgoing = callouts.filter((c) => c.challengerId === myId && open(c));
-  const past = callouts.filter((c) => !open(c)).slice(0, 10);
+  const outgoing = callouts.filter((c) => c.challengerId === myId && open(c)), toPlay = callouts.filter((c) => c.opponentId === myId && c.status === 'playing');
+  const past = callouts.filter((c) => !open(c) && !toPlay.includes(c)).slice(0, 10);
   // 실력이 비슷한 상대부터 (전투력 차이가 작은 순)
-  const myPower = me.member.power;
-  const others = members.filter((x) => x.id !== myId).sort((a, b) => Math.abs(a.power - myPower) - Math.abs(b.power - myPower));
+  const others = byPower(me, members);
   const diffTag = (o) => {
     const v = verdict(o, me.member);
-    return `<span class="badge ${v.cls === 'even' ? 'solid' : ''}">${v.label} ${v.diff > 0 ? '+' : ''}${v.diff}</span>`;
+    return `<span class="${v.cls}">${v.label}</span>`;
   };
   return `
-    <div class="steps"><b>콜아웃</b><i>→</i>상대 수락<i>→</i>자동 경기</div>
+    ${bandView()}
+    ${toPlay.map((c) => `<div class="card row"><div class="grow"><b>${esc(c.challenger)}</b> <span class="muted">님과의 경기</span><div class="muted small">15분 안에 시작하지 않으면 자동 경기로 치러져요</div></div><button class="btn sm primary" data-go="#/play/${c.id}">싸우기</button></div>`).join('')}
     ${incoming.length ? `<div class="section-title">받은 콜아웃 <span class="muted">${incoming.length}건</span></div>` : ''}
     ${incoming.map((c) => `
       <div class="card">
@@ -89,9 +98,9 @@ function calloutView(me, members, callouts) {
     ${others.length ? others.map((o) => { const block = calloutBlock(me, o, callouts); return `
       <div class="list-item" data-find="${esc(o.name)}">
         <div data-go="#/fighter/${o.id}" style="cursor:pointer">${avatar(o)}</div>
-        <div class="grow" style="min-width:0;cursor:pointer" data-go="#/fighter/${o.id}"><div class="ellipsis" style="font-weight:800">${esc(o.name)}${tierMark(o)}</div>
-          <div class="muted small">전투력 <b class="px" style="color:var(--ink)">${o.power}</b> · ${record(o)} · 기술 ${o.skillCount}</div>
-          <div style="margin-top:4px">${diffTag(o)}</div></div>
+        <div class="grow" style="min-width:0;cursor:pointer" data-go="#/fighter/${o.id}"><div class="lname ellipsis">${esc(o.name)}${tierMark(o)}</div>
+          <div class="muted small">${record(o)}</div></div>
+        <div class="pow"><b class="px">${o.power}</b>${diffTag(o)}</div>
         ${block ? `<span class="badge">${block.split(' · ')[0]}</span>`
           : `<button class="btn sm outline" data-callout="${o.id}" data-name="${esc(o.name)}">콜아웃</button>`}
       </div>`; }).join('') : '<div class="card empty">닉네임을 정한 회원이 아직 없어요.</div>'}
@@ -115,7 +124,7 @@ function openAnswer(b, pick = {}) {
       ${ready ? `<div class="foe-ready"><b>${esc(name)} 님은 필살기 준비 완료</b><span class="small">무엇인지는 경기에서 드러나요</span></div>` : ''}
       <button class="btn sm block" id="scout" style="margin-bottom:14px">상대 분석 보기</button>
       <div id="fin"></div>
-      <div class="muted small" style="margin-top:12px">수락하면 바로 경기가 치러지고 되돌릴 수 없어요.</div>
+      <div class="muted small" style="margin-top:12px">수락하면 내가 직접 싸워요. 상대는 실력대로 움직이는 엔진이 대신 싸워요.</div>
       <div class="row sheet-act"><button class="btn grow" id="no">거절</button><button class="btn primary grow" id="ok">수락하고 경기</button></div>`,
   (el) => {
     const fin = mountFightFinisher(el.querySelector('#fin'), state.me, pick);
@@ -124,8 +133,7 @@ function openAnswer(b, pick = {}) {
     el.querySelector('#no').onclick = () => decline(id, name);
     el.querySelector('#ok').onclick = () => act(async () => {
       const c = await api('POST', `/api/callouts/${id}/respond`, { accept: true, ...fin() }); vibrate(40);
-      if (state.tab !== 'home') return go(`#/fight/${c.fightId}`);
-      toast('경기가 치러졌어요! 경기 보기를 눌러 확인하세요.'); route(); // 홈에선 그 자리에서 끝내고, 할 일에 경기 보기가 뜬다
+      go(`#/play/${c.id}`); // 도전받은 사람이 직접 싸운다 (features/fights/play.js)
     });
   });
 }
@@ -134,7 +142,7 @@ export function bindCalloutActions() { // 선수 분석 화면의 콜아웃 버�
   document.querySelectorAll('[data-callout]').forEach((b) => (b.onclick = () => {
     openModal(`
       <h3>${esc(b.dataset.name)} 님에게 콜아웃</h3>
-      <div class="muted small" style="margin-bottom:10px">상대가 수락하면 바로 경기가 치러져요. 같은 상대와는 하루 한 번이에요.</div>
+      <div class="muted small" style="margin-bottom:10px">상대가 수락하면 상대는 직접, 나는 실력대로 엔진이 대신 싸워요. 같은 상대와는 하루 한 번이에요.</div>
       <label class="field" for="msg">한마디 (선택)</label>
       <input id="msg" maxlength="80" placeholder="예: 금요일 스파링 빚 갚으러 간다" style="margin-bottom:14px" />
       <div id="fin"></div>

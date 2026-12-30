@@ -1,8 +1,17 @@
 // 선수 카드 · 능력치 막대 (홈, 선수 분석, 코치 회원 관리에서 같이 쓴다)
 import { esc, record } from '../../core/ui.js';
-import { baseURL } from '../../arena/figure.js';
 
 export const STAT_LABEL = { power: ['PWR', '파워'], speed: ['SPD', '스피드'], stamina: ['STA', '체력'], iq: ['IQ', 'IQ'], chin: ['DEF', '맷집'] };
+
+// 능력치 아이콘 (한 가지 색 도트): 글러브 · 번개 · 하트 · 전구 · 방패. 이름은 화면에 같이 적거나 title 로
+const STAT_PX = {
+  power: ['.####....', '#####.##.', '########.', '########.', '########.', '.######..', '..#####..', '..#####..', '.........'],
+  speed: ['.....##..', '....##...', '...##....', '..#####..', '....##...', '...##....', '..##.....', '..#......', '.........'],
+  stamina: ['.##...##.', '####.####', '#########', '#########', '.#######.', '..#####..', '...###...', '....#....', '.........'],
+  iq: ['..#####..', '.#######.', '.#######.', '.#######.', '..#####..', '...###...', '.........', '...###...', '....#....'],
+  chin: ['#########', '#########', '####.####', '###...###', '####.####', '.#######.', '.#######.', '..#####..', '....#....'],
+};
+export const statIcon = (k) => `<svg class="stat-ic" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path d="${STAT_PX[k].flatMap((row, y) => [...row].map((c, x) => (c === '#' ? `M${x} ${y}h1v1h-1z` : ''))).join('')}"/></svg>`;
 
 // 등급 표시: 이름 옆 점 그림 하나 (신 등급 = 금 왕관, 생체 출전 = 은 메달). 히트맨 색, 외곽선 없음
 // 격자 글자 → 색: l 밝은 금 · d 금 그늘 · r 빨강 · b 파랑 · g 은 · s 은 그늘 · w 흰 반짝이
@@ -23,7 +32,7 @@ export function statBars(stats) {
 
 // 오른 능력치 칩: { power: 1.2, stamina: 0.4 } → [PWR +1.2] [STA +0.4] (0.1 미만은 생략) — 홈 '오늘' 띠 · 기록 탭
 export const gainChips = (g = {}) => Object.entries(STAT_LABEL).filter(([k]) => (g[k] || 0) >= 0.1)
-  .map(([k, [ic, lb]]) => `<span class="gain px" title="${lb}">${ic} +${g[k]}</span>`).join('');
+  .map(([k, [, lb]]) => `<span class="gain">${statIcon(k)}${lb} <b class="px">+${g[k]}</b></span>`).join('');
 
 // 상대 평가 (콜아웃 목록 · 선수 분석 공용): 상대 전투력 / 내 전투력으로 판정
 export function verdict(o, me) {
@@ -33,21 +42,20 @@ export function verdict(o, me) {
   return { label, cls, diff };
 }
 
-// 홈의 내 선수 카드 (첫 화면에 바로가기까지 들어오도록 작게)
+// 홈의 내 선수 줄: 이름 · 전적 · 전투력 · 능력치 (모습은 위 체육관 장면에 있음)
 export function fighterCard(m) {
   const badges = [m.streak >= 2 ? `<span class="badge red">${m.streak}연승 중</span>` : '', m.laps ? `<span class="badge red">31주 완주${m.laps > 1 ? ` ×${m.laps}` : ''}</span>` : '',
     ...(m.titles || []).map((t) => `<span class="badge solid">${esc(t)} 마스터</span>`)].join('');
   return `
     <div class="card profile">
       <div class="p-head">
-        <div class="sprite-box base"><img src="${baseURL(m)}" alt="" /></div>
         <div class="grow" style="min-width:0">
           <div class="name">${esc(m.name)}${tierMark(m)}</div>
           <div class="small muted">${record(m)}</div>
         </div>
-        <div class="cp"><span>POWER</span><b>${m.power}</b></div>
+        <div class="cp"><span>전투력</span><b>${m.power}</b></div>
       </div>
       ${badges ? `<div class="titles">${badges}</div>` : ''}
-      <div class="p-stats">${Object.entries(STAT_LABEL).map(([k, [, lb]]) => `<div><b class="px">${m.stats[k]}</b><span>${lb}</span></div>`).join('')}</div>
+      <div class="p-stats">${Object.entries(STAT_LABEL).map(([k, [, lb]]) => `<div><span>${statIcon(k)}${lb}</span><b class="px">${m.stats[k]}</b></div>`).join('')}</div>
     </div>`;
 }
