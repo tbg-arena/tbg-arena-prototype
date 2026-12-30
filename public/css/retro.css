@@ -76,7 +76,7 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]), select, textarea
 
 /* 벽돌 위에 바로 쓰는 글자는 밝게, 아이보리 칸 안에서는 다시 짙게 */
 .page { --ink: #fffaf0; --muted: #fff1e4; --dim: #f3e2d6; --yellow-text: #ffd23f; --red-text: #ffc0c5; --green: #a5ecff; color: var(--ink); } .page > .muted, .page .room-owner .muted, #ed > .muted { font-weight: 600; }
-.sheet, .home-skills > summary, .page :is(.card, .list-item, .todo, .weapon, .plan-cell, .cd-day, .shop-cell, .ward-cell, .tn-row, .seg, .badge, .btn, .empty, .banner, .try-strip, .tr-skill, .edit-bar, .lsearch, .cd-presets, input, select, textarea) { --ink: #17121a; --muted: #45353a; --dim: #55434a; --yellow-text: #8a4b00; --red-text: #ab1030; --green: #0b5f86; color: var(--ink); }
+.sheet, .home-skills > summary, .page :is(.card, .list-item, .todo, .weapon, .plan-cell, .cd-day, .shop-cell, .ward-cell, .tn-row, .seg, .badge, .btn, .empty, .banner, .try-strip, .tr-skill, .edit-bar, .lsearch, .cd-presets, .cd-pr, .cd-line, .cd-pick, .type-dot, .fin-stage, .fin-pad, .foe-ready, .slot-pick, .lcur-body, input, select, textarea) { --ink: #17121a; --muted: #45353a; --dim: #55434a; --yellow-text: #8a4b00; --red-text: #ab1030; --green: #0b5f86; color: var(--ink); }
 .page :is(.btn.primary, .btn.danger, .badge.red, .badge.solid, .badge.blue, .badge.green, .seg button.on) { color: #fff; } .page .lchip { background: var(--black); color: #ffd23f; } .page .lchip:is(.off, .moved) { background: #f6ecd8; color: #45353a; } .page .seg button.on { color: #ffd23f; } .page .muted { color: var(--muted); }
 .gym + .profile, .podium, .mybar, .page > .gym + .profile { --ink: #fffaf0; --yellow-text: #ffd23f; color: var(--ink); }
 .gym + .profile, .podium, .mybar { --muted: #e9dfe4; --dim: #c9bac2; }
@@ -87,3 +87,4 @@ input:not([type=range]):not([type=checkbox]):not([type=radio]), select, textarea
 .edit-bar { padding: 10px; background: var(--surface); box-shadow: var(--edge); clip-path: var(--notch); }
 .pf-hp { box-shadow: 0 0 0 2px #fffaf0; }
 .weapon, .plan-cell { box-shadow: var(--edge); clip-path: var(--notch); }
+.cd-pr, .cd-pr.on, .cd-line { box-shadow: var(--edge); clip-path: var(--notch); } .cd-pr.on { background: var(--yellow); } .cd-pr b { text-shadow: none; } .page .cd-pick button.on { color: #ffd23f; }
