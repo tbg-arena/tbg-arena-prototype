@@ -1,11 +1,12 @@
 // 회원 '출석' 화면 (#/attend, 홈의 출석 카드 · 기록 탭 훈련 카드로 들어옴)
-// 체육관 안에서 '출석하기' → 이 기기 위치를 확인해 체육관 반경 안이면 출석 + 출석 기록 달력
+// 체육관 안에서 '출석하기' → 이 기기 위치를 확인해 체육관 반경 안이면 출석 + 출석 기록 달력 (출석한 날을 누르면 그날 기록)
 import { state } from '../../core/state.js';
 import { $app, svg, toast, vibrate, openModal, closeModal } from '../../core/ui.js';
 import { api, act } from '../../core/api.js';
 import { go, addPage } from '../../core/router.js';
 import { attendCalendar, bindAttendCalendar, weekCount } from './calendar.js';
 import { locate } from './geo.js';
+import { openDaySheet } from '../conditioning/day-sheet.js';
 
 addPage('attend', renderAttend, { needsId: false });
 
@@ -38,11 +39,11 @@ async function renderAttend() {
     <div class="page no-tabs">
       ${checkCard(a)}
       <div class="section-title">출석 기록</div>
-      <div class="card att-cal">${attendCalendar(a.days, a.today)}</div>
+      <div class="card att-cal">${attendCalendar(a.days, a.today, undefined, true)}</div>
     </div>
     <div class="backbar"><button class="btn block" id="back">← 돌아가기</button></div>`;
   document.getElementById('back').onclick = () => (history.length > 1 ? history.back() : go('#/home'));
-  bindAttendCalendar($app, a.days, a.today);
+  bindAttendCalendar($app, a.days, a.today, { onPick: openDaySheet }); // 출석한 날을 누르면 그날 한 것 (기록 탭 달력과 같은 창)
   bindCheckIn(renderAttend);
   window.scrollTo(0, 0);
 }

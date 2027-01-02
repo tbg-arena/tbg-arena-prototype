@@ -1,5 +1,6 @@
-// 회원 '기록' 탭: 체육관에서 한 것이 쌓이는 곳 — 이번 주 훈련(출석 · 커리큘럼 · 배운 기술) · 이번 주 오른 능력치
-// · 컨디셔닝 요약 · 최고 기록 · 날짜별 하루 카드(출석 · 배운 주차 · 운동 · 오른 능력치)
+// 회원 '기록' 탭: 체육관에서 한 것이 쌓이는 곳
+//   이번 주 훈련(출석 · 커리큘럼 · 배운 기술) · 능력치(이번 주 오른 양 + 오각형 + 바로 아래 추천)
+//   · 컨디셔닝 요약 · 최고 기록 · 기록 [날짜별 | 달력] (달력에서 출석한 날을 누르면 그날 한 것: day-sheet.js)
 // 수업은 코치가, 운동(복싱 · 컨디셔닝)은 회원이 홈에서 적는다 (training/page.js). 여기선 보기만.
 // 탭 id 는 예전 그대로 'conditioning' (홈 '오늘' 띠가 #/conditioning 으로 들어옴)
 import { bandView, mountBand } from '../fighter/bands.js';
@@ -7,48 +8,61 @@ import { state } from '../../core/state.js';
 import { esc, pixIcon } from '../../core/ui.js';
 import { api } from '../../core/api.js';
 import { memberTab, renderMember } from '../../core/tabs.js';
-import { historyList, kgText, amountText, setText, dayLabel } from './components.js';
+import { historyList, kgText, amountText } from './components.js';
+import { dayCard, openDaySheet } from './day-sheet.js';
 import { trainingCard } from '../fights/training.js';
-import { roundsText } from '../training/editor.js';
 import { gainChips } from '../fighter/components.js';
+import { statRadar } from '../fighter/radar.js';
+import { attendCalendar, bindAttendCalendar, todayKST, ym } from '../attendance/calendar.js';
 
-let filter = null; // 최고 기록 칩을 누르면 그 종목 기록만
+let filter = null;      // 최고 기록 칩을 누르면 그 종목 기록만
+let logView = 'list';   // 기록: 'list' 날짜별 · 'cal' 달력
+let calMonth = null;    // 달력에서 보고 있는 달 (4초마다 다시 그려도 그 달 그대로, null = 이번 달)
 
 memberTab({
   id: 'conditioning', order: 25, label: '기록', // 콜아웃(20)과 랭킹(30) 사이 = 탭 가운데
   icon: pixIcon(['............', '..########..', '......#.....', '......#.....', '...#..####..', '...#..#.....', '...#..#.....', '...#..#.....', '.##########.', '............']),
   load: async () => {
     // 커리큘럼(주차 이름)은 잘 안 바뀌어서 한 번만 받아 둔다
-    const [cd, log, att, weeks] = await Promise.all([
+    const [cd, log, att, advice, weeks] = await Promise.all([
       api('GET', '/api/conditioning'),
       api('GET', '/api/me/log'),
       api('GET', '/api/me/attendance').catch(() => ({ days: [] })),
+      api('GET', '/api/me/advice').catch(() => []),
       state.meta.weeks?.length ? state.meta.weeks : api('GET', '/api/curriculum').catch(() => []),
     ]);
     state.meta.weeks = weeks;
-    return { cd, log, days: att.days || [], weeks };
+    return { cd, log, days: att.days || [], today: att.today || todayKST(), advice, weeks };
   },
   view: (d) => recordView(d),
-  bind: ({ me }) => {
+  bind: ({ me, days, today }) => {
     mountBand('record', [me.member]);
     document.querySelectorAll('[data-cdpr]').forEach((b) => (b.onclick = () => {
       filter = filter === b.dataset.cdpr ? null : b.dataset.cdpr;
       renderMember('conditioning');
     }));
+    document.querySelectorAll('[data-logv]').forEach((b) => (b.onclick = () => { logView = b.dataset.logv; renderMember('conditioning'); }));
+    const cal = document.querySelector('.rec-cal');
+    if (cal) bindAttendCalendar(cal, days, today, { onPick: openDaySheet, onMove: (m) => { calMonth = m; } });
   },
 });
 
 // 이번 주 유산소 합계: 2,000m · 12:30 · 40kcal (있는 것만)
 const cardio = (w) => [w.meters ? amountText(w.meters, 'm') : null, w.seconds ? amountText(w.seconds, 'sec') : null, w.kcal ? amountText(w.kcal, 'kcal') : null].filter(Boolean).join(' · ');
 
-function recordView({ me, cd, log, days, weeks }) {
+function recordView({ me, cd, log, days, today, advice, weeks }) {
   if (filter && !cd.entries.some((e) => e.exercise === filter)) filter = null;
-  const w = cd.week, week = gainChips(me.member.growth?.week);
+  const w = cd.week, week = gainChips(me.member.growth?.thisWeek);
   return `
     ${bandView()}
     ${trainingCard(me, days, weeks)}
-    <div class="section-title">이번 주 오른 능력치</div>
-    <div class="card rec-gain">${week ? `<div class="ts-gains" style="margin:0">${week}</div>` : '<span class="muted small">수업을 듣거나 기록한 운동을 코치가 확인하면 여기 쌓여요</span>'}</div>
+    <div class="section-title">능력치</div>
+    <div class="card rec-radar">
+      <div class="rec-week"><span class="rec-k">이번 주 오른 능력치</span>
+        ${week ? `<div class="ts-gains">${week}</div>` : '<div class="muted small">아직 없어요</div>'}</div>
+      ${statRadar(me.member.stats)}
+      ${adviceView(advice)}
+    </div>
 
     <div class="section-title">컨디셔닝</div>
     <div class="card cd-sum">
@@ -68,19 +82,26 @@ function recordView({ me, cd, log, days, weeks }) {
     ${filter
       ? `<div class="section-title">${esc(filter)} 기록 <button class="link" data-cdpr="${esc(filter)}" style="padding:4px">전체 보기</button></div>
         ${historyList(cd.entries, { filter })}`
-      : `<div class="section-title">날짜별 기록 <span class="muted">최근 60일</span></div>
-        ${log.days.length ? log.days.map(dayCard).join('') : '<div class="card empty">아직 기록이 없어요.<br/>체육관에서 출석하고 수업을 들으면 하루씩 쌓여요.</div>'}`}`;
+      : `<div class="section-title">기록</div>
+        <div class="seg two rec-seg" role="tablist">${[['list', '날짜별'], ['cal', '달력']].map(([k, t]) => `<button role="tab" data-logv="${k}" class="${logView === k ? 'on' : ''}" aria-selected="${logView === k}">${t}</button>`).join('')}</div>
+        ${logView === 'list' ? listView(log) : calView(days, today)}`}`;
 }
 
-// 하루 카드: 출석 · 배운 주차 · 운동 줄 · 그날 오른 능력치
-function dayCard(d) {
-  const gain = gainChips(d.total);
-  return `<div class="cd-day">
-    <div class="cd-day-head"><b class="px">${dayLabel(d.day)}</b><span class="muted small">${d.attended ? '출석 ✓' : '출석 없음'}${d.check === 'wait' ? ' · 코치 확인 대기' : d.check === 'done' ? ' · 코치 확인 ✓' : ''}</span></div>
-    ${d.lesson ? `<div class="cd-row"><div class="grow"><div class="cd-name">${d.lesson.week}주 · ${esc(d.lesson.title)}</div>${d.lesson.skill ? `<div class="muted small">기술 · ${esc(d.lesson.skill)}</div>` : ''}</div><span class="badge line">수업</span></div>` : ''}
-    ${d.training ? `<div class="cd-row"><div class="grow small">${roundsText(d.training)}</div><span class="badge line">복싱</span></div>` : ''}
-    ${d.workouts.map((e) => `<div class="cd-row"><div class="grow"><div class="cd-name">${esc(e.exercise)}</div></div><div class="cd-set px">${setText(e)}</div></div>`).join('')}
-    ${d.feedback ? `<div class="cd-row"><div class="grow"><div class="muted small">코치 피드백</div><div class="small">${esc(d.feedback)}</div></div></div>` : ''}
-    ${gain ? `<div class="cd-row"><div class="ts-gains" style="margin:0">${gain}</div></div>` : ''}
-  </div>`;
+// 오각형 바로 아래 추천 몇 개 (서버 fighter/advice.js: 태그 · 할 것 · 이유, 바로 가는 화면이 있으면 버튼). 없으면 안 그림
+function adviceView(list) {
+  if (!list.length) return '';
+  return `<div class="rec-tips">${list.map((t) => `
+    <div class="rec-tip">
+      <span class="badge line">${esc(t.tag)}</span>
+      <div class="grow"><b>${esc(t.title)}</b><div class="muted small">${esc(t.why)}</div></div>
+      ${t.go ? `<button class="btn sm" data-go="${esc(t.go)}" aria-label="${esc(t.title)} 보러 가기">보기</button>` : ''}
+    </div>`).join('')}</div>`;
+}
+
+const listView = (log) => (log.days.length ? log.days.map(dayCard).join('')
+  : '<div class="card empty">아직 기록이 없어요.<br/>체육관에서 출석하고 수업을 들으면 하루씩 쌓여요.</div>');
+
+function calView(days, today) {
+  const month = calMonth && calMonth <= ym(today) ? calMonth : ym(today);
+  return `<div class="card rec-cal">${attendCalendar(days, today, month, true)}</div>`;
 }
