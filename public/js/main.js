@@ -22,6 +22,8 @@ import './features/attendance/member.js';
 import './features/lessons/coach.js';
 // 첫 진도 설정: 처음 로그인한 회원이 지금까지 배운 주차를 직접 고르는 화면 (#/setup)
 import './features/lessons/setup.js';
+// 커리큘럼: 회원 진도 길 · 기술 트리 화면 (#/curriculum, 기록 탭 '커리큘럼' 칸에서 들어감) — 주차를 누르면 동작 · 코치 영상 · 지도 포인트
+import './features/lessons/curriculum-page.js';
 // 닉네임: 처음 정하는 화면 (#/nickname) · 상점의 변경권
 import './features/nickname/nickname.js';
 // 콤비네이션: 회원 '내 콤비' 화면 (#/combos, 홈에서 들어감) — 배운 기술로 된 콤비가 열리고 필살기로 장착

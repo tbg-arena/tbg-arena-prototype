@@ -2,6 +2,7 @@ import { esc } from '../../core/ui.js';
 
 // 기록 탭 맨 위 '내 훈련' 카드: 체육관에서 실제로 한 것(이번 주 출석 · 커리큘럼 · 최근 배운 기술)
 // 커리큘럼 주차 수는 코치가 늘릴 수 있어서 칸 게이지 없이 숫자와 다음 수업만 보여 준다
+// 커리큘럼 · 최근 배운 기술 칸을 누르면 커리큘럼 화면 (lessons/curriculum-page.js 의 진도 · 기술)
 const DAY = 864e5;
 const kstToday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 서버와 같은 KST 날짜
 const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * DAY).toISOString().slice(0, 10);
@@ -39,13 +40,13 @@ export function trainingCard(me, days, weeks) {
         <div class="tr-week">${week.map((d, i) => `<div class="${set.has(d) ? 'on' : ''} ${d === today ? 'today' : ''} ${d > today ? 'future' : ''}"><i></i><span>${'월화수목금토일'[i]}</span></div>`).join('')}</div>
       </div>
 
-      ${total ? `<div class="tr-block">
-        <div class="row tr-head"><b>커리큘럼</b><span class="grow"></span><span class="px tr-num">${done ? `${done}<small>주째</small>` : '<small>시작 전</small>'}</span>${m.laps ? `<span class="badge red">완주 ×${m.laps}</span>` : ''}</div>
-        ${next ? `<div class="small"><span class="muted">다음 수업</span> <b>${next.week}주 · ${esc(next.title || '')}</b>${next.skill ? ` <span class="muted">· ${esc(next.skill)}</span>` : ''}</div>` : ''}
+      ${total ? `<div class="tr-block" data-go="#/curriculum">
+        <div class="row tr-head"><b>커리큘럼</b><span class="grow"></span><span class="px tr-num">${done ? `${done}<small>주째</small>` : '<small>시작 전</small>'}</span>${m.laps ? `<span class="badge red">완주 ×${m.laps}</span>` : ''}<span class="tr-go" aria-hidden="true">›</span></div>
+        ${next ? `<div class="small"><span class="muted">다음 수업</span> <b>${next.week}주 · ${esc(next.title || '')}</b>${next.skill && next.skill !== next.title ? ` <span class="muted">· ${esc(next.skill)}</span>` : ''}</div>` : ''}
       </div>` : ''}
 
-      <div class="tr-block">
-        <div class="row tr-head"><b>최근 배운 기술</b><span class="grow"></span><span class="muted small">전체 ${me.skills.length}개</span></div>
+      <div class="tr-block" data-go="#/curriculum/skills">
+        <div class="row tr-head"><b>최근 배운 기술</b><span class="grow"></span><span class="muted small">전체 ${me.skills.length}개</span><span class="tr-go" aria-hidden="true">›</span></div>
         ${recent.length ? `<div class="tr-skills">${recent.map((x) => `<span class="tr-skill">${esc(x.name)} <small>${ago(x.createdAt)}</small>${Date.now() - x.createdAt < 7 * DAY ? ' <em class="px">NEW</em>' : ''}</span>`).join('')}</div>`
           : '<div class="muted small">수업에서 배운 기술을 코치가 넣어 주면 여기 쌓여요</div>'}
       </div>

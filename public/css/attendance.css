@@ -50,3 +50,9 @@
 .cal-days i.on.today { color: var(--on-ink); border-color: var(--ink); } /* 오늘 출석: 흰 칸에 검정 숫자 */
 .att-week { margin-bottom: 10px; font-weight: 800; }
 .att-week b { font-size: 18px; }
+/* 누를 수 있는 출석한 날 (회원 달력: 그날 기록 창) — 칸 모양은 위 i 와 같게 */
+.cal-days button { font-family: var(--pixel); font-size: 12px; font-weight: 700; padding: 7px 0 6px; border: 1px solid transparent; background: var(--ink); color: var(--on-ink); cursor: pointer; }
+.cal-days button.today { border-color: var(--ink); }
+.cal-days button:active { transform: translateY(1px); }
+.cal-days button:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; }
+.rec-cal .cal { margin-top: 0; border-top: 0; padding-top: 0; }

@@ -16,6 +16,7 @@ export function comboRing(canvas, me, meta) {
     ring.play({ type, act, pos: 'stand', top: null });
   };
   return {
+    destroy: () => ring.destroy(), // 창을 닫을 때 (화면에서 빠지면 저절로도 멈추지만, 되풀이 재생을 확실히 끊으려고)
     hit: (s) => (attack(s) ? play('strike', { att: 'me', ...part(s) }) : play('miss', { att: 'foe', cat: 'jab', name: '', move: 'jab', dodge: s.move })),
     combo: (list) => { // 경기의 필살기와 같은 형식 (lib/fights/engine.js finisher)
       const last = list.findLast(attack);

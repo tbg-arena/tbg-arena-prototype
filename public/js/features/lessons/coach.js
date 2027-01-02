@@ -63,7 +63,7 @@ function curriculumView(list) {
     <details class="card group lcur" data-wid="${w.id}" ${w.id === openWeek ? 'open' : ''}>
       <summary class="row"><span class="lweek">${w.week}주</span>
         <div class="grow" style="min-width:0"><b>${esc(w.title)}</b><div class="muted small ellipsis">${w.skill ? `${esc(C[w.skillCat]?.label || '')} · ${esc(w.skill)}${w.also?.length ? ` + ${esc(w.also.join(' · '))}` : ''}` : '경기 기술 없음 · 능력치만'}</div></div>
-        ${waiting[w.week] ? `<span class="badge" title="이 주차가 다음 차례인 회원">${waiting[w.week]}명</span>` : ''}<span class="muted chev">▸</span></summary>
+        ${w.video ? '<span class="badge line" title="동작 영상 있음">영상</span>' : ''}${waiting[w.week] ? `<span class="badge" title="이 주차가 다음 차례인 회원">${waiting[w.week]}명</span>` : ''}<span class="muted chev">▸</span></summary>
       <div class="lcur-body">
         <p>${esc(w.content)}</p>
         <div class="lcur-k">지도 포인트</div>
@@ -71,6 +71,7 @@ function curriculumView(list) {
         <div class="lcur-k">배우는 것</div>
         <div class="row small"><span class="grow">${w.skill ? `기술 <b>${esc(w.skill)}</b>${w.also?.length ? ` + ${esc(w.also.join(' · '))}` : ''} <span class="muted">(${esc(C[w.skillCat]?.label || '')}) · 처음이면 숙련 10, 있으면 +5</span>` : '<span class="muted">경기에 쓰는 기술은 없어요</span>'}</span></div>
         <div class="row small" style="margin-top:4px"><span class="grow">능력치 <b>${statsText(w.stats)}</b></span></div>
+        <div class="row small" style="margin-top:4px"><span class="grow">동작 영상 ${w.video ? `<a href="${esc(w.video)}" target="_blank" rel="noopener noreferrer">열어 보기 ↗</a>` : '<span class="muted">없음</span>'}</span></div>
         <div class="row" style="margin-top:12px"><button class="btn sm grow" data-wedit="${w.id}">수정</button><button class="btn sm ghost" data-wdel="${w.id}" data-title="${esc(w.title)}">삭제</button></div>
       </div>
     </details>`).join('')}`;
@@ -98,6 +99,7 @@ function weekEditor(w) {
         <div style="width:96px"><label class="field" for="e-at">위치 (1~${w ? total : total + 1})</label><input id="e-at" type="number" inputmode="numeric" min="1" max="${w ? total : total + 1}" value="${w ? w.week : total + 1}" /></div></div>
       <div><label class="field" for="e-content">수업 내용</label><input id="e-content" maxlength="100" value="${esc(w?.content || '')}" placeholder="예: 잽·스트레이트에 대한 좌우 슬립" /></div>
       <div><label class="field" for="e-points">지도 포인트 (한 줄에 하나, 6개까지)</label><textarea id="e-points" rows="3" placeholder="최소한의 머리 이동&#10;몸통 회전">${esc((w?.points || []).join('\n'))}</textarea></div>
+      <div><label class="field" for="e-video">동작 영상 링크 (선택)</label><input id="e-video" type="url" inputmode="url" maxlength="300" value="${esc(w?.video || '')}" placeholder="https://youtu.be/…" /></div>
       <div><label class="field">배우는 기술</label>
         <div class="seg" id="e-cat" style="grid-template-columns:repeat(3,1fr)"><button data-c="" class="${cat ? '' : 'on'}">기술 없음</button>${Object.entries(C).map(([k, v]) => `<button data-c="${k}" class="${k === cat ? 'on' : ''}">${esc(v.label)}</button>`).join('')}</div>
         <div class="seg four" id="e-move" style="margin-top:6px"></div>
@@ -130,6 +132,7 @@ function weekEditor(w) {
       const body = {
         title: el.querySelector('#e-title').value, content: el.querySelector('#e-content').value,
         points: el.querySelector('#e-points').value.split('\n'),
+        video: el.querySelector('#e-video').value,
         skill: cat ? { name: skillIn.value, category: cat, move } : null,
         stats: Object.fromEntries([...el.querySelectorAll('[data-stat]')].map((i) => [i.dataset.stat, i.value])),
         at: Number(el.querySelector('#e-at').value) || undefined,

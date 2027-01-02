@@ -70,3 +70,22 @@
 /* 세트 표기: 작은 전광판 */
 .cd-set { background: var(--well); padding: 4px 7px 3px; clip-path: var(--notch); }
 .cd-sum .tr-top::after { width: 44px; }
+
+/* 하루 기록 창 (js/features/conditioning/day-sheet.js, 출석 달력에서 날짜를 누르면) */
+.day-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.day-h b { font-size: 15px; background: var(--ink); color: var(--on-ink); padding: 2px 7px 1px; clip-path: var(--notch); }
+.cd-day.day-sheet { padding: 0 14px; } /* 카드 테두리(retro.css .cd-day) 안쪽 여백 */
+
+/* 기록 탭: 능력치 카드 위 '이번 주 오른 능력치' · 지금 나에게 필요한 것 · 기록 [날짜별 | 달력] */
+.rec-week { padding: 6px 4px 10px; border-bottom: 1px dashed var(--line); margin-bottom: 6px; }
+.rec-k { display: block; font-size: 13px; font-weight: 800; color: var(--muted); }
+.rec-week .ts-gains { margin-top: 6px; }
+.rec-tips { margin: 4px 4px 0; border-top: 1px dashed var(--line); } /* 능력치 카드 안, 오각형 바로 아래 */
+.rec-tip { display: flex; align-items: flex-start; gap: 10px; padding: 14px 0; }
+.rec-tip + .rec-tip { border-top: 1px solid var(--line); }
+.rec-tip > .badge { flex-shrink: 0; min-width: 58px; margin-top: 1px; text-align: center; }
+.rec-tip > .grow { flex: 1; min-width: 0; }
+.rec-tip b { display: block; font-size: 15px; font-weight: 800; }
+.rec-tip .muted { margin-top: 2px; line-height: 1.45; }
+.rec-tip .btn { flex-shrink: 0; align-self: center; }
+.rec-seg { margin-bottom: 10px; }
