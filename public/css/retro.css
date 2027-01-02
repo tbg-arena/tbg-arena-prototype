@@ -10,7 +10,7 @@
 }
 /* 스테이지: 홈 · 방 = 주황, 콜아웃 · 상대 분석 = 하늘, 기록 · 운동 · 출석 = 청록, 랭킹 = 분홍, 커리어 · 공지 = 노랑, 필살기 · 상점 = 산호. 코치 탭도 같은 색을 나눠 씀 */
 [data-view=callout], [data-view=fighter], [data-view=members] { --stage: #74c8f2; }
-[data-view=conditioning], [data-view=workout], [data-view=attend], [data-view=feedback] { --stage: #6ed3c0; }
+[data-view=conditioning], [data-view=workout], [data-view=attend], [data-view=feedback], [data-view=curriculum] { --stage: #6ed3c0; }
 [data-view=rank], [data-view=approve] { --stage: #f695a9; }
 [data-view=career], [data-view=notices], [data-view=fights] { --stage: #f9d455; }
 [data-view=combos], [data-view=shop] { --stage: #f88f6b; }
